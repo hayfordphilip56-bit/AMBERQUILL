@@ -37,14 +37,45 @@
   <link rel="apple-touch-startup-image" href="/icons/splash-828x1792.png" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="/icons/splash-750x1334.png" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 
-  <!-- Built-in opening cover: iPhone/iPad only, shown briefly when opened from the home screen.
-       (Android already shows its own cover from the manifest, so it never appears there.) -->
+  <!-- Animated opening cover: iPhone/iPad only, when opened from the home screen.
+       (Android already shows its own cover from the manifest, so it never appears there.)
+       Preview it on any device by adding ?cover=1 to the address. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Playfair+Display:ital,wght@1,500&display=swap">
   <style>
-    #app-cover { display: none; position: fixed; inset: 0; z-index: 9999;
-      background: #f7f6f2 url('/icons/splash-1179x2556.png') center / contain no-repeat;
-      transition: opacity .5s ease; }
-    html.ios-standalone #app-cover { display: block; }
-    #app-cover.hide { opacity: 0; pointer-events: none; }
+    #app-cover { display: none; position: fixed; inset: 0; z-index: 9999; background: #f7f6f2;
+      color: #1b1b18; font-family: 'DM Sans', Helvetica, Arial, sans-serif;
+      flex-direction: column; align-items: center; justify-content: center;
+      transition: opacity .6s ease, transform .6s cubic-bezier(.4, 0, .2, 1); }
+    html.show-cover #app-cover { display: flex; }
+    #app-cover.hide { opacity: 0; transform: scale(1.06); pointer-events: none; }
+
+    .ac-icon { width: 96px; height: 96px; border-radius: 22px; display: block;
+      box-shadow: 0 10px 30px #0000001f, 0 0 0 1px #e3dfd5;
+      animation: acIcon .9s cubic-bezier(.3, 1.4, .5, 1) .1s both; }
+    .ac-word { margin-top: 30px; font-size: 26px; font-weight: 700; padding-left: .32em; white-space: nowrap;
+      animation: acWord 1.1s cubic-bezier(.2, .7, .2, 1) .5s both; }
+    .ac-word sup { font-size: 9px; letter-spacing: 0; vertical-align: top; }
+    .ac-line { height: 1.5px; background: #a38e70; margin-top: 16px;
+      animation: acLine .7s cubic-bezier(.2, .7, .2, 1) 1.15s both; }
+    .ac-tag { margin-top: 14px; font-size: 12px; letter-spacing: .32em; color: #93836e; padding-left: .32em;
+      animation: acUp .7s cubic-bezier(.2, .7, .2, 1) 1.35s both; }
+    .ac-tag i { font-family: 'Playfair Display', Georgia, serif; font-size: 15px; letter-spacing: .08em; color: #1b1b18; }
+    .ac-foot { position: absolute; bottom: calc(40px + env(safe-area-inset-bottom)); font-size: 10px;
+      letter-spacing: .3em; color: #a39a88; animation: acFade .8s ease 1.6s both; }
+
+    @keyframes acIcon { from { opacity: 0; transform: scale(.55) rotate(-8deg); } to { opacity: 1; transform: none; } }
+    @keyframes acWord { from { opacity: 0; letter-spacing: .9em; } to { opacity: 1; letter-spacing: .32em; } }
+    @keyframes acLine { from { width: 0; opacity: 0; } to { width: 64px; opacity: 1; } }
+    @keyframes acUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @keyframes acFade { from { opacity: 0; } to { opacity: 1; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      #app-cover *, #app-cover { animation: none !important; transition-duration: .2s !important; }
+      .ac-line { width: 64px; }
+      .ac-word { letter-spacing: .32em; }
+    }
   </style>
 
   <!-- Link preview when the site is shared on WhatsApp, Instagram, Facebook, X -->
@@ -63,22 +94,38 @@
   <meta name="twitter:image" content="https://amberquill.vercel.app/share-image.jpg">
 </head>
 <body>
-  <div id="app-cover" aria-hidden="true"></div>
+  <div id="app-cover" aria-hidden="true">
+    <img class="ac-icon" src="/icons/icon-512.png" alt="">
+    <div class="ac-word">AMBERQUILL<sup>™</sup></div>
+    <div class="ac-line"></div>
+    <div class="ac-tag">STYLE IS <i>PERSONAL.</i></div>
+    <div class="ac-foot">ACCRA, GHANA</div>
+  </div>
   <script>
     (function () {
       var ua = navigator.userAgent;
       var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
       var installed = window.navigator.standalone === true ||
         (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      var preview = /[?&]cover=1\b/.test(location.search);
       var cover = document.getElementById('app-cover');
-      if (!(isIOS && installed)) { cover.remove(); return; }
-      document.documentElement.classList.add('ios-standalone');
+      if (!((isIOS && installed) || preview)) { cover.remove(); return; }
+      document.documentElement.classList.add('show-cover');
+
+      var started = Date.now(), loaded = false, done = false;
+      var MIN_SHOW = 2300; // let the animation finish
       function hide() {
+        if (done) return;
+        done = true;
         cover.classList.add('hide');
-        setTimeout(function () { cover.remove(); }, 600);
+        setTimeout(function () { cover.remove(); document.documentElement.classList.remove('show-cover'); }, 650);
       }
-      window.addEventListener('load', function () { setTimeout(hide, 900); });
-      setTimeout(hide, 4000); // never keep it up longer than this
+      function maybeHide() {
+        if (loaded) setTimeout(hide, Math.max(0, MIN_SHOW - (Date.now() - started)));
+      }
+      window.addEventListener('load', function () { loaded = true; maybeHide(); });
+      if (document.readyState === 'complete') { loaded = true; maybeHide(); }
+      setTimeout(hide, 5000); // never keep it up longer than this
     })();
   </script>
   <div id="root"></div>
