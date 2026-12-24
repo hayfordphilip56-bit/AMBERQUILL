@@ -126,5 +126,133 @@
     "soldOut": false,
     "image": "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=700",
     "images": []
+  },
+  {
+    "id": 9,
+    "name": "New Shirt 01",
+    "brand": "AMBERQUILL",
+    "category": "Tops",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-shirt.svg",
+    "images": []
+  },
+  {
+    "id": 10,
+    "name": "New Shirt 02",
+    "brand": "AMBERQUILL",
+    "category": "Tops",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-shirt.svg",
+    "images": []
+  },
+  {
+    "id": 11,
+    "name": "New Shirt 03",
+    "brand": "AMBERQUILL",
+    "category": "Tops",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-shirt.svg",
+    "images": []
+  },
+  {
+    "id": 12,
+    "name": "New Shirt 04",
+    "brand": "AMBERQUILL",
+    "category": "Tops",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-shirt.svg",
+    "images": []
+  },
+  {
+    "id": 13,
+    "name": "New Shirt 05",
+    "brand": "AMBERQUILL",
+    "category": "Tops",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-shirt.svg",
+    "images": []
+  },
+  {
+    "id": 14,
+    "name": "New Shirt 06",
+    "brand": "AMBERQUILL",
+    "category": "Tops",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-shirt.svg",
+    "images": []
+  },
+  {
+    "id": 15,
+    "name": "New Shirt 07",
+    "brand": "AMBERQUILL",
+    "category": "Tops",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-shirt.svg",
+    "images": []
+  },
+  {
+    "id": 16,
+    "name": "New Shirt 08",
+    "brand": "AMBERQUILL",
+    "category": "Tops",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-shirt.svg",
+    "images": []
   }
 ]
