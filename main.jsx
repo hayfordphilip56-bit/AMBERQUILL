@@ -4,17 +4,22 @@ import {
     ShoppingBag, Search, Heart, Plus, Minus, X
 } from "lucide-react";
 import "./styles.css";
+import productData from "./products.json";
 
-const products = [
-    { id: 1, name: "Oversized T-Shirt", brand: "AMBERQUILL", category: "Tops", price: 180, image: "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700" },
-    { id: 2, name: "Quarter Zip", brand: "AMBERQUILL", category: "Tops", price: 320, image: "https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?w=700" },
-    { id: 3, name: "Cargo Trousers", brand: "FORME STUDIO", category: "Bottoms", price: 280, image: "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=700" },
-    { id: 4, name: "Street Sneakers", brand: "NORTHLINE", category: "Shoes", price: 450, image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700" },
-    { id: 5, name: "Everyday Hoodie", brand: "AMBERQUILL", category: "Tops", price: 350, image: "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=700" },
-    { id: 6, name: "Classic Denim", brand: "FORME STUDIO", category: "Bottoms", price: 390, image: "https://images.unsplash.com/photo-1542272604-787c3835535d?w=700" },
-    { id: 7, name: "Crossbody Bag", brand: "NORTHLINE", category: "Accessories", price: 210, image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=700" },
-    { id: 8, name: "Linen Shirt", brand: "AMBERQUILL", category: "Tops", price: 260, image: "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=700" }
-];
+// Products live in products.json. Creators add products there (see ADDING-PRODUCTS.md).
+// Entries missing a name, price or image are skipped so one mistake can't break the shop.
+const products = productData
+    .filter(p => p && p.name && p.image && !isNaN(Number(p.price)))
+    .map((p, index) => ({
+        ...p,
+        id: p.id ?? `item-${index}`,
+        brand: p.brand || "AMBERQUILL",
+        category: p.category || "Other",
+        price: Number(p.price)
+    }));
+
+// Category buttons are built from the products, so a new category shows up by itself.
+const categories = ["All", ...new Set(products.map(p => p.category))];
 
 // Your contact details: change these to your own.
 // WhatsApp: country code + number, digits only (e.g. 0241234567 in Ghana -> "233241234567").
@@ -112,7 +117,7 @@ function App() {
 
         <div className="shop-tools">
             <div className="categories">
-            {["All", "Tops", "Bottoms", "Shoes", "Accessories"].map(item => (
+            {categories.map(item => (
                 <button
                 key={item}
                 className={category === item ? "active" : ""}
