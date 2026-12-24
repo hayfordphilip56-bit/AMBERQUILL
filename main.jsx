@@ -1,10 +1,11 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
     ShoppingBag, Search, Heart, Plus, Minus, X
 } from "lucide-react";
 import "./styles.css";
 import productData from "./products.json";
+import Checkout from "./checkout.jsx";
 
 // Products live in products.json. Creators add products there (see ADDING-PRODUCTS.md).
 // Entries missing a name, price or image are skipped so one mistake can't break the shop.
@@ -29,8 +30,38 @@ const contact = {
     email: "amberquill38@gmail.com"
 };
 
+// The bag is remembered in the customer's browser, so it survives a page refresh.
+// Saved items are matched against products.json so prices are always current.
+function loadSavedCart() {
+    try {
+        const saved = JSON.parse(localStorage.getItem("amberquill-cart") || "[]");
+        return saved
+            .map(item => {
+                const product = products.find(p => p.id === item.id);
+                return product && item.qty > 0 ? { ...product, qty: item.qty } : null;
+            })
+            .filter(Boolean);
+    } catch {
+        return [];
+    }
+}
+
 function App() {
-    const [cart, setCart] = useState([]);
+    const [cart, setCart] = useState(loadSavedCart);
+    const [checkingOut, setCheckingOut] = useState(false);
+
+    useEffect(() => {
+        try {
+            localStorage.setItem("amberquill-cart", JSON.stringify(cart.map(({ id, qty }) => ({ id, qty }))));
+        } catch {
+            // Storage unavailable (e.g. private browsing): the bag just won't be remembered.
+        }
+    }, [cart]);
+
+    function closeCart() {
+        setCartOpen(false);
+        setCheckingOut(false);
+    }
     const [category, setCategory] = useState("All");
     const [search, setSearch] = useState("");
     const [cartOpen, setCartOpen] = useState(false);
@@ -84,7 +115,7 @@ function App() {
     return (
     <div>
         <div className="announcement">
-        FREE DELIVERY ON ORDERS OVER GH₵700 • ACCRA, GHANA
+        PAY WITH GHANAPAY • ACCRA, GHANA
         </div>
 
         <header className="header">
@@ -200,11 +231,22 @@ function App() {
         </footer>
 
         {cartOpen && (
-        <div className="overlay">
+        <div className="overlay" onClick={e => e.target === e.currentTarget && closeCart()}>
             <div className="cart-panel">
+            {checkingOut ? (
+            <Checkout
+                cart={cart}
+                subtotal={totalPrice}
+                whatsapp={contact.whatsapp}
+                onBack={() => setCheckingOut(false)}
+                onClose={closeCart}
+                onComplete={() => setCart([])}
+            />
+            ) : (
+            <>
             <div className="cart-heading">
                 <h2>YOUR BAG ({totalItems})</h2>
-                <button onClick={() => setCartOpen(false)}>
+                <button onClick={closeCart} aria-label="Close">
                 <X />
                 </button>
             </div>
@@ -238,11 +280,13 @@ function App() {
 
                 <button
                     className="checkout"
-                    onClick={() => alert("Checkout will be connected later.")}
+                    onClick={() => setCheckingOut(true)}
                 >
                     PROCEED TO CHECKOUT
                 </button>
                 </>
+            )}
+            </>
             )}
             </div>
         </div>
