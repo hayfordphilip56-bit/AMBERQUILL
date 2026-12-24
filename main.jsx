@@ -199,7 +199,7 @@ function App() {
                     {menuOpen ? <X size={22} /> : <Menu size={22} />}
                 </button>
 
-                <a href="#home" className="logo">AMBERQUILL<span>®</span></a>
+                <a href="#home" className="logo">AMBERQUILL<span>™</span></a>
 
                 <nav>
                     {navLinks.map(([href, label]) => (
