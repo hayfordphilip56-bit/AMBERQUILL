@@ -32,22 +32,6 @@
     "images": []
   },
   {
-    "id": 4,
-    "name": "Street Sneakers",
-    "brand": "NORTHLINE",
-    "category": "Shoes",
-    "price": 0,
-    "description": "",
-    "sizes": [
-      "M",
-      "L",
-      "XL"
-    ],
-    "soldOut": false,
-    "image": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=700",
-    "images": []
-  },
-  {
     "id": 5,
     "name": "Everyday Hoodie",
     "brand": "AMBERQUILL",
@@ -61,22 +45,6 @@
     ],
     "soldOut": false,
     "image": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=700",
-    "images": []
-  },
-  {
-    "id": 7,
-    "name": "Crossbody Bag",
-    "brand": "NORTHLINE",
-    "category": "Accessories",
-    "price": 0,
-    "description": "",
-    "sizes": [
-      "M",
-      "L",
-      "XL"
-    ],
-    "soldOut": false,
-    "image": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=700",
     "images": []
   },
   {
