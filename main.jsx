@@ -8,6 +8,7 @@ import productData from "./products.json";
 import Checkout from "./checkout.jsx";
 import ProductPage, { money, priceLabel } from "./productPage.jsx";
 import HelpPanel from "./help.jsx";
+import CategoryIsland from "./categoryIsland.jsx";
 // Visitor stats: counts page views and visitors in the Vercel dashboard (Project → Analytics).
 import { Analytics } from "@vercel/analytics/react";
 
@@ -195,6 +196,14 @@ function App() {
         setInstallPrompt(null);
     }
 
+    // From the floating category bar: switch category and bring the products into view.
+    function pickCategory(item) {
+        setCategory(item);
+        const shop = document.getElementById("shop");
+        const top = shop?.getBoundingClientRect().top ?? 0;
+        if (top > 120 || top < -200) shop.scrollIntoView({ behavior: "smooth" });
+    }
+
     function openHelp(e) {
         e?.preventDefault();
         setMenuOpen(false);
@@ -346,13 +355,7 @@ function App() {
                 <h2 className="reveal">THE COLLECTION.</h2>
 
                 <div className="shop-tools reveal">
-                    <div className="categories">
-                        {categories.map(item => (
-                            <button key={item} className={category === item ? "active" : ""} onClick={() => setCategory(item)}>
-                                {item}
-                            </button>
-                        ))}
-                    </div>
+                    <p className="shop-showing">Showing <b>{category === "All" ? "all pieces" : category}</b></p>
 
                     <div className="search">
                         <Search size={18} />
@@ -506,6 +509,10 @@ function App() {
                         )}
                     </div>
                 </div>
+            )}
+
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && (
+                <CategoryIsland categories={categories} active={category} onPick={pickCategory} />
             )}
 
             {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && (

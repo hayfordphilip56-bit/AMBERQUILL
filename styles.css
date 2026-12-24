@@ -67,17 +67,17 @@ a {
     vertical-align: top;
 }
 
-nav {
+.header nav {
   display: flex;
   gap: 35px;
 }
 
-nav a {
+.header nav a {
   font-size: 10px;
   letter-spacing: 1px;
 }
 
-nav a:hover {
+.header nav a:hover {
   color: #9b8060;
 }
 
@@ -1165,6 +1165,120 @@ button, input, textarea {
   transform: scale(1.07);
 }
 
+/* Floating "liquid glass" category bar */
+.shop-showing {
+  font-size: 12px;
+  color: #777;
+  letter-spacing: .5px;
+}
+
+.shop-showing b {
+  color: #1b1b18;
+  font-weight: 600;
+}
+
+footer {
+  padding-bottom: 120px; /* room so the bar never covers the footer text */
+}
+
+.category-island {
+  position: fixed;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 14;
+  animation: islandIn .6s cubic-bezier(.2, .9, .3, 1.15) .3s backwards;
+}
+
+.island-glass {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+  isolation: isolate;
+  /* the glass: see-through tint, blur and colour boost of what's behind it */
+  background: linear-gradient(135deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .16));
+  -webkit-backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
+  backdrop-filter: blur(22px) saturate(190%) brightness(1.06);
+  border: 1px solid rgba(255, 255, 255, .55);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, .85),   /* bright top edge */
+    inset 0 -1px 0 rgba(255, 255, 255, .25),
+    inset 0 0 18px rgba(255, 255, 255, .25),    /* inner glow */
+    0 10px 34px rgba(20, 18, 12, .22),
+    0 2px 6px rgba(20, 18, 12, .10);
+}
+
+/* curved shine across the top, like light on glass */
+.island-glass::before {
+  content: "";
+  position: absolute;
+  inset: 1px 10px auto;
+  height: 48%;
+  border-radius: 999px 999px 60% 60% / 999px 999px 100% 100%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0));
+  pointer-events: none;
+  z-index: -1;
+}
+
+.island-glass button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-width: 82px;
+  padding: 9px 18px 8px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: #3d3a33;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: .3px;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .3s, transform .2s;
+}
+
+.island-glass button:active {
+  transform: scale(.92);
+}
+
+.island-glass button.active {
+  color: #1b1b18;
+  font-weight: 700;
+}
+
+.island-glass button.active svg {
+  color: #a38e70;
+}
+
+/* the droplet that slides under the chosen category */
+.island-pill {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .92), rgba(255, 255, 255, .6));
+  box-shadow:
+    inset 0 1px 0 #fff,
+    inset 0 -1px 2px rgba(163, 142, 112, .25),
+    0 3px 10px rgba(20, 18, 12, .14);
+  transition: transform .45s cubic-bezier(.3, 1.35, .45, 1), width .45s cubic-bezier(.3, 1.35, .45, 1);
+}
+
+@keyframes islandIn {
+  from { opacity: 0; transform: translate(-50%, 30px) scale(.9); }
+}
+
+/* Browsers without blur: make the bar solid enough to read */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .island-glass { background: rgba(250, 248, 242, .96); }
+}
+
 /* Phone menu */
 .menu-button {
   display: none;
@@ -1429,7 +1543,7 @@ button, input, textarea {
     font-size: 19px;
   }
 
-  nav {
+  .header nav {
     display: none;
   }
 
@@ -1498,9 +1612,14 @@ button, input, textarea {
 
   .whatsapp-float {
     right: 16px;
-    bottom: 16px;
+    bottom: calc(max(18px, env(safe-area-inset-bottom)) + 84px); /* sits above the category bar */
     width: 52px;
     height: 52px;
+  }
+
+  .island-glass button {
+    min-width: 72px;
+    padding: 9px 14px 8px;
   }
 
   .bag-button {
