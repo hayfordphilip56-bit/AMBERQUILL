@@ -701,6 +701,69 @@ button, input, textarea {
   margin-bottom: 14px;
 }
 
+/* Saved items (wishlist) */
+.saved-button {
+  position: relative;
+}
+
+.saved-count {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 10px;
+  background: #9b8060;
+  color: white;
+  font-size: 10px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  animation: pop .4s ease-out;
+}
+
+.wishlist.saved {
+  color: #b5482f;
+  animation: pop .35s ease-out;
+}
+
+.product-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.wishlist.page-heart {
+  position: static;
+  flex: 0 0 auto;
+  border: 1px solid #d6d2c8;
+  margin-top: 4px;
+}
+
+.saved-empty {
+  text-align: center;
+  padding-top: 30px;
+  color: #777;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.saved-empty svg {
+  color: #b9b5ab;
+  margin-bottom: 12px;
+}
+
+.saved-actions {
+  display: flex;
+  gap: 18px;
+}
+
+.saved-actions .text-button {
+  margin-top: 4px;
+}
+
 /* Our story (opens from the menu) */
 .story-overlay {
   justify-content: center;
@@ -1253,12 +1316,32 @@ button, input, textarea {
   }
 
   .header-actions {
-    gap: 8px;
+    gap: 6px;
   }
 
   .search-button {
-    width: 38px;
-    height: 38px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .header {
+    padding: 0 12px;
+    gap: 6px;
+  }
+
+  .logo {
+    letter-spacing: 2px;
+  }
+
+  .bag-button {
+    padding: 9px;
+    gap: 6px;
+  }
+
+  .announcement {
+    font-size: 9px;
+    letter-spacing: 1px;
+    padding: 10px 12px;
   }
 
   .product-overlay,

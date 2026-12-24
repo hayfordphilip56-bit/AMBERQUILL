@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
-import { X, ChevronLeft, ChevronRight, Check } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Check, Heart } from "lucide-react";
 
 export const money = n => `GH₵${n.toFixed(2)}`;
 export const priceLabel = product => (product.comingSoon ? "Price coming soon" : money(product.price));
 
-export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewBag }) {
+export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewBag, saved, onToggleSave }) {
     const [photo, setPhoto] = useState(0);
     const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : "");
     const [error, setError] = useState("");
@@ -69,8 +69,20 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
                 </div>
 
                 <div className="product-info">
-                    <p className="brand">{product.brand}</p>
-                    <h2>{product.name}</h2>
+                    <div className="product-title-row">
+                        <div>
+                            <p className="brand">{product.brand}</p>
+                            <h2>{product.name}</h2>
+                        </div>
+                        <button
+                            className={`wishlist page-heart ${saved ? "saved" : ""}`}
+                            onClick={onToggleSave}
+                            aria-label={saved ? "Remove from saved" : "Save this item"}
+                            aria-pressed={saved}
+                        >
+                            <Heart size={20} fill={saved ? "currentColor" : "none"} />
+                        </button>
+                    </div>
                     <p className={`product-price ${product.comingSoon ? "soon" : ""}`}>{priceLabel(product)}</p>
 
                     {product.description && <p className="product-description">{product.description}</p>}
@@ -111,7 +123,7 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
 
                     <ul className="product-notes">
                         <li>Pay with GhanaPay after you place your order.</li>
-                        <li>Delivery fee and delivery time vary based on your location. We confirm both on WhatsApp.</li>
+                        <li>We deliver nationwide across Ghana. Delivery fee and time vary based on your location, and we confirm both on WhatsApp.</li>
                     </ul>
 
                     <a className="ask-link" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(askText)}`} target="_blank" rel="noopener noreferrer">

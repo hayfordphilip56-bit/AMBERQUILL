@@ -142,7 +142,7 @@ export default function Checkout({ cart, subtotal, whatsapp, onBack, onClose, on
                 ))}
                 <div><span>Delivery</span><span>Based on location</span></div>
                 <div className="summary-total"><span>TOTAL</span><span>{money(subtotal)} + delivery</span></div>
-                <p className="summary-note">Delivery fee and delivery time vary based on your location. We'll confirm both on WhatsApp.</p>
+                <p className="summary-note">We deliver nationwide across Ghana. Delivery fee and delivery time vary based on your location, and we'll confirm both on WhatsApp.</p>
             </div>
 
             {error && <p className="form-error" role="alert">{error}</p>}

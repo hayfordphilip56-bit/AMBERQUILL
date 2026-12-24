@@ -7,6 +7,8 @@ import "./styles.css";
 import productData from "./products.json";
 import Checkout from "./checkout.jsx";
 import ProductPage, { money, priceLabel } from "./productPage.jsx";
+// Visitor stats: counts page views and visitors in the Vercel dashboard (Project → Analytics).
+import { Analytics } from "@vercel/analytics/react";
 
 // Sizes used when a product doesn't list its own.
 const DEFAULT_SIZES = ["M", "L", "XL"];
@@ -74,6 +76,16 @@ function loadSavedCart() {
     }
 }
 
+// Hearted (saved) items are remembered in the customer's browser too.
+function loadSavedWishlist() {
+    try {
+        const saved = JSON.parse(localStorage.getItem("amberquill-saved") || "[]");
+        return Array.isArray(saved) ? saved.filter(id => products.some(p => p.id === id)) : [];
+    } catch {
+        return [];
+    }
+}
+
 // Product pages have their own link (e.g. amberquill.vercel.app/#product-3), so they can be shared.
 function productFromHash() {
     const match = window.location.hash.match(/^#product-(.+)$/);
@@ -87,7 +99,8 @@ function App() {
     const [category, setCategory] = useState("All");
     const [search, setSearch] = useState("");
     const [cartOpen, setCartOpen] = useState(false);
-    const [wishlist, setWishlist] = useState([]);
+    const [wishlist, setWishlist] = useState(loadSavedWishlist);
+    const [savedOpen, setSavedOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
     const [openProduct, setOpenProduct] = useState(productFromHash);
@@ -108,6 +121,14 @@ function App() {
             // Storage unavailable (e.g. private browsing): the bag just won't be remembered.
         }
     }, [cart]);
+
+    useEffect(() => {
+        try {
+            localStorage.setItem("amberquill-saved", JSON.stringify(wishlist));
+        } catch {
+            // Storage unavailable: saved items just won't be remembered.
+        }
+    }, [wishlist]);
 
     useEffect(() => {
         const onHash = () => {
@@ -140,15 +161,25 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct || storyOpen ? "hidden" : "";
-    }, [cartOpen, openProduct, storyOpen]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen, savedOpen]);
 
     useEffect(() => {
-        if (!storyOpen) return;
-        const onKey = e => e.key === "Escape" && setStoryOpen(false);
+        if (!storyOpen && !savedOpen) return;
+        const onKey = e => {
+            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); }
+        };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [storyOpen]);
+    }, [storyOpen, savedOpen]);
+
+    function openSaved(e) {
+        e?.preventDefault();
+        setMenuOpen(false);
+        setSavedOpen(true);
+    }
+
+    const savedProducts = wishlist.map(id => products.find(p => p.id === id)).filter(Boolean);
 
     // "Our story" isn't on the page itself; it opens from the menu.
     function openStory(e) {
@@ -228,7 +259,7 @@ function App() {
     return (
         <div>
             <div className="announcement">
-                PAY WITH GHANAPAY • ACCRA, GHANA
+                DELIVERY NATIONWIDE ACROSS GHANA • PAY WITH GHANAPAY
             </div>
 
             <header className="header">
@@ -248,6 +279,10 @@ function App() {
                     <button className="search-button" onClick={goToSearch} aria-label="Search products">
                         <Search size={20} />
                     </button>
+                    <button className="search-button saved-button" onClick={openSaved} aria-label={`Saved items, ${wishlist.length}`}>
+                        <Heart size={20} fill={wishlist.length ? "currentColor" : "none"} />
+                        {wishlist.length > 0 && <span className="saved-count" key={wishlist.length}>{wishlist.length}</span>}
+                    </button>
                     <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Bag, ${totalItems} items`}>
                         <ShoppingBag size={18} />
                         <span className="bag-label">BAG</span> <span className="bag-count" key={totalItems}>({totalItems})</span>
@@ -259,6 +294,7 @@ function App() {
                         {navLinks.map(([href, label]) => (
                             <a key={href} href={href} onClick={href === "#story" ? openStory : () => setMenuOpen(false)}>{label}</a>
                         ))}
+                        <a href="#saved" onClick={openSaved}>SAVED ({wishlist.length})</a>
                         <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
                         <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
                     </div>
@@ -267,9 +303,9 @@ function App() {
 
             <section className="hero" id="home">
                 <div className="hero-content">
-                    <p>THE NEW WAY TO EXPRESS YOURSELF</p>
+                    <p>ORIGINAL PIECES FROM ACCRA, GHANA</p>
                     <h1>STYLE IS<br /><i>PERSONAL.</i></h1>
-                    <p>Discover independent labels and everyday essentials.</p>
+                    <p>AMBERQUILL tops and joggers for everyday wear, delivered nationwide across Ghana.</p>
                     <a href="#shop" className="hero-button">EXPLORE COLLECTION →</a>
                 </div>
             </section>
@@ -326,9 +362,10 @@ function App() {
                                 {!product.soldOut && product.comingSoon && <span className="badge light">COMING SOON</span>}
 
                                 <button
-                                    className="wishlist"
+                                    className={`wishlist ${wishlist.includes(product.id) ? "saved" : ""}`}
                                     onClick={e => { e.stopPropagation(); toggleWishlist(product.id); }}
-                                    aria-label="Add to wishlist"
+                                    aria-label={wishlist.includes(product.id) ? "Remove from saved" : "Save this item"}
+                                    aria-pressed={wishlist.includes(product.id)}
                                 >
                                     <Heart size={20} fill={wishlist.includes(product.id) ? "currentColor" : "none"} />
                                 </button>
@@ -363,7 +400,7 @@ function App() {
                     <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
                     <a href={`mailto:${contact.email}`}>EMAIL US</a>
                 </div>
-                <p>DELIVERY FEE AND TIME VARY BASED ON LOCATION • PAY WITH GHANAPAY</p>
+                <p>DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH GHANAPAY</p>
                 <p>© 2026 AMBERQUILL • ACCRA, GHANA</p>
             </footer>
 
@@ -395,7 +432,43 @@ function App() {
             </div>
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && (
+            {savedOpen && (
+                <div className="overlay" onClick={e => e.target === e.currentTarget && setSavedOpen(false)}>
+                    <div className="cart-panel saved-panel">
+                        <div className="cart-heading">
+                            <h2>SAVED ({savedProducts.length})</h2>
+                            <button onClick={() => setSavedOpen(false)} aria-label="Close"><X /></button>
+                        </div>
+
+                        {savedProducts.length === 0 ? (
+                            <div className="saved-empty">
+                                <Heart size={36} strokeWidth={1.3} />
+                                <p>No saved items yet.</p>
+                                <p>Tap the ♡ on any product to save it for later.</p>
+                                <button className="checkout" onClick={() => { setSavedOpen(false); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}>
+                                    BROWSE THE COLLECTION
+                                </button>
+                            </div>
+                        ) : (
+                            savedProducts.map(product => (
+                                <div className="cart-item saved-item" key={product.id}>
+                                    <img src={product.image} alt={product.name} />
+                                    <div>
+                                        <h3>{product.name}</h3>
+                                        <p className={product.comingSoon ? "soon" : ""}>{product.soldOut ? "Sold out" : priceLabel(product)}</p>
+                                        <div className="saved-actions">
+                                            <button className="text-button" onClick={() => { setSavedOpen(false); showProduct(product); }}>VIEW</button>
+                                            <button className="text-button" onClick={() => toggleWishlist(product.id)}>REMOVE</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            )}
+
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && (
                 <a
                     className="whatsapp-float"
                     href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a question.")}`}
@@ -414,6 +487,8 @@ function App() {
                     whatsapp={contact.whatsapp}
                     onClose={closeProduct}
                     onAdd={addToCart}
+                    saved={wishlist.includes(openProduct.id)}
+                    onToggleSave={() => toggleWishlist(openProduct.id)}
                     onViewBag={() => { closeProduct(); setCartOpen(true); }}
                 />
             )}
@@ -458,7 +533,7 @@ function App() {
                                         ))}
 
                                         <h3 className="total">TOTAL: {money(totalPrice)}</h3>
-                                        <p className="cart-note">Delivery fee and time vary based on your location.</p>
+                                        <p className="cart-note">We deliver nationwide across Ghana. Delivery fee and time vary based on your location.</p>
 
                                         <button className="checkout" onClick={() => setCheckingOut(true)}>
                                             PROCEED TO CHECKOUT
@@ -477,5 +552,6 @@ function App() {
 createRoot(document.getElementById("root")).render(
     <React.StrictMode>
         <App />
+        <Analytics />
     </React.StrictMode>
 );
