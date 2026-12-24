@@ -84,6 +84,14 @@ function App() {
     const [storyOpen, setStoryOpen] = useState(false);
     const [openProduct, setOpenProduct] = useState(productFromHash);
     const openedInApp = useRef(false);
+    const searchInput = useRef(null);
+
+    // Header search button: jump to the shop and put the cursor in the search box.
+    function goToSearch() {
+        setMenuOpen(false);
+        document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
+        setTimeout(() => searchInput.current?.focus({ preventScroll: true }), 500);
+    }
 
     useEffect(() => {
         try {
@@ -163,7 +171,9 @@ function App() {
 
     const filteredProducts = products.filter(product => {
         const categoryMatch = category === "All" || product.category === category;
-        const searchMatch = product.name.toLowerCase().includes(search.toLowerCase());
+        // Every word typed must appear somewhere in the name, brand, category or description.
+        const haystack = `${product.name} ${product.brand} ${product.category} ${product.description}`.toLowerCase();
+        const searchMatch = search.toLowerCase().split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
         return categoryMatch && searchMatch;
     });
 
@@ -226,10 +236,15 @@ function App() {
                     ))}
                 </nav>
 
-                <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Bag, ${totalItems} items`}>
-                    <ShoppingBag size={18} />
-                    <span className="bag-label">BAG</span> <span className="bag-count" key={totalItems}>({totalItems})</span>
-                </button>
+                <div className="header-actions">
+                    <button className="search-button" onClick={goToSearch} aria-label="Search products">
+                        <Search size={20} />
+                    </button>
+                    <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Bag, ${totalItems} items`}>
+                        <ShoppingBag size={18} />
+                        <span className="bag-label">BAG</span> <span className="bag-count" key={totalItems}>({totalItems})</span>
+                    </button>
+                </div>
 
                 {menuOpen && (
                     <div className="mobile-menu">
@@ -266,9 +281,29 @@ function App() {
 
                     <div className="search">
                         <Search size={18} />
-                        <input placeholder="Search clothes..." value={search} onChange={e => setSearch(e.target.value)} />
+                        <input
+                            ref={searchInput}
+                            type="search"
+                            placeholder="Search shirts, brands, categories..."
+                            value={search}
+                            onChange={e => setSearch(e.target.value)}
+                            onKeyDown={e => e.key === "Escape" && setSearch("")}
+                            aria-label="Search products"
+                        />
+                        {search && (
+                            <button className="search-clear" onClick={() => { setSearch(""); searchInput.current?.focus(); }} aria-label="Clear search">
+                                <X size={16} />
+                            </button>
+                        )}
                     </div>
                 </div>
+
+                {search.trim() && (
+                    <p className="search-results">
+                        {filteredProducts.length} {filteredProducts.length === 1 ? "result" : "results"} for “{search.trim()}”
+                        {category !== "All" && <> in {category} · <button onClick={() => setCategory("All")}>search all</button></>}
+                    </p>
+                )}
 
                 <div className="product-grid">
                     {filteredProducts.map((product, index) => (
@@ -305,7 +340,10 @@ function App() {
                 </div>
 
                 {filteredProducts.length === 0 && (
-                    <p className="empty">No products found. Try another search.</p>
+                    <div className="empty">
+                        <p>No products found{search.trim() ? ` for “${search.trim()}”` : ""}.</p>
+                        <button className="text-button" onClick={() => { setSearch(""); setCategory("All"); }}>SHOW ALL PRODUCTS</button>
+                    </div>
                 )}
             </section>
 
