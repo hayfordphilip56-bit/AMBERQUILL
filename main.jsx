@@ -7,6 +7,7 @@ import "./styles.css";
 import productData from "./products.json";
 import Checkout from "./checkout.jsx";
 import ProductPage, { money, priceLabel } from "./productPage.jsx";
+import HelpPanel from "./help.jsx";
 // Visitor stats: counts page views and visitors in the Vercel dashboard (Project → Analytics).
 import { Analytics } from "@vercel/analytics/react";
 
@@ -103,6 +104,9 @@ function App() {
     const [savedOpen, setSavedOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
+    const [helpOpen, setHelpOpen] = useState(false);
+    // Chrome / Edge / Android offer a one-tap install; keep it for the Help panel's button.
+    const [installPrompt, setInstallPrompt] = useState(null);
     const [openProduct, setOpenProduct] = useState(productFromHash);
     const openedInApp = useRef(false);
     const searchInput = useRef(null);
@@ -161,17 +165,41 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen ? "hidden" : "";
-    }, [cartOpen, openProduct, storyOpen, savedOpen]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen]);
 
     useEffect(() => {
-        if (!storyOpen && !savedOpen) return;
+        if (!storyOpen && !savedOpen && !helpOpen) return;
         const onKey = e => {
-            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); }
+            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [storyOpen, savedOpen]);
+    }, [storyOpen, savedOpen, helpOpen]);
+
+    useEffect(() => {
+        const onPrompt = e => { e.preventDefault(); setInstallPrompt(e); };
+        const onInstalled = () => setInstallPrompt(null);
+        window.addEventListener("beforeinstallprompt", onPrompt);
+        window.addEventListener("appinstalled", onInstalled);
+        return () => {
+            window.removeEventListener("beforeinstallprompt", onPrompt);
+            window.removeEventListener("appinstalled", onInstalled);
+        };
+    }, []);
+
+    async function installApp() {
+        if (!installPrompt) return;
+        installPrompt.prompt();
+        await installPrompt.userChoice.catch(() => {});
+        setInstallPrompt(null);
+    }
+
+    function openHelp(e) {
+        e?.preventDefault();
+        setMenuOpen(false);
+        setHelpOpen(true);
+    }
 
     function openSaved(e) {
         e?.preventDefault();
@@ -253,8 +281,11 @@ function App() {
         ["#home", "HOME"],
         ["#shop", "SHOP"],
         ["#story", "OUR STORY"],
-        ["#contact", "CONTACT"]
+        ["#contact", "CONTACT"],
+        ["#help", "HELP"]
     ];
+    // Panels that open from the menu instead of scrolling the page.
+    const panelOpeners = { "#story": openStory, "#help": openHelp };
 
     return (
         <div>
@@ -271,7 +302,7 @@ function App() {
 
                 <nav>
                     {navLinks.map(([href, label]) => (
-                        <a key={href} href={href} onClick={href === "#story" ? openStory : undefined}>{label}</a>
+                        <a key={href} href={href} onClick={panelOpeners[href]}>{label}</a>
                     ))}
                 </nav>
 
@@ -292,7 +323,7 @@ function App() {
                 {menuOpen && (
                     <div className="mobile-menu">
                         {navLinks.map(([href, label]) => (
-                            <a key={href} href={href} onClick={href === "#story" ? openStory : () => setMenuOpen(false)}>{label}</a>
+                            <a key={href} href={href} onClick={panelOpeners[href] || (() => setMenuOpen(false))}>{label}</a>
                         ))}
                         <a href="#saved" onClick={openSaved}>SAVED ({wishlist.length})</a>
                         <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
@@ -432,6 +463,15 @@ function App() {
             </div>
             )}
 
+            {helpOpen && (
+                <HelpPanel
+                    onClose={() => setHelpOpen(false)}
+                    installPrompt={installPrompt}
+                    onInstall={installApp}
+                    whatsapp={contact.whatsapp}
+                />
+            )}
+
             {savedOpen && (
                 <div className="overlay" onClick={e => e.target === e.currentTarget && setSavedOpen(false)}>
                     <div className="cart-panel saved-panel">
@@ -468,7 +508,7 @@ function App() {
                 </div>
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && (
                 <a
                     className="whatsapp-float"
                     href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a question.")}`}

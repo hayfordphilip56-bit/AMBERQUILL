@@ -779,6 +779,133 @@ button, input, textarea {
   padding: 70px 60px 55px;
 }
 
+/* Help: how to install the app (opens from the menu) */
+.help-panel h2 {
+  font-size: clamp(44px, 6vw, 70px);
+}
+
+.story.help-panel > p:last-of-type {
+  color: #666;
+  font-style: normal;
+  margin-bottom: 0;
+}
+
+.help-panel .help-install-now {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 26px;
+}
+
+.help-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 30px;
+}
+
+.help-tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: 1px solid #c9c4b8;
+  color: #1b1b18;
+  padding: 9px 14px;
+  font-size: 11px;
+  letter-spacing: .5px;
+  transition: background .2s, color .2s, border-color .2s;
+}
+
+.help-tabs button.active {
+  background: #1b1b18;
+  border-color: #1b1b18;
+  color: white;
+}
+
+.help-steps {
+  list-style: none;
+  counter-reset: step;
+  margin-top: 24px;
+  max-width: 540px;
+  animation: fadeIn .35s ease both;
+}
+
+.help-steps li {
+  counter-increment: step;
+  position: relative;
+  padding: 0 0 18px 44px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #444;
+}
+
+.help-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: -2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #a38e70;
+  color: white;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+}
+
+.help-steps b,
+.help-note b {
+  color: #1b1b18;
+  font-weight: 600;
+}
+
+.story.help-panel .help-note {
+  font-size: 12px;
+  line-height: 1.7;
+  margin-top: 4px;
+  padding: 12px 14px;
+  background: #f7f6f2;
+  border-left: 2px solid #a38e70;
+}
+
+.story.help-panel .help-installed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #1b1b18;
+  font-size: 15px;
+}
+
+.help-more {
+  margin-top: 34px;
+  padding-top: 24px;
+  border-top: 1px solid #d6d1c5;
+}
+
+.help-more h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.help-more p {
+  color: #666;
+  font-size: 13px;
+  margin: 6px 0 14px;
+}
+
+.help-more a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid;
+  padding-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
 /* Badges, sold out and coming soon */
 .badge {
   position: absolute;
