@@ -32,22 +32,6 @@
     "images": []
   },
   {
-    "id": 3,
-    "name": "Cargo Trousers",
-    "brand": "FORME STUDIO",
-    "category": "Bottoms",
-    "price": 0,
-    "description": "",
-    "sizes": [
-      "M",
-      "L",
-      "XL"
-    ],
-    "soldOut": false,
-    "image": "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=700",
-    "images": []
-  },
-  {
     "id": 4,
     "name": "Street Sneakers",
     "brand": "NORTHLINE",
@@ -77,22 +61,6 @@
     ],
     "soldOut": false,
     "image": "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=700",
-    "images": []
-  },
-  {
-    "id": 6,
-    "name": "Classic Denim",
-    "brand": "FORME STUDIO",
-    "category": "Bottoms",
-    "price": 0,
-    "description": "",
-    "sizes": [
-      "M",
-      "L",
-      "XL"
-    ],
-    "soldOut": false,
-    "image": "https://images.unsplash.com/photo-1542272604-787c3835535d?w=700",
     "images": []
   },
   {
@@ -253,6 +221,70 @@
     ],
     "soldOut": false,
     "image": "/products/placeholder-shirt.svg",
+    "images": []
+  },
+  {
+    "id": 17,
+    "name": "New Joggers 01",
+    "brand": "AMBERQUILL",
+    "category": "Joggers",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-joggers.svg",
+    "images": []
+  },
+  {
+    "id": 18,
+    "name": "New Joggers 02",
+    "brand": "AMBERQUILL",
+    "category": "Joggers",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-joggers.svg",
+    "images": []
+  },
+  {
+    "id": 19,
+    "name": "New Joggers 03",
+    "brand": "AMBERQUILL",
+    "category": "Joggers",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-joggers.svg",
+    "images": []
+  },
+  {
+    "id": 20,
+    "name": "New Joggers 04",
+    "brand": "AMBERQUILL",
+    "category": "Joggers",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-joggers.svg",
     "images": []
   }
 ]

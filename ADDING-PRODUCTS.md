@@ -1,4 +1,4 @@
-# Adding products to AMBERQUILL
+﻿# Adding products to AMBERQUILL
 
 Only people who can edit the GitHub repository can add products. Customers can't.
 Every change you save on GitHub goes live on the website about a minute later.
@@ -38,7 +38,7 @@ Tips: use portrait photos (3:4, around 900–1200 px wide). JPG or WEBP files ke
 | `id` | A number no other product uses (just go one higher than the last). |
 | `name` | The product name shown on the site. |
 | `brand` | The label, e.g. `AMBERQUILL` or a partner brand. |
-| `category` | e.g. `Tops`, `Bottoms`, `Shoes`, `Accessories`. A new category gets its own button automatically. |
+| `category` | e.g. `Tops`, `Joggers`, `Shoes`, `Accessories`. A new category gets its own button automatically. |
 | `price` | Price in GH₵, numbers only (no `GH₵`, no commas). **`0` shows "Price coming soon"** and the item can't be ordered yet. |
 | `description` | A sentence or two shown on the product page (fabric, fit, care). Can be left as `""`. |
 | `sizes` | The sizes customers can choose. Normally `["M", "L", "XL"]`. For one-size items (bags, caps) use `[]`. |
