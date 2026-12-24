@@ -27,10 +27,10 @@ function orderMessage({ code, form, cart, subtotal }) {
         form.area ? `Area/City: ${form.area}` : null,
         "",
         "Items:",
-        ...cart.map(i => `- ${i.qty} x ${i.name} (${i.brand}) = ${money(i.price * i.qty)}`),
+        ...cart.map(i => `- ${i.qty} x ${i.name}${i.size ? ` (Size ${i.size})` : ""} = ${money(i.price * i.qty)}`),
         "",
         `Items total: ${money(subtotal)}`,
-        "Delivery: to be confirmed based on distance",
+        "Delivery: fee and time to be confirmed based on location",
         ...(form.notes ? ["", `Notes: ${form.notes}`] : []),
         "",
         "I will send my GhanaPay payment screenshot here."
@@ -97,7 +97,7 @@ export default function Checkout({ cart, subtotal, whatsapp, onBack, onClose, on
                         </button>
                     </li>
                     <li>Use <strong>{done.code}</strong> as the payment reference.</li>
-                    <li>Send us your order and a screenshot of the payment on WhatsApp. We'll confirm your delivery fee there, based on the distance to your address.</li>
+                    <li>Send us your order and a screenshot of the payment on WhatsApp. We'll confirm your delivery fee and delivery time there, based on your location.</li>
                 </ol>
 
                 <a className="checkout" href={whatsappLink(done.message)} target="_blank" rel="noopener noreferrer">
@@ -138,11 +138,11 @@ export default function Checkout({ cart, subtotal, whatsapp, onBack, onClose, on
 
             <div className="summary">
                 {cart.map(item => (
-                    <div key={item.id}><span>{item.qty} × {item.name}</span><span>{money(item.price * item.qty)}</span></div>
+                    <div key={item.key}><span>{item.qty} × {item.name}{item.size ? ` (${item.size})` : ""}</span><span>{money(item.price * item.qty)}</span></div>
                 ))}
-                <div><span>Delivery</span><span>Based on distance</span></div>
+                <div><span>Delivery</span><span>Based on location</span></div>
                 <div className="summary-total"><span>TOTAL</span><span>{money(subtotal)} + delivery</span></div>
-                <p className="summary-note">Delivery fee will be confirmed on WhatsApp based on the distance to your address.</p>
+                <p className="summary-note">Delivery fee and delivery time vary based on your location. We'll confirm both on WhatsApp.</p>
             </div>
 
             {error && <p className="form-error" role="alert">{error}</p>}

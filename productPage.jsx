@@ -1,0 +1,124 @@
+import React, { useState, useEffect } from "react";
+import { X, ChevronLeft, ChevronRight, Check } from "lucide-react";
+
+export const money = n => `GH₵${n.toFixed(2)}`;
+export const priceLabel = product => (product.comingSoon ? "Price coming soon" : money(product.price));
+
+export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewBag }) {
+    const [photo, setPhoto] = useState(0);
+    const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : "");
+    const [error, setError] = useState("");
+    const [added, setAdded] = useState(false);
+
+    const photos = product.images;
+    const needsSize = product.sizes.length > 0;
+    const unavailable = product.soldOut || product.comingSoon;
+
+    // Close with the Escape key, flick photos with the arrow keys.
+    useEffect(() => {
+        function onKey(e) {
+            if (e.key === "Escape") onClose();
+            if (e.key === "ArrowRight") setPhoto(p => (p + 1) % photos.length);
+            if (e.key === "ArrowLeft") setPhoto(p => (p - 1 + photos.length) % photos.length);
+        }
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [photos.length, onClose]);
+
+    function add() {
+        if (needsSize && !size) {
+            setError("Please choose a size.");
+            return;
+        }
+        setError("");
+        onAdd(product, size || null);
+        setAdded(true);
+    }
+
+    const askText = `Hi AMBERQUILL, I'm interested in the ${product.name}${size ? ` (size ${size})` : ""}.`;
+
+    let buttonText = "ADD TO BAG";
+    if (product.soldOut) buttonText = "SOLD OUT";
+    else if (product.comingSoon) buttonText = "PRICE COMING SOON";
+
+    return (
+        <div className="overlay product-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+            <div className="product-page" role="dialog" aria-label={product.name}>
+                <button className="product-close" onClick={onClose} aria-label="Close"><X /></button>
+
+                <div className="gallery">
+                    <div className="gallery-main">
+                        <img src={photos[photo]} alt={`${product.name}, photo ${photo + 1}`} />
+                        {product.soldOut && <span className="badge">SOLD OUT</span>}
+                        {photos.length > 1 && (
+                            <>
+                                <button className="gallery-arrow left" onClick={() => setPhoto((photo - 1 + photos.length) % photos.length)} aria-label="Previous photo"><ChevronLeft /></button>
+                                <button className="gallery-arrow right" onClick={() => setPhoto((photo + 1) % photos.length)} aria-label="Next photo"><ChevronRight /></button>
+                            </>
+                        )}
+                    </div>
+                    {photos.length > 1 && (
+                        <div className="thumbs">
+                            {photos.map((src, i) => (
+                                <button key={src + i} className={i === photo ? "active" : ""} onClick={() => setPhoto(i)} aria-label={`Show photo ${i + 1}`}>
+                                    <img src={src} alt="" />
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                </div>
+
+                <div className="product-info">
+                    <p className="brand">{product.brand}</p>
+                    <h2>{product.name}</h2>
+                    <p className={`product-price ${product.comingSoon ? "soon" : ""}`}>{priceLabel(product)}</p>
+
+                    {product.description && <p className="product-description">{product.description}</p>}
+
+                    {needsSize && (
+                        <div className="sizes">
+                            <p>SIZE {size && <span>— {size}</span>}</p>
+                            <div>
+                                {product.sizes.map(s => {
+                                    const out = product.soldOut || (product.soldOutSizes || []).includes(s);
+                                    return (
+                                        <button
+                                            key={s}
+                                            className={size === s ? "active" : ""}
+                                            disabled={out}
+                                            onClick={() => { setSize(s); setError(""); setAdded(false); }}
+                                            aria-label={out ? `Size ${s}, sold out` : `Size ${s}`}
+                                        >
+                                            {s}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
+
+                    {error && <p className="form-error" role="alert">{error}</p>}
+
+                    {added ? (
+                        <div className="added">
+                            <p><Check size={16} /> Added to your bag{size ? ` (size ${size})` : ""}.</p>
+                            <button className="checkout" onClick={onViewBag}>VIEW BAG & CHECKOUT</button>
+                            <button className="text-button" onClick={onClose}>CONTINUE SHOPPING</button>
+                        </div>
+                    ) : (
+                        <button className="checkout" onClick={add} disabled={unavailable}>{buttonText}</button>
+                    )}
+
+                    <ul className="product-notes">
+                        <li>Pay with GhanaPay after you place your order.</li>
+                        <li>Delivery fee and delivery time vary based on your location. We confirm both on WhatsApp.</li>
+                    </ul>
+
+                    <a className="ask-link" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(askText)}`} target="_blank" rel="noopener noreferrer">
+                        Questions about this item? Ask us on WhatsApp →
+                    </a>
+                </div>
+            </div>
+        </div>
+    );
+}
