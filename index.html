@@ -37,9 +37,9 @@
   <link rel="apple-touch-startup-image" href="/icons/splash-828x1792.png" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="/icons/splash-750x1334.png" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 
-  <!-- Animated opening cover: iPhone/iPad only, when opened from the home screen.
-       (Android already shows its own cover from the manifest, so it never appears there.)
-       Preview it on any device by adding ?cover=1 to the address. -->
+  <!-- Animated opening cover: plays whenever the site is opened as an installed app,
+       on any system (iPhone, iPad, Android, Windows, macOS, Linux, ChromeOS).
+       Not shown to normal website visitors. Preview it anywhere by adding ?cover=1 to the address. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@500;700&family=Playfair+Display:ital,wght@1,500&display=swap">
@@ -103,13 +103,13 @@
   </div>
   <script>
     (function () {
-      var ua = navigator.userAgent;
-      var isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
-      var installed = window.navigator.standalone === true ||
-        (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+      function mode(m) { return window.matchMedia && window.matchMedia('(display-mode: ' + m + ')').matches; }
+      var installed = window.navigator.standalone === true ||   // iPhone / iPad home screen
+        mode('standalone') || mode('fullscreen') || mode('minimal-ui') || mode('window-controls-overlay') ||
+        document.referrer.indexOf('android-app://') === 0;       // Android app wrappers
       var preview = /[?&]cover=1\b/.test(location.search);
       var cover = document.getElementById('app-cover');
-      if (!((isIOS && installed) || preview)) { cover.remove(); return; }
+      if (!(installed || preview)) { cover.remove(); return; }
       document.documentElement.classList.add('show-cover');
 
       var started = Date.now(), loaded = false, done = false;
