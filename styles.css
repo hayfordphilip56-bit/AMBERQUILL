@@ -1165,6 +1165,38 @@ button, input, textarea {
   transform: scale(1.07);
 }
 
+/* Category pages (Tops, Joggers): their own page, opened from the floating bar */
+.shop.category-page {
+  min-height: 80vh;
+  animation: pageIn .45s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.category-back {
+  display: inline-block;
+  margin-bottom: 34px;
+  font-size: 11px;
+  letter-spacing: 1px;
+  color: #777;
+  border-bottom: 1px solid transparent;
+  transition: color .2s, border-color .2s;
+}
+
+.category-back:hover {
+  color: #1b1b18;
+  border-color: currentColor;
+}
+
+.category-count {
+  margin: 14px 0 8px;
+  font-size: 12px;
+  color: #777;
+  letter-spacing: .3px;
+}
+
+@keyframes pageIn {
+  from { opacity: 0; transform: translateX(24px); }
+}
+
 /* Floating "liquid glass" category bar */
 .shop-showing {
   font-size: 12px;

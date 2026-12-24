@@ -95,10 +95,19 @@ function productFromHash() {
     return products.find(p => String(p.id) === decodeURIComponent(match[1])) || null;
 }
 
+// Each category has its own page and link, e.g. amberquill.vercel.app/#tops or /#joggers.
+const categorySlug = name => name.toLowerCase().replace(/\s+/g, "-");
+function pageFromHash() {
+    const slug = window.location.hash.slice(1);
+    return categories.find(c => c !== "All" && categorySlug(c) === slug) || null;
+}
+
 function App() {
     const [cart, setCart] = useState(loadSavedCart);
     const [checkingOut, setCheckingOut] = useState(false);
-    const [category, setCategory] = useState("All");
+    // null = the home page; otherwise the category page being shown (e.g. "Tops").
+    const [page, setPage] = useState(pageFromHash);
+    const category = page || "All";
     const [search, setSearch] = useState("");
     const [cartOpen, setCartOpen] = useState(false);
     const [wishlist, setWishlist] = useState(loadSavedWishlist);
@@ -140,10 +149,24 @@ function App() {
             const product = productFromHash();
             if (!product) openedInApp.current = false;
             setOpenProduct(product);
+            // A product opens on top of whatever page you're on; any other link picks the page.
+            if (!product) setPage(pageFromHash());
         };
         window.addEventListener("hashchange", onHash);
         return () => window.removeEventListener("hashchange", onHash);
     }, []);
+
+    // Changing page: start at the top of a category page, or go to the section a home link points at.
+    const firstPage = useRef(true);
+    const keepSearch = useRef(false); // "search all" carries the search over to the full collection
+    useEffect(() => {
+        if (firstPage.current) { firstPage.current = false; return; }
+        if (!keepSearch.current) setSearch("");
+        keepSearch.current = false;
+        const target = !page && document.getElementById(window.location.hash.slice(1));
+        if (target) target.scrollIntoView({ behavior: "smooth" });
+        else window.scrollTo({ top: 0, behavior: "instant" });
+    }, [page]);
 
     // Fade elements marked "reveal" in as they scroll into view.
     useEffect(() => {
@@ -162,7 +185,7 @@ function App() {
         }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
         items.forEach(el => observer.observe(el));
         return () => observer.disconnect();
-    }, [category, search]);
+    }, [page, search]);
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
@@ -196,12 +219,14 @@ function App() {
         setInstallPrompt(null);
     }
 
-    // From the floating category bar: switch category and bring the products into view.
+    // From the floating category bar: Tops / Joggers open their own page, All goes back to the full collection.
     function pickCategory(item) {
-        setCategory(item);
-        const shop = document.getElementById("shop");
-        const top = shop?.getBoundingClientRect().top ?? 0;
-        if (top > 120 || top < -200) shop.scrollIntoView({ behavior: "smooth" });
+        if (item === category) {
+            const target = page ? null : document.getElementById("shop");
+            target ? target.scrollIntoView({ behavior: "smooth" }) : window.scrollTo({ top: 0, behavior: "smooth" });
+            return;
+        }
+        window.location.hash = item === "All" ? "shop" : categorySlug(item);
     }
 
     function openHelp(e) {
@@ -341,6 +366,7 @@ function App() {
                 )}
             </header>
 
+            {!page && (
             <section className="hero" id="home">
                 <div className="hero-content">
                     <p>ORIGINAL PIECES FROM ACCRA, GHANA</p>
@@ -349,13 +375,27 @@ function App() {
                     <a href="#shop" className="hero-button">EXPLORE COLLECTION →</a>
                 </div>
             </section>
+            )}
 
-            <section className="shop" id="shop">
-                <p className="eyebrow reveal">CURATED FOR YOU</p>
-                <h2 className="reveal">THE COLLECTION.</h2>
+            <section className={`shop ${page ? "category-page" : ""}`} id="shop" key={page || "home"}>
+                {page ? (
+                    <>
+                        <a href="#shop" className="category-back">← ALL PIECES</a>
+                        <p className="eyebrow">AMBERQUILL {page.toUpperCase()}</p>
+                        <h2>{page.toUpperCase()}.</h2>
+                        <p className="category-count">
+                            {products.filter(p => p.category === page).length} pieces · Sizes M, L and XL · Delivered nationwide across Ghana
+                        </p>
+                    </>
+                ) : (
+                    <>
+                        <p className="eyebrow reveal">CURATED FOR YOU</p>
+                        <h2 className="reveal">THE COLLECTION.</h2>
+                    </>
+                )}
 
                 <div className="shop-tools reveal">
-                    <p className="shop-showing">Showing <b>{category === "All" ? "all pieces" : category}</b></p>
+                    {!page && <p className="shop-showing">Showing <b>all pieces</b></p>}
 
                     <div className="search">
                         <Search size={18} />
@@ -379,7 +419,7 @@ function App() {
                 {search.trim() && (
                     <p className="search-results">
                         {filteredProducts.length} {filteredProducts.length === 1 ? "result" : "results"} for “{search.trim()}”
-                        {category !== "All" && <> in {category} · <button onClick={() => setCategory("All")}>search all</button></>}
+                        {page && <> in {page} · <button onClick={() => { keepSearch.current = true; window.location.hash = "shop"; }}>search all</button></>}
                     </p>
                 )}
 
@@ -421,7 +461,7 @@ function App() {
                 {filteredProducts.length === 0 && (
                     <div className="empty">
                         <p>No products found{search.trim() ? ` for “${search.trim()}”` : ""}.</p>
-                        <button className="text-button" onClick={() => { setSearch(""); setCategory("All"); }}>SHOW ALL PRODUCTS</button>
+                        <button className="text-button" onClick={() => { setSearch(""); if (page) window.location.hash = "shop"; }}>SHOW ALL PRODUCTS</button>
                     </div>
                 )}
             </section>
