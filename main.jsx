@@ -311,7 +311,7 @@ function App() {
             </section>
 
             <section className="shop" id="shop">
-                <p className="eyebrow reveal">CURATED FOR YOUR EVERYDAY</p>
+                <p className="eyebrow reveal">CURATED FOR YOU</p>
                 <h2 className="reveal">THE COLLECTION.</h2>
 
                 <div className="shop-tools reveal">
