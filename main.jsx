@@ -81,6 +81,7 @@ function App() {
     const [cartOpen, setCartOpen] = useState(false);
     const [wishlist, setWishlist] = useState([]);
     const [menuOpen, setMenuOpen] = useState(false);
+    const [storyOpen, setStoryOpen] = useState(false);
     const [openProduct, setOpenProduct] = useState(productFromHash);
     const openedInApp = useRef(false);
 
@@ -104,8 +105,22 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct ? "hidden" : "";
-    }, [cartOpen, openProduct]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen]);
+
+    useEffect(() => {
+        if (!storyOpen) return;
+        const onKey = e => e.key === "Escape" && setStoryOpen(false);
+        window.addEventListener("keydown", onKey);
+        return () => window.removeEventListener("keydown", onKey);
+    }, [storyOpen]);
+
+    // "Our story" isn't on the page itself; it opens from the menu.
+    function openStory(e) {
+        e.preventDefault();
+        setMenuOpen(false);
+        setStoryOpen(true);
+    }
 
     function showProduct(product) {
         openedInApp.current = true;
@@ -187,7 +202,9 @@ function App() {
                 <a href="#home" className="logo">AMBERQUILL<span>®</span></a>
 
                 <nav>
-                    {navLinks.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
+                    {navLinks.map(([href, label]) => (
+                        <a key={href} href={href} onClick={href === "#story" ? openStory : undefined}>{label}</a>
+                    ))}
                 </nav>
 
                 <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Bag, ${totalItems} items`}>
@@ -198,7 +215,7 @@ function App() {
                 {menuOpen && (
                     <div className="mobile-menu">
                         {navLinks.map(([href, label]) => (
-                            <a key={href} href={href} onClick={() => setMenuOpen(false)}>{label}</a>
+                            <a key={href} href={href} onClick={href === "#story" ? openStory : () => setMenuOpen(false)}>{label}</a>
                         ))}
                         <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
                         <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
@@ -269,17 +286,6 @@ function App() {
                 )}
             </section>
 
-            <section className="story" id="story">
-                <p className="eyebrow">MORE THAN A LABEL</p>
-                <h2>GOOD STYLE.<br /><i>GOOD FINDS.</i></h2>
-                <p>
-                    AMBERQUILL brings our own pieces together with
-                    independent fashion brands. One destination,
-                    more ways to find your style.
-                </p>
-                <a href="#shop">DISCOVER THE COLLECTION →</a>
-            </section>
-
             <footer id="contact">
                 <h2>AMBERQUILL</h2>
                 <p>STYLE IS PERSONAL. FIND YOURS.</p>
@@ -292,7 +298,35 @@ function App() {
                 <p>© 2026 AMBERQUILL • ACCRA, GHANA</p>
             </footer>
 
-            {!cartOpen && !openProduct && (
+            {storyOpen && (
+            <div className="overlay story-overlay" onClick={e => e.target === e.currentTarget && setStoryOpen(false)}>
+            <section className="story story-panel" role="dialog" aria-label="Our story">
+                <button className="product-close" onClick={() => setStoryOpen(false)} aria-label="Close"><X /></button>
+                <p className="eyebrow">OUR STORY</p>
+                <h2>FOUR FRIENDS.<br /><i>ONE DREAM.</i></h2>
+                <p>
+                    AMBERQUILL began with four friends and a shared desire
+                    to make something happen. No shortcuts, no guarantees.
+                    Just a vision, long nights, and a belief that style
+                    should feel personal.
+                </p>
+                <p>
+                    The road wasn't easy. There were setbacks, doubts, and
+                    moments when giving up seemed simpler. But through
+                    perseverance, and by the grace of God, what started as
+                    a conversation between friends became AMBERQUILL:
+                    a dream come true.
+                </p>
+                <p>
+                    Every piece we share carries that story. Thank you for
+                    being part of it.
+                </p>
+                <a href="#shop" onClick={() => setStoryOpen(false)}>DISCOVER THE COLLECTION →</a>
+            </section>
+            </div>
+            )}
+
+            {!cartOpen && !openProduct && !storyOpen && (
                 <a
                     className="whatsapp-float"
                     href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a question.")}`}
