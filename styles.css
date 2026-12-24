@@ -950,6 +950,212 @@ button, input, textarea {
   }
 }
 
+/* ---------- Animation ---------- */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+
+@keyframes scaleIn {
+  from { opacity: 0; transform: translateY(20px) scale(.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(.4); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes ring {
+  0% { box-shadow: 0 6px 20px #0003, 0 0 0 0 #25d36680; }
+  70% { box-shadow: 0 6px 20px #0003, 0 0 0 16px #25d36600; }
+  100% { box-shadow: 0 6px 20px #0003, 0 0 0 0 #25d36600; }
+}
+
+@keyframes heroZoom {
+  from { transform: scale(1.08); }
+  to { transform: scale(1); }
+}
+
+/* Hero: slow zoom on the photo, text rises in line by line */
+.hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: inherit;
+  animation: heroZoom 6s ease-out both;
+}
+
+.hero-content > * {
+  animation: fadeUp .9s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.hero-content > :nth-child(1) { animation-delay: .15s; }
+.hero-content > :nth-child(2) { animation-delay: .3s; }
+.hero-content > :nth-child(3) { animation-delay: .5s; }
+.hero-content > :nth-child(4) { animation-delay: .7s; }
+
+.hero-button {
+  transition: background .3s, color .3s, transform .3s;
+}
+
+.hero-button:hover {
+  transform: translateX(4px);
+}
+
+/* Scroll reveal */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition: opacity .8s cubic-bezier(.2, .7, .2, 1), transform .8s cubic-bezier(.2, .7, .2, 1);
+}
+
+.reveal.visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Product cards */
+.product-image img {
+  transition: transform .6s cubic-bezier(.2, .7, .2, 1);
+}
+
+.product .add-button {
+  transform: translateY(100%);
+  transition: transform .35s cubic-bezier(.2, .7, .2, 1), background .3s;
+}
+
+.product:hover .add-button,
+.product:focus-within .add-button {
+  transform: none;
+}
+
+@media (hover: none) {
+  .product .add-button {
+    transform: none;
+  }
+}
+
+.wishlist {
+  transition: transform .2s;
+}
+
+.wishlist:active {
+  transform: scale(.85);
+}
+
+.categories button {
+  transition: color .25s;
+}
+
+.categories button.active {
+  animation: fadeIn .3s;
+}
+
+/* Panels */
+.overlay {
+  animation: fadeIn .25s ease-out;
+}
+
+.cart-panel {
+  animation: slideInRight .4s cubic-bezier(.2, .8, .2, 1);
+}
+
+.product-page,
+.story-panel {
+  animation: scaleIn .4s cubic-bezier(.2, .8, .2, 1);
+}
+
+.checkout-form,
+.checkout-done,
+.added {
+  animation: fadeUp .4s cubic-bezier(.2, .7, .2, 1);
+}
+
+.gallery-main img {
+  animation: fadeIn .35s;
+}
+
+.mobile-menu {
+  animation: slideDown .25s ease-out;
+}
+
+.mobile-menu a {
+  animation: fadeUp .4s both;
+}
+
+.mobile-menu a:nth-child(2) { animation-delay: .04s; }
+.mobile-menu a:nth-child(3) { animation-delay: .08s; }
+.mobile-menu a:nth-child(4) { animation-delay: .12s; }
+.mobile-menu a:nth-child(5) { animation-delay: .16s; }
+.mobile-menu a:nth-child(6) { animation-delay: .2s; }
+
+/* Buttons */
+.checkout,
+.bag-button,
+.sizes button {
+  transition: background .25s, color .25s, border-color .25s, transform .15s;
+}
+
+.checkout:active,
+.bag-button:active,
+.sizes button:active {
+  transform: scale(.97);
+}
+
+.bag-count {
+  display: inline-block;
+  animation: pop .4s ease-out;
+}
+
+.whatsapp-float {
+  animation: popIn .5s cubic-bezier(.3, 1.6, .5, 1) 1s backwards, ring 2.4s ease-out 2s 3;
+}
+
+/* Respect people who turn off motion in their phone or computer settings */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    transition-delay: 0s !important;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 @media (max-width: 900px) {
   .product-grid {
     grid-template-columns: repeat(2, 1fr);

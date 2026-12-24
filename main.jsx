@@ -103,6 +103,25 @@ function App() {
         return () => window.removeEventListener("hashchange", onHash);
     }, []);
 
+    // Fade elements marked "reveal" in as they scroll into view.
+    useEffect(() => {
+        const items = document.querySelectorAll(".reveal:not(.visible)");
+        if (!("IntersectionObserver" in window)) {
+            items.forEach(el => el.classList.add("visible"));
+            return;
+        }
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add("visible");
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
+        items.forEach(el => observer.observe(el));
+        return () => observer.disconnect();
+    }, [category, search]);
+
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
         document.body.style.overflow = cartOpen || openProduct || storyOpen ? "hidden" : "";
@@ -209,7 +228,7 @@ function App() {
 
                 <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Bag, ${totalItems} items`}>
                     <ShoppingBag size={18} />
-                    <span className="bag-label">BAG</span> ({totalItems})
+                    <span className="bag-label">BAG</span> <span className="bag-count" key={totalItems}>({totalItems})</span>
                 </button>
 
                 {menuOpen && (
@@ -233,10 +252,10 @@ function App() {
             </section>
 
             <section className="shop" id="shop">
-                <p className="eyebrow">CURATED FOR YOUR EVERYDAY</p>
-                <h2>THE COLLECTION.</h2>
+                <p className="eyebrow reveal">CURATED FOR YOUR EVERYDAY</p>
+                <h2 className="reveal">THE COLLECTION.</h2>
 
-                <div className="shop-tools">
+                <div className="shop-tools reveal">
                     <div className="categories">
                         {categories.map(item => (
                             <button key={item} className={category === item ? "active" : ""} onClick={() => setCategory(item)}>
@@ -252,8 +271,12 @@ function App() {
                 </div>
 
                 <div className="product-grid">
-                    {filteredProducts.map(product => (
-                        <article className={`product ${product.soldOut ? "is-sold-out" : ""}`} key={product.id}>
+                    {filteredProducts.map((product, index) => (
+                        <article
+                            className={`product reveal ${product.soldOut ? "is-sold-out" : ""}`}
+                            key={product.id}
+                            style={{ transitionDelay: `${(index % 4) * 90}ms` }}
+                        >
                             <div className="product-image" onClick={() => showProduct(product)}>
                                 <img src={product.image} alt={product.name} loading="lazy" />
                                 {product.soldOut && <span className="badge">SOLD OUT</span>}
@@ -286,7 +309,7 @@ function App() {
                 )}
             </section>
 
-            <footer id="contact">
+            <footer id="contact" className="reveal">
                 <h2>AMBERQUILL</h2>
                 <p>STYLE IS PERSONAL. FIND YOURS.</p>
                 <div className="contact-links">
