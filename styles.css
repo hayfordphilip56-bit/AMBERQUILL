@@ -571,6 +571,13 @@ button, input, textarea {
   margin-top: 12px;
 }
 
+.summary .summary-note {
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: #777;
+}
+
 .form-error {
   margin-top: 16px;
   padding: 12px;
