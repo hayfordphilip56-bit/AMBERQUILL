@@ -330,6 +330,26 @@ footer p {
   margin-top: 18px;
 }
 
+footer .contact-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  margin-top: 28px;
+}
+
+footer .contact-links a {
+  color: white;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-decoration: none;
+  border-bottom: 1px solid #555;
+  padding-bottom: 3px;
+}
+
+footer .contact-links a:hover {
+  border-color: white;
+}
+
 .overlay {
   position: fixed;
   inset: 0;

@@ -16,6 +16,14 @@ const products = [
     { id: 8, name: "Linen Shirt", brand: "AMBERQUILL", category: "Tops", price: 260, image: "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=700" }
 ];
 
+// Your contact details: change these to your own.
+// WhatsApp: country code + number, digits only (e.g. 0241234567 in Ghana -> "233241234567").
+const contact = {
+    instagram: "amberquill_clothing",
+    whatsapp: "233595433177",
+    email: "amberquill38@gmail.com"
+};
+
 function App() {
     const [cart, setCart] = useState([]);
     const [category, setCategory] = useState("All");
@@ -178,6 +186,11 @@ function App() {
         <footer>
         <h2>AMBERQUILL</h2>
         <p>STYLE IS PERSONAL. FIND YOURS.</p>
+        <div className="contact-links">
+            <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
+            <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
+            <a href={`mailto:${contact.email}`}>EMAIL US</a>
+        </div>
         <p>© 2026 AMBERQUILL • ACCRA, GHANA</p>
         </footer>
 
