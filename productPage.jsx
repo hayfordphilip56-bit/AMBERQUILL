@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { X, ChevronLeft, ChevronRight, Check, Heart } from "lucide-react";
+import { chartFor, formatRange } from "./sizeGuide.js";
 
 export const money = n => `GH₵${n.toFixed(2)}`;
 export const priceLabel = product => (product.comingSoon ? "Price coming soon" : money(product.price));
@@ -9,6 +10,9 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
     const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : "");
     const [error, setError] = useState("");
     const [added, setAdded] = useState(false);
+    const [guideOpen, setGuideOpen] = useState(false);
+    const [unit, setUnit] = useState("cm");
+    const chart = chartFor(product);
 
     const photos = product.images;
     const needsSize = product.sizes.length > 0;
@@ -109,7 +113,45 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
                         </div>
                     )}
 
-                    {error && <p className="form-error" role="alert">{error}</p>}
+                    {needsSize && chart && (
+                        <div className="size-guide">
+                            <div className="size-guide-top">
+                                <p className="size-fit">
+                                    {size && chart.rows.some(r => r.values[size])
+                                        ? <>Size {size} fits: {chart.rows.filter(r => r.values[size]).map(r => `${r.label.toLowerCase()} ${formatRange(r.values[size], unit)}`).join(" · ")}</>
+                                        : "Choose a size to see its measurements."}
+                                </p>
+                                <button className="text-button" onClick={() => setGuideOpen(o => !o)} aria-expanded={guideOpen}>
+                                    {guideOpen ? "HIDE SIZE GUIDE" : "SIZE GUIDE"}
+                                </button>
+                            </div>
+
+                            {guideOpen && (
+                                <div className="size-table-wrap">
+                                    <div className="unit-switch" role="group" aria-label="Units">
+                                        <button className={unit === "cm" ? "active" : ""} onClick={() => setUnit("cm")} aria-pressed={unit === "cm"}>CM</button>
+                                        <button className={unit === "in" ? "active" : ""} onClick={() => setUnit("in")} aria-pressed={unit === "in"}>INCHES</button>
+                                    </div>
+                                    <table className="size-table">
+                                        <thead>
+                                            <tr><th scope="col">Size</th>{product.sizes.map(s => <th scope="col" key={s} className={s === size ? "active" : ""}>{s}</th>)}</tr>
+                                        </thead>
+                                        <tbody>
+                                            {chart.rows.map(r => (
+                                                <tr key={r.label}>
+                                                    <th scope="row">{r.label}</th>
+                                                    {product.sizes.map(s => <td key={s} className={s === size ? "active" : ""}>{formatRange(r.values[s], unit)}</td>)}
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                    <p className="size-note">{chart.note} Not sure? Message us on WhatsApp with your height and chest or waist and we'll help you choose.</p>
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    {error &&<p className="form-error" role="alert">{error}</p>}
 
                     {added ? (
                         <div className="added">
