@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
-import { Smartphone, Sun, Moon } from "lucide-react";
+import { SunMoon, Sun, Moon } from "lucide-react";
 
-// Appearance: Phone (follow the phone's light/dark setting), Light or Dark.
+// Appearance: Auto (follow the device's light/dark setting), Light or Dark.
 // index.html applies the saved choice before the page is drawn; this keeps it up to date.
 const STORE = "amberquill-theme";
 const darkQuery = () => window.matchMedia?.("(prefers-color-scheme: dark)");
@@ -33,8 +33,16 @@ export function useTheme() {
     return [choice, setChoice];
 }
 
+// Say "phone", "tablet" or "computer" so the hint fits the device being used.
+function deviceName() {
+    const ua = navigator.userAgent;
+    if (/iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "tablet";
+    if (/Mobi|iPhone|iPod|Android/i.test(ua)) return "phone";
+    return "computer";
+}
+
 const OPTIONS = [
-    ["system", "Phone", Smartphone],
+    ["system", "Auto", SunMoon],
     ["light", "Light", Sun],
     ["dark", "Dark", Moon]
 ];
@@ -61,7 +69,7 @@ export function ThemeSwitch({ choice, onChange }) {
                     </button>
                 ))}
             </div>
-            {choice === "system" && <p className="theme-hint">Matches your phone's light or dark setting.</p>}
+            {choice === "system" && <p className="theme-hint">Matches your {deviceName()}'s light or dark setting.</p>}
         </div>
     );
 }

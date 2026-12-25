@@ -17,7 +17,7 @@
     color-scheme: light;
 }
 
-/* Dark mode: warm near-black with cream writing. Chosen in Menu → Appearance, or follows the phone.
+/* Dark mode: warm near-black with cream writing. Chosen in Menu → Appearance, or follows the device.
    The --dm-* colours exist only here; in light mode every place falls back to its original colour. */
 html[data-theme="dark"] {
     --ink: #f1e8d6;
