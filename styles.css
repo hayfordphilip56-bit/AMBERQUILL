@@ -1509,6 +1509,16 @@ button, input, textarea {
 .net-back {
   padding-left: 16px;
   color: #2f6b3a;
+  gap: 8px;
+}
+
+.net-spin {
+  width: 13px;
+  height: 13px;
+  border: 2px solid rgba(47, 107, 58, .25);
+  border-top-color: #2f6b3a;
+  border-radius: 50%;
+  animation: humanSpin .7s linear infinite;
 }
 
 /* "New update available" prompt (liquid glass, just under the header) */

@@ -5,6 +5,8 @@ import React, { useEffect, useRef, useState } from "react";
 
 const PING_TIMEOUT = 7000;   // a check slower than this counts as bad internet
 const RETRY_EVERY = 5000;    // while offline, check again this often
+const RESTORED_KEY = "amberquill-restored"; // marks a refresh we did ourselves after the connection came back
+const REFRESH_AFTER = 1800;  // show "Connection restored" this long, then refresh
 
 /* global __BUILD_ID__ */
 const IS_DEV = typeof __BUILD_ID__ === "undefined" || __BUILD_ID__ === "dev"; // no version.json while working locally
@@ -28,8 +30,24 @@ export default function ConnectionStatus() {
     const [offline, setOffline] = useState(false);
     const [minimised, setMinimised] = useState(false);
     const [checking, setChecking] = useState(false);
-    const [backOnline, setBackOnline] = useState(false);
+    // "restored" = just came back (about to refresh); "fresh" = the refresh has happened
+    const [backOnline, setBackOnline] = useState(() => {
+        try {
+            if (sessionStorage.getItem(RESTORED_KEY) === "1") {
+                sessionStorage.removeItem(RESTORED_KEY);
+                return "fresh";
+            }
+        } catch { /* storage blocked */ }
+        return false;
+    });
     const offlineRef = useRef(false);
+
+    // Hide the "up to date" message shortly after the refresh.
+    useEffect(() => {
+        if (backOnline !== "fresh") return;
+        const t = setTimeout(() => setBackOnline(false), 2500);
+        return () => clearTimeout(t);
+    }, [backOnline]);
 
     useEffect(() => {
         let retry = null;
@@ -48,8 +66,15 @@ export default function ConnectionStatus() {
             offlineRef.current = false;
             clearInterval(retry);
             setOffline(false);
-            setBackOnline(true);
-            setTimeout(() => !stopped && setBackOnline(false), 2500);
+            setBackOnline("restored");
+            setTimeout(() => {
+                if (stopped) return;
+                // Don't wipe out something the person is typing (e.g. delivery details); just say we're back.
+                const typing = document.activeElement?.matches?.("input, textarea, select");
+                if (typing) { setBackOnline(false); return; }
+                try { sessionStorage.setItem(RESTORED_KEY, "1"); } catch { /* still refresh */ }
+                window.location.reload();
+            }, REFRESH_AFTER);
         };
         async function check() {
             const ok = await ping();
@@ -88,7 +113,11 @@ export default function ConnectionStatus() {
     }
 
     if (backOnline) {
-        return <div className="net-pill net-back" role="status">✓ Back online</div>;
+        return (
+            <div className="net-pill net-back" role="status">
+                {backOnline === "fresh" ? "✓ Connection restored · you're up to date" : <><span className="net-spin" aria-hidden="true" /> Connection restored · refreshing…</>}
+            </div>
+        );
     }
     if (!offline) return null;
 

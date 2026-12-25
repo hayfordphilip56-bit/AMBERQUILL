@@ -170,7 +170,10 @@
         document.referrer.indexOf('android-app://') === 0;       // Android app wrappers
       var preview = /[?&]cover=1\b/.test(location.search);
       var cover = document.getElementById('app-cover');
-      if (!(installed || preview)) { cover.remove(); return; }
+      // Skip the cover when the app has just refreshed itself after the internet came back.
+      var restored = false;
+      try { restored = sessionStorage.getItem('amberquill-restored') === '1'; } catch (e) {}
+      if (!(installed || preview) || restored) { cover.remove(); return; }
       document.documentElement.classList.add('show-cover');
 
       var started = Date.now(), loaded = false, done = false;
