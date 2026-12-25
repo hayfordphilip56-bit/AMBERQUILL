@@ -4,6 +4,16 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1b1b18">
+  <script>
+    // Light or dark: the customer's choice (Menu → Appearance), otherwise the phone's own setting.
+    // Runs before anything is drawn so the page never flashes the wrong colours.
+    (function () {
+      var choice = 'system';
+      try { choice = localStorage.getItem('amberquill-theme') || 'system'; } catch (e) {}
+      var dark = choice === 'dark' || (choice !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    })();
+  </script>
 
   <title>AMBERQUILL | Clothing Store in Accra, Ghana – Tops &amp; Joggers</title>
   <meta name="description" content="AMBERQUILL is a Ghanaian clothing brand from Accra. Shop original tops, T-shirts, hoodies and joggers online. Pay with GhanaPay, delivery nationwide across Ghana.">
@@ -132,6 +142,9 @@
       background: #a38e70; transform-origin: left; animation: bootInk 1.8s ease-in-out infinite; }
     .boot-text { font-size: 12px; letter-spacing: .25em; color: #8c7a5e; text-transform: uppercase; }
     .boot-slow { font-size: 13px; color: #777; opacity: 0; animation: bootFade .6s ease 4s forwards; }
+    html[data-theme="dark"] .boot-loader { background: #12110e; color: #f1e8d6; }
+    html[data-theme="dark"] .boot-text { color: #a8997f; }
+    html[data-theme="dark"] .boot-slow { color: #b3aa9a; }
     @keyframes bootWrite {
       0%, 100% { transform: translate(-14px, 0) rotate(-6deg); }
       25% { transform: translate(-2px, -6px) rotate(4deg); }
