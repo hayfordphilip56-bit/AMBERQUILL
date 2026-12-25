@@ -541,6 +541,7 @@ function App() {
                 </div>
                 <p>DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH GHANAPAY</p>
                 <p>© 2026 AMBERQUILL • ACCRA, GHANA</p>
+                <p className="site-credit">Website created by Philip Hayford</p>
             </footer>
 
             {storyOpen && (
