@@ -37,6 +37,7 @@ if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUI
 // Visitor stats: counts page views and visitors in the Vercel dashboard (Project → Analytics).
 import { Analytics } from "@vercel/analytics/react";
 import { photo as pic, cardUrls } from "./images.js";
+import SearchPage from "./search.jsx";
 import { FilterButton, FilterPanel, ActiveFilters, matchesFilters, activeCount, emptyFilters } from "./filters.jsx";
 
 // Screens most visitors never open are downloaded only when needed, so the shop opens faster.
@@ -175,6 +176,8 @@ function App() {
     const [page, setPage] = useState(pageFromHash);
     const category = page || "All";
     const [search, setSearch] = useState("");
+    const [searchOpen, setSearchOpen] = useState(() => window.location.hash === "#search");
+    const searchOpenedInApp = useRef(false);
     const [filters, setFilters] = useState(emptyFilters);
     const [filtersOpen, setFiltersOpen] = useState(false);
     const [cartOpen, setCartOpen] = useState(false);
@@ -192,14 +195,24 @@ function App() {
     const [installPrompt, setInstallPrompt] = useState(null);
     const [openProduct, setOpenProduct] = useState(productFromHash);
     const openedInApp = useRef(false);
-    const searchInput = useRef(null);
 
-    // Header search button: jump to the shop and put the cursor in the search box.
+    // The search bar and the header search button open the search page (#search), so the phone's back button closes it.
     function goToSearch() {
         setMenuOpen(false);
-        document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" });
-        setTimeout(() => searchInput.current?.focus({ preventScroll: true }), 500);
+        searchOpenedInApp.current = true;
+        setSearch(""); // a fresh tap starts empty; coming back from a product keeps the words
+        window.location.hash = "search";
     }
+
+    const closeSearch = useCallback(() => {
+        if (searchOpenedInApp.current) {
+            searchOpenedInApp.current = false;
+            window.history.back();
+        } else {
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            setSearchOpen(false);
+        }
+    }, []);
 
     useEffect(() => {
         try {
@@ -233,6 +246,10 @@ function App() {
 
     useEffect(() => {
         const onHash = () => {
+            // The search page opens on top of whatever page you're on.
+            const onSearch = window.location.hash === "#search";
+            setSearchOpen(onSearch);
+            if (onSearch) { setOpenProduct(null); return; }
             const product = productFromHash();
             if (!product) openedInApp.current = false;
             setOpenProduct(product);
@@ -245,11 +262,8 @@ function App() {
 
     // Changing page: start at the top of a category page, or go to the section a home link points at.
     const firstPage = useRef(true);
-    const keepSearch = useRef(false); // "search all" carries the search over to the full collection
     useEffect(() => {
         if (firstPage.current) { firstPage.current = false; return; }
-        if (!keepSearch.current) setSearch("");
-        keepSearch.current = false;
         const target = !page && document.getElementById(window.location.hash.slice(1));
         if (target) target.scrollIntoView({ behavior: "smooth" });
         else window.scrollTo({ top: 0, behavior: "instant" });
@@ -272,7 +286,7 @@ function App() {
         }, { threshold: 0.12, rootMargin: "0px 0px -40px 0px" });
         items.forEach(el => observer.observe(el));
         return () => observer.disconnect();
-    }, [page, search]);
+    }, [page]);
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
@@ -386,10 +400,7 @@ function App() {
 
     const filteredProducts = products.filter(product => {
         const categoryMatch = category === "All" || product.category === category;
-        // Every word typed must appear somewhere in the name, brand, category or description.
-        const haystack = `${product.name} ${product.brand} ${product.category} ${product.description}`.toLowerCase();
-        const searchMatch = search.toLowerCase().split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
-        return categoryMatch && searchMatch && matchesFilters(product, filters);
+        return categoryMatch && matchesFilters(product, filters);
     });
 
     // Every size and colour used by the products in view, for the filter choices.
@@ -515,23 +526,10 @@ function App() {
                 <div className="shop-tools reveal">
                     {!page && <p className="shop-showing">Showing <b>all pieces</b></p>}
 
-                    <div className="search">
+                    <button className="search search-open" onClick={goToSearch} aria-label="Search products">
                         <Search size={18} />
-                        <input
-                            ref={searchInput}
-                            type="search"
-                            placeholder="Search shirts, brands, categories..."
-                            value={search}
-                            onChange={e => setSearch(e.target.value)}
-                            onKeyDown={e => e.key === "Escape" && setSearch("")}
-                            aria-label="Search products"
-                        />
-                        {search && (
-                            <button className="search-clear" onClick={() => { setSearch(""); searchInput.current?.focus(); }} aria-label="Clear search">
-                                <X size={16} />
-                            </button>
-                        )}
-                    </div>
+                        <span>Search shirts, brands, categories...</span>
+                    </button>
                     <FilterButton open={filtersOpen} count={activeCount(filters)} onClick={() => setFiltersOpen(o => !o)} />
                 </div>
 
@@ -547,13 +545,6 @@ function App() {
                     />
                 )}
                 <ActiveFilters filters={filters} setFilters={setFilters} />
-
-                {search.trim() && (
-                    <p className="search-results">
-                        {filteredProducts.length} {filteredProducts.length === 1 ? "result" : "results"} for “{search.trim()}”
-                        {page && <> in {page} · <button onClick={() => { keepSearch.current = true; window.location.hash = "shop"; }}>search all</button></>}
-                    </p>
-                )}
 
                 <div className="product-grid">
                     {filteredProducts.map((product, index) => (
@@ -592,8 +583,8 @@ function App() {
 
                 {filteredProducts.length === 0 && (
                     <div className="empty">
-                        <p>No products found{search.trim() ? ` for “${search.trim()}”` : ""}{activeCount(filters) ? " with these filters" : ""}.</p>
-                        <button className="text-button" onClick={() => { setSearch(""); setFilters(emptyFilters); if (page) window.location.hash = "shop"; }}>SHOW ALL PRODUCTS</button>
+                        <p>No products found{activeCount(filters) ? " with these filters" : ""}.</p>
+                        <button className="text-button" onClick={() => { setFilters(emptyFilters); if (page) window.location.hash = "shop"; }}>SHOW ALL PRODUCTS</button>
                     </div>
                 )}
             </section>
@@ -684,6 +675,17 @@ function App() {
                 </Suspense>
             )}
 
+            {searchOpen && (
+                <SearchPage
+                    products={products}
+                    categories={categories.filter(c => c !== "All")}
+                    query={search}
+                    setQuery={setSearch}
+                    onClose={closeSearch}
+                    onPick={showProduct}
+                    onCategory={c => { searchOpenedInApp.current = false; window.location.replace("#" + categorySlug(c)); }}
+                />
+            )}
             {feedbackOpen && <Suspense fallback={null}><FeedbackPanel onClose={() => setFeedbackOpen(false)} whatsapp={contact.whatsapp} startRating={startRating} /></Suspense>}
 
             {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !menuOpen && (
