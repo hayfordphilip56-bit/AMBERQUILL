@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-    ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle
+    ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle, Clock
 } from "lucide-react";
 import "./styles.css";
 import productData from "./products.json";
@@ -96,6 +96,17 @@ function loadSavedWishlist() {
     }
 }
 
+// Recently viewed products (newest first), remembered in the customer's browser.
+const RECENT_MAX = 10;
+function loadRecent() {
+    try {
+        const saved = JSON.parse(localStorage.getItem("amberquill-recent") || "[]");
+        return Array.isArray(saved) ? saved.filter(id => products.some(p => p.id === id)).slice(0, RECENT_MAX) : [];
+    } catch {
+        return [];
+    }
+}
+
 // Product pages have their own link (e.g. amberquill.vercel.app/#product-3), so they can be shared.
 function productFromHash() {
     const match = window.location.hash.match(/^#product-(.+)$/);
@@ -119,10 +130,12 @@ function App() {
     const [search, setSearch] = useState("");
     const [cartOpen, setCartOpen] = useState(false);
     const [wishlist, setWishlist] = useState(loadSavedWishlist);
+    const [recent, setRecent] = useState(loadRecent);
     const [savedOpen, setSavedOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
+    const [recentOpen, setRecentOpen] = useState(false);
     // Chrome / Edge / Android offer a one-tap install; keep it for the Help panel's button.
     const [installPrompt, setInstallPrompt] = useState(null);
     const [openProduct, setOpenProduct] = useState(productFromHash);
@@ -151,6 +164,20 @@ function App() {
             // Storage unavailable: saved items just won't be remembered.
         }
     }, [wishlist]);
+
+    // Opening a product adds it to the front of "Recently viewed".
+    useEffect(() => {
+        if (!openProduct) return;
+        setRecent(current => [openProduct.id, ...current.filter(id => id !== openProduct.id)].slice(0, RECENT_MAX));
+    }, [openProduct]);
+
+    useEffect(() => {
+        try {
+            localStorage.setItem("amberquill-recent", JSON.stringify(recent));
+        } catch {
+            // Storage unavailable: recently viewed just won't be remembered.
+        }
+    }, [recent]);
 
     useEffect(() => {
         const onHash = () => {
@@ -197,17 +224,17 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen ? "hidden" : "";
-    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen]);
 
     useEffect(() => {
-        if (!storyOpen && !savedOpen && !helpOpen) return;
+        if (!storyOpen && !savedOpen && !helpOpen && !recentOpen) return;
         const onKey = e => {
-            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); }
+            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); setRecentOpen(false); }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [storyOpen, savedOpen, helpOpen]);
+    }, [storyOpen, savedOpen, helpOpen, recentOpen]);
 
     useEffect(() => {
         const onPrompt = e => { e.preventDefault(); setInstallPrompt(e); };
@@ -242,6 +269,12 @@ function App() {
         setHelpOpen(true);
     }
 
+    function openRecent(e) {
+        e?.preventDefault();
+        setMenuOpen(false);
+        setRecentOpen(true);
+    }
+
     function openSaved(e) {
         e?.preventDefault();
         setMenuOpen(false);
@@ -249,6 +282,7 @@ function App() {
     }
 
     const savedProducts = wishlist.map(id => products.find(p => p.id === id)).filter(Boolean);
+    const recentProducts = recent.map(id => products.find(p => p.id === id)).filter(Boolean);
 
     // "Our story" isn't on the page itself; it opens from the menu.
     function openStory(e) {
@@ -323,10 +357,11 @@ function App() {
         ["#shop", "SHOP"],
         ["#story", "OUR STORY"],
         ["#contact", "CONTACT"],
+        ["#recent", "RECENTLY VIEWED"],
         ["#help", "HELP"]
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent };
 
     return (
         <div>
@@ -351,14 +386,7 @@ function App() {
                     <button className="search-button" onClick={goToSearch} aria-label="Search products">
                         <Search size={20} />
                     </button>
-                    <button className="search-button saved-button" onClick={openSaved} aria-label={`Saved items, ${wishlist.length}`}>
-                        <Heart size={20} fill={wishlist.length ? "currentColor" : "none"} />
-                        {wishlist.length > 0 && <span className="saved-count" key={wishlist.length}>{wishlist.length}</span>}
-                    </button>
-                    <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Bag, ${totalItems} items`}>
-                        <ShoppingBag size={18} />
-                        <span className="bag-label">BAG</span> <span className="bag-count" key={totalItems}>({totalItems})</span>
-                    </button>
+                    {/* Saved and Bag live in the floating island at the bottom of the screen */}
                 </div>
 
                 {menuOpen && (
@@ -366,8 +394,7 @@ function App() {
                         {navLinks.map(([href, label]) => (
                             <a key={href} href={href} onClick={panelOpeners[href] || (() => setMenuOpen(false))}>{label}</a>
                         ))}
-                        <a href="#saved" onClick={openSaved}>SAVED ({wishlist.length})</a>
-                        <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
+                        <a href="#saved" onClick={openSaved}>SAVED ({wishlist.length})</a>                        <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
                         <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
                     </div>
                 )}
@@ -478,6 +505,32 @@ function App() {
                 )}
             </section>
 
+            {recentProducts.length > 0 && (
+                <section className="recent" aria-label="Recently viewed">
+                    <div className="recent-heading">
+                        <div>
+                            <p className="eyebrow">PICK UP WHERE YOU LEFT OFF</p>
+                            <h2>RECENTLY <i>VIEWED.</i></h2>
+                        </div>
+                        <button className="text-button" onClick={() => setRecent([])}>CLEAR</button>
+                    </div>
+                    <div className="recent-row">
+                        {recentProducts.map(product => (
+                            <button key={product.id} className="recent-card" onClick={() => showProduct(product)}>
+                                <span className="recent-image">
+                                    <img src={product.image} alt="" loading="lazy" />
+                                    {wishlist.includes(product.id) && <Heart size={14} fill="currentColor" className="recent-heart" />}
+                                </span>
+                                <span className="recent-name">{product.name}</span>
+                                <span className={`recent-price ${product.comingSoon ? "soon" : ""}`}>
+                                    {product.soldOut ? "Sold out" : priceLabel(product)}
+                                </span>
+                            </button>
+                        ))}
+                    </div>
+                </section>
+            )}
+
             <footer id="contact" className="reveal">
                 <h2>AMBERQUILL</h2>
                 <p>STYLE IS PERSONAL. FIND YOURS.</p>
@@ -527,6 +580,47 @@ function App() {
                 />
             )}
 
+            {recentOpen && (
+                <div className="overlay" onClick={e => e.target === e.currentTarget && setRecentOpen(false)}>
+                    <div className="cart-panel saved-panel">
+                        <div className="cart-heading">
+                            <h2>RECENTLY VIEWED ({recentProducts.length})</h2>
+                            <button onClick={() => setRecentOpen(false)} aria-label="Close"><X /></button>
+                        </div>
+
+                        {recentProducts.length === 0 ? (
+                            <div className="saved-empty">
+                                <Clock size={36} strokeWidth={1.3} />
+                                <p>Nothing viewed yet.</p>
+                                <p>Pieces you open will show up here so you can find them again.</p>
+                                <button className="checkout" onClick={() => { setRecentOpen(false); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}>
+                                    BROWSE THE COLLECTION
+                                </button>
+                            </div>
+                        ) : (
+                            <>
+                                {recentProducts.map(product => (
+                                    <div className="cart-item saved-item" key={product.id}>
+                                        <img src={product.image} alt={product.name} />
+                                        <div>
+                                            <h3>{product.name}</h3>
+                                            <p className={product.comingSoon ? "soon" : ""}>{product.soldOut ? "Sold out" : priceLabel(product)}</p>
+                                            <div className="saved-actions">
+                                                <button className="text-button" onClick={() => { setRecentOpen(false); showProduct(product); }}>VIEW</button>
+                                                <button className="text-button" onClick={() => toggleWishlist(product.id)}>
+                                                    {wishlist.includes(product.id) ? "SAVED ♥" : "SAVE"}
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                ))}
+                                <button className="text-button recent-clear" onClick={() => setRecent([])}>CLEAR HISTORY</button>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+
             {savedOpen && (
                 <div className="overlay" onClick={e => e.target === e.currentTarget && setSavedOpen(false)}>
                     <div className="cart-panel saved-panel">
@@ -563,11 +657,19 @@ function App() {
                 </div>
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && (
-                <CategoryIsland categories={categories} active={category} onPick={pickCategory} />
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && (
+                <CategoryIsland
+                    categories={categories}
+                    active={category}
+                    onPick={pickCategory}
+                    savedCount={wishlist.length}
+                    bagCount={totalItems}
+                    onSaved={openSaved}
+                    onBag={() => setCartOpen(true)}
+                />
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && (
                 <a
                     className="whatsapp-float"
                     href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a question.")}`}
