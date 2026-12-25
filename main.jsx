@@ -633,7 +633,7 @@ function App() {
                     {account.enabled && account.ready && (
                         <button className="hero-account" onClick={openAccount}>
                             <UserRound size={15} />
-                            {account.user ? `HI, ${(account.user.name || "THERE").split(" ")[0].toUpperCase()} · MY ACCOUNT` : "SIGN IN / CREATE ACCOUNT"}
+                            {account.user ? `HI, ${(account.user.name || "THERE").split(" ")[0].toUpperCase()}` : "SIGN IN / CREATE ACCOUNT"}
                         </button>
                     )}
                     <p>ORIGINAL PIECES FROM ACCRA, GHANA</p>
