@@ -1168,7 +1168,68 @@ button, input, textarea {
 /* Category pages (Tops, Joggers): their own page, opened from the floating bar */
 .shop.category-page {
   min-height: 80vh;
-  animation: pageIn .45s cubic-bezier(.2, .8, .2, 1) both;
+  /* the opening animation starts right away and runs in this order (about 1s in all) */
+  --anim-start: .05s;
+}
+
+/* 1. Page text: back link, label, title letter by letter, gold line, details */
+.category-page .category-back,
+.category-page .eyebrow,
+.category-page .category-count,
+.category-page .shop-tools {
+  animation: riseIn .6s cubic-bezier(.2, .8, .2, 1) backwards;
+}
+
+.category-page .category-back { animation-delay: var(--anim-start); }
+.category-page .eyebrow { animation-delay: calc(var(--anim-start) + .06s); }
+.category-page .category-count { animation-delay: calc(var(--anim-start) + .45s); }
+.category-page .shop-tools { animation-delay: calc(var(--anim-start) + .52s); opacity: 1; transform: none; }
+
+.category-title {
+  display: flex;
+  overflow: hidden;
+  padding-bottom: .08em;
+  margin-bottom: 0 !important;
+}
+
+.category-title span {
+  display: inline-block;
+  white-space: pre; /* keep spaces in names like "Track Suits" */
+  animation: letterUp .7s cubic-bezier(.2, .9, .25, 1) backwards;
+  animation-delay: calc(var(--anim-start) + .1s + var(--i) * .045s);
+}
+
+.category-rule {
+  display: block;
+  width: 64px;
+  height: 2px;
+  margin-top: 16px;
+  background: #a38e70;
+  transform-origin: left;
+  animation: ruleGrow .6s cubic-bezier(.2, .8, .2, 1) backwards;
+  animation-delay: calc(var(--anim-start) + .38s);
+}
+
+/* 2. Product cards cascade in one after another */
+.cat-card {
+  animation: cardIn .7s cubic-bezier(.2, .8, .2, 1) backwards;
+  animation-delay: calc(var(--anim-start) + .55s + var(--i) * .07s);
+}
+
+@keyframes riseIn {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+@keyframes letterUp {
+  from { transform: translateY(105%); }
+}
+
+@keyframes ruleGrow {
+  from { transform: scaleX(0); }
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(38px) scale(.96); }
 }
 
 .category-back {
@@ -1193,9 +1254,6 @@ button, input, textarea {
   letter-spacing: .3px;
 }
 
-@keyframes pageIn {
-  from { opacity: 0; transform: translateX(24px); }
-}
 
 /* Floating "liquid glass" category bar */
 .shop-showing {

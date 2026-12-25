@@ -382,7 +382,12 @@ function App() {
                     <>
                         <a href="#shop" className="category-back">← ALL PIECES</a>
                         <p className="eyebrow">AMBERQUILL {page.toUpperCase()}</p>
-                        <h2>{page.toUpperCase()}.</h2>
+                        <h2 className="category-title" aria-label={page}>
+                            {[...`${page.toUpperCase()}.`].map((ch, i) => (
+                                <span key={i} aria-hidden="true" style={{ "--i": i }}>{ch}</span>
+                            ))}
+                        </h2>
+                        <span className="category-rule" />
                         <p className="category-count">
                             {products.filter(p => p.category === page).length} pieces · Sizes M, L and XL · Delivered nationwide across Ghana
                         </p>
@@ -426,9 +431,9 @@ function App() {
                 <div className="product-grid">
                     {filteredProducts.map((product, index) => (
                         <article
-                            className={`product reveal ${product.soldOut ? "is-sold-out" : ""}`}
+                            className={`product ${page ? "cat-card" : "reveal"} ${product.soldOut ? "is-sold-out" : ""}`}
                             key={product.id}
-                            style={{ transitionDelay: `${(index % 4) * 90}ms` }}
+                            style={page ? { "--i": Math.min(index, 9) } : { transitionDelay: `${(index % 4) * 90}ms` }}
                         >
                             <div className="product-image" onClick={() => showProduct(product)}>
                                 <img src={product.image} alt={product.name} loading="lazy" />
