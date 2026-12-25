@@ -30,7 +30,6 @@ if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUI
                 reg.active?.postMessage({ type: "warm-images", urls: cardUrls(products) });
                 import("./help.jsx");
                 import("./feedback.jsx");
-                import("./settings.jsx");
             }, { timeout: 8000 });
         });
     }
@@ -52,7 +51,6 @@ function lazyScreen(load) {
 }
 const HelpPanel = lazyScreen(() => import("./help.jsx"));
 const FeedbackPanel = lazyScreen(() => import("./feedback.jsx"));
-const SettingsPanel = lazyScreen(() => import("./settings.jsx"));
 const AdminDashboard = lazyScreen(() => import("./admin.jsx"));
 
 setTimeout(() => sessionStorage.removeItem("amberquill-chunk-reload"), 10000);
@@ -186,7 +184,6 @@ function App() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
-    const [settingsOpen, setSettingsOpen] = useState(false);
     const [recentOpen, setRecentOpen] = useState(false);
     const [feedbackOpen, setFeedbackOpen] = useState(false);
     const [startRating, setStartRating] = useState(0);
@@ -279,17 +276,17 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen || settingsOpen ? "hidden" : "";
-    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, settingsOpen]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen]);
 
     useEffect(() => {
-        if (!storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !settingsOpen && !settingsOpen) return;
+        if (!storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen) return;
         const onKey = e => {
-            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); setRecentOpen(false); setFeedbackOpen(false); setSettingsOpen(false); }
+            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); setRecentOpen(false); setFeedbackOpen(false); }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, settingsOpen]);
+    }, [storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen]);
 
     useEffect(() => {
         const onPrompt = e => { e.preventDefault(); setInstallPrompt(e); };
@@ -322,12 +319,6 @@ function App() {
         e?.preventDefault();
         setMenuOpen(false);
         setHelpOpen(true);
-    }
-
-    function openSettings(e) {
-        e?.preventDefault();
-        setMenuOpen(false);
-        setSettingsOpen(true);
     }
 
     function openFeedback(e) {
@@ -446,11 +437,10 @@ function App() {
         ["#contact", "CONTACT"],
         ["#recent", "RECENTLY VIEWED"],
         ["#feedback", "FEEDBACK"],
-        ["#settings", "SETTINGS"],
         ["#help", "HELP"]
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#feedback": openFeedback, "#contact": openContact, "#settings": openSettings };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#feedback": openFeedback, "#contact": openContact };
 
     return (
         <div>
@@ -694,10 +684,9 @@ function App() {
                 </Suspense>
             )}
 
-            {settingsOpen && <Suspense fallback={null}><SettingsPanel onClose={() => setSettingsOpen(false)} /></Suspense>}
             {feedbackOpen && <Suspense fallback={null}><FeedbackPanel onClose={() => setFeedbackOpen(false)} whatsapp={contact.whatsapp} startRating={startRating} /></Suspense>}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !settingsOpen && !menuOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !menuOpen && (
                 <RatePrompt ready={recent.length >= 3} onRate={rateApp} />
             )}
 
@@ -778,7 +767,7 @@ function App() {
                 </div>
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !settingsOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && (
                 <CategoryIsland
                     categories={categories}
                     active={category}
@@ -790,7 +779,7 @@ function App() {
                 />
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !settingsOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && (
                 <a
                     className="whatsapp-float"
                     href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a question.")}`}

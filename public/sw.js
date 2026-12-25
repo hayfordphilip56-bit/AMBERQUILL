@@ -6,7 +6,7 @@
      from the saved copy. The shop also saves every product photo ahead of time when the phone is idle.
    - version.json: always from the internet (used by the "New update available" prompt). */
 
-const CACHE = "amberquill-v3";
+const CACHE = "amberquill-v4";
 const PHOTOS = "amberquill-photos-v1";   // kept across updates, so photos never need downloading again
 const MAX_PHOTOS = 250;
 const SHELL = [
@@ -124,32 +124,4 @@ self.addEventListener("fetch", event => {
     } else if (/\.(js|css|png|jpe?g|svg|webp|gif|woff2?|json|webmanifest)$/.test(url.pathname)) {
         event.respondWith(fileRequest(request));
     }
-});
-
-// Notifications sent from the owner dashboard (only reach customers who switched them on in Settings).
-self.addEventListener("push", event => {
-    let data = {};
-    try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() }; }
-    event.waitUntil(self.registration.showNotification(data.title || "AMBERQUILL", {
-        body: data.body || "",
-        icon: "/icons/icon-192.png",
-        badge: "/icons/icon-192.png",
-        data: { url: data.url || "#home" }
-    }));
-});
-
-// Tapping a notification opens the shop (or brings it to the front) at the right page.
-self.addEventListener("notificationclick", event => {
-    event.notification.close();
-    const target = new URL("/" + (event.notification.data?.url || ""), self.location.origin).href;
-    event.waitUntil((async () => {
-        const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-        for (const client of open) {
-            if (new URL(client.url).origin === self.location.origin && "focus" in client) {
-                await client.focus();
-                return client.navigate ? client.navigate(target) : undefined;
-            }
-        }
-        return self.clients.openWindow(target);
-    })());
 });

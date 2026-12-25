@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut, Send } from "lucide-react";
+import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut } from "lucide-react";
 import { Stars } from "./reviews.jsx";
 
 const KEY_STORE = "amberquill-admin-key";
@@ -17,54 +17,6 @@ function replyLink(contact) {
     if (digits.length < 9) return null;
     if (digits.startsWith("0")) digits = "233" + digits.slice(1);
     return { href: `https://wa.me/${digits}`, label: "Reply on WhatsApp" };
-}
-
-// Send a notification to every customer who switched them on in Settings.
-function SendNotification({ passcode, push }) {
-    const [title, setTitle] = useState("");
-    const [body, setBody] = useState("");
-    const [url, setUrl] = useState("#home");
-    const [state, setState] = useState("");
-    if (!push?.ready) {
-        return (
-            <div className="admin-push">
-                <h3><Send size={16} /> SEND A NOTIFICATION</h3>
-                <p className="admin-empty">Notifications aren't set up yet. Add VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and VAPID_SUBJECT in Vercel → Settings → Environment Variables, then redeploy.</p>
-            </div>
-        );
-    }
-    async function submit(e) {
-        e.preventDefault();
-        if (!title.trim()) return;
-        if (!confirm(`Send "${title.trim()}" to ${push.subscribers} ${push.subscribers === 1 ? "phone" : "phones"}?`)) return;
-        setState("Sending…");
-        try {
-            const res = await fetch("/api/admin", { method: "POST", headers: { "Content-Type": "application/json", "x-admin-key": passcode }, body: JSON.stringify({ title, body, url }) });
-            const out = await res.json();
-            if (!res.ok) throw new Error();
-            setState(`Sent to ${out.sent} ${out.sent === 1 ? "phone" : "phones"}${out.removed ? ` · ${out.removed} old sign-ups removed` : ""}${out.failed ? ` · ${out.failed} failed` : ""}.`);
-            setTitle(""); setBody("");
-        } catch {
-            setState("Couldn't send right now. Please try again.");
-        }
-    }
-    return (
-        <form className="admin-push" onSubmit={submit}>
-            <h3><Send size={16} /> SEND A NOTIFICATION <span>{push.subscribers} {push.subscribers === 1 ? "customer has" : "customers have"} them on</span></h3>
-            <input value={title} onChange={e => setTitle(e.target.value)} maxLength={60} placeholder="Title, e.g. New drop just landed" aria-label="Notification title" required />
-            <textarea value={body} onChange={e => setBody(e.target.value)} maxLength={180} rows={2} placeholder="Message, e.g. Fresh joggers are in. Tap to shop." aria-label="Notification message" />
-            <label>Opens
-                <select value={url} onChange={e => setUrl(e.target.value)}>
-                    <option value="#home">Home</option>
-                    <option value="#shop">Shop</option>
-                    <option value="#tops">Tops</option>
-                    <option value="#joggers">Joggers</option>
-                </select>
-            </label>
-            <button className="checkout" disabled={!push.subscribers || !title.trim()}>SEND</button>
-            {state && <p className="admin-push-state" role="status">{state}</p>}
-        </form>
-    );
 }
 
 // Private owner page at amberquill.vercel.app/#admin — see all feedback and reviews.
@@ -207,8 +159,6 @@ export default function AdminDashboard() {
                             <div className="admin-stat"><Star size={18} /><b>{data.reviews.length}</b><span>Reviews{data.reviews.length ? ` · avg ${avg(data.reviews.map(r => r.rating))}★` : ""}</span></div>
                             <div className={`admin-stat ${newFeedback + newReviews ? "has-new" : ""}`}><Bell size={18} /><b>{newFeedback + newReviews}</b><span>New since your last visit</span></div>
                         </div>
-
-                        <SendNotification passcode={key} push={data.push} />
 
                         <div className="admin-tabs" role="tablist">
                             <button role="tab" aria-selected={tab === "feedback"} className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>
