@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200">
+  <rect width="900" height="1200" fill="#e8e5dd"/>
+  <!-- body and sleeves -->
+  <path d="M345 290 L250 330 C200 360 170 420 160 500 L140 740 L215 752 L250 520 L280 470 L280 880 L620 880 L620 470 L650 520 L685 752 L760 740 L740 500 C730 420 700 360 650 330 L555 290 Z"
+        fill="#f7f6f2" stroke="#c9c3b6" stroke-width="6" stroke-linejoin="round"/>
+  <!-- hood -->
+  <path d="M345 290 C335 210 385 150 450 150 C515 150 565 210 555 290 C540 350 500 372 450 372 C400 372 360 350 345 290 Z"
+        fill="#f1efe9" stroke="#c9c3b6" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M385 300 C385 245 410 215 450 215 C490 215 515 245 515 300 C505 335 482 348 450 348 C418 348 395 335 385 300 Z"
+        fill="#e3dfd5" stroke="#c9c3b6" stroke-width="5"/>
+  <!-- drawstrings -->
+  <path d="M425 350 L418 455 M475 350 L482 455" stroke="#c9c3b6" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="418" cy="462" r="7" fill="#c9c3b6"/><circle cx="482" cy="462" r="7" fill="#c9c3b6"/>
+  <!-- front pocket, cuffs and hem band -->
+  <path d="M345 700 L380 610 L520 610 L555 700 Z" fill="none" stroke="#c9c3b6" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M142 718 L217 730 M758 718 L683 730 M280 840 L620 840" stroke="#c9c3b6" stroke-width="6"/>
+  <text x="450" y="980" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="34" letter-spacing="8" fill="#93836e">PHOTO COMING SOON</text>
+  <text x="450" y="1030" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="26" letter-spacing="10" fill="#b3a993">AMBERQUILL</text>
+</svg>

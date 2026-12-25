@@ -102,7 +102,7 @@ const canBuy = product => product && !product.soldOut && !product.comingSoon;
 
 // Category buttons are built from the products, so a new category shows up by itself.
 // Listed categories come first in this order; any new one is added after them.
-const CATEGORY_ORDER = ["Tops", "Joggers"];
+const CATEGORY_ORDER = ["Tops", "Hoodies", "Joggers"];
 const categories = [
     "All",
     ...[...new Set(products.map(p => p.category))].sort((a, b) => {

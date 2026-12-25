@@ -35,7 +35,7 @@
     "id": 5,
     "name": "Everyday Hoodie",
     "brand": "AMBERQUILL",
-    "category": "Tops",
+    "category": "Hoodies",
     "price": 0,
     "description": "",
     "sizes": [
@@ -261,6 +261,70 @@
     ],
     "soldOut": false,
     "image": "/products/placeholder-joggers.svg",
+    "images": []
+  },
+  {
+    "id": 21,
+    "name": "New Hoodie 01",
+    "brand": "AMBERQUILL",
+    "category": "Hoodies",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-hoodie.svg",
+    "images": []
+  },
+  {
+    "id": 22,
+    "name": "New Hoodie 02",
+    "brand": "AMBERQUILL",
+    "category": "Hoodies",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-hoodie.svg",
+    "images": []
+  },
+  {
+    "id": 23,
+    "name": "New Hoodie 03",
+    "brand": "AMBERQUILL",
+    "category": "Hoodies",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-hoodie.svg",
+    "images": []
+  },
+  {
+    "id": 24,
+    "name": "New Hoodie 04",
+    "brand": "AMBERQUILL",
+    "category": "Hoodies",
+    "price": 0,
+    "description": "",
+    "sizes": [
+      "M",
+      "L",
+      "XL"
+    ],
+    "soldOut": false,
+    "image": "/products/placeholder-hoodie.svg",
     "images": []
   }
 ]

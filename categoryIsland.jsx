@@ -13,7 +13,20 @@ function JoggersIcon({ size = 22 }) {
     );
 }
 
-const icons = { All: House, Tops: Shirt, Joggers: JoggersIcon };
+// Hoodie icon in the same line style: hood, drawstrings and front pocket.
+function HoodieIcon({ size = 22 }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M9 4.5C9 3 10.3 2 12 2s3 1 3 2.5" />
+            <path d="M9 4.5 5.5 6 3 13l2.5 1L7 10v11h10V10l1.5 4 2.5-1-2.5-7L15 4.5c0 2-1.3 3.5-3 3.5S9 6.5 9 4.5z" />
+            <path d="M11 8v3M13 8v3" />
+            <path d="M9.5 17.5 10.3 15h3.4l.8 2.5z" />
+        </svg>
+    );
+}
+
+const icons = { All: House, Tops: Shirt, Hoodies: HoodieIcon, Joggers: JoggersIcon };
 // "All" is the home page, so it's labelled Home on the bar.
 const labels = { All: "Home" };
 
