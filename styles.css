@@ -3383,3 +3383,30 @@ footer {
 
 /* Smooth change when switching */
 html.theme-fade, html.theme-fade * { transition: background-color .3s ease, color .3s ease, border-color .3s ease !important; }
+
+/* ---------- Browsing history ---------- */
+.history-filters { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 8px; }
+.history-filters button {
+  padding: 7px 13px; border-radius: 16px; border: 1px solid var(--dm-line-strong, #d6d2c8);
+  background: transparent; color: var(--ink); font-size: 11px; letter-spacing: .5px;
+}
+.history-filters button.on { background: var(--solid); border-color: var(--solid); color: var(--on-solid); }
+.history-day h3 { font-size: 10px; letter-spacing: 2px; color: var(--dm-muted-warm, #93836e); font-weight: 600; margin: 22px 0 6px; }
+.history-day ul { list-style: none; margin: 0; padding: 0; }
+.history-item { display: flex; align-items: center; border-bottom: 1px solid var(--cream-line); }
+.history-open {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px;
+  padding: 10px 0; background: none; border: none; text-align: left; color: var(--ink);
+}
+.history-thumb { position: relative; flex: none; }
+.history-thumb img { width: 48px; height: 60px; object-fit: cover; display: block; background: var(--cream-deep); }
+.history-thumb .recent-heart { position: absolute; top: 4px; right: 4px; }
+.history-icon {
+  width: 48px; height: 48px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; background: var(--cream-deep); color: var(--gold);
+}
+.history-text { display: grid; gap: 4px; min-width: 0; }
+.history-text b { font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-text small { font-size: 11px; color: var(--dm-muted, #777); letter-spacing: .3px; }
+.history-remove { background: none; border: none; color: var(--dm-muted, #999); padding: 12px 4px 12px 12px; flex: none; }
+.history-remove:hover { color: var(--ink); }

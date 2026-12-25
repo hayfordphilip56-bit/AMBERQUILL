@@ -38,6 +38,7 @@ if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUI
 import { Analytics } from "@vercel/analytics/react";
 import { photo as pic, cardUrls } from "./images.js";
 import SearchPage from "./search.jsx";
+import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
 import { useTheme, ThemeToggle } from "./theme.jsx";
 import { FilterButton, FilterPanel, ActiveFilters, matchesFilters, activeCount, emptyFilters } from "./filters.jsx";
 
@@ -184,6 +185,7 @@ function App() {
     const [cartOpen, setCartOpen] = useState(false);
     const [wishlist, setWishlist] = useState(loadSavedWishlist);
     const [recent, setRecent] = useState(loadRecent);
+    const [history, setHistory] = useState(loadHistory);
     const [savedOpen, setSavedOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
@@ -237,7 +239,15 @@ function App() {
     useEffect(() => {
         if (!openProduct) return;
         setRecent(current => [openProduct.id, ...current.filter(id => id !== openProduct.id)].slice(0, RECENT_MAX));
+        setHistory(h => addToHistory(h, { type: "product", id: openProduct.id }));
     }, [openProduct]);
+
+    // Browsing history: also remember the Tops / Joggers pages visited (searches are added by the search page).
+    useEffect(() => {
+        if (page) setHistory(h => addToHistory(h, { type: "page", page }));
+    }, [page]);
+
+    useEffect(() => { saveHistory(history); }, [history]);
 
     useEffect(() => {
         try {
@@ -470,13 +480,13 @@ function App() {
         ["#shop", "SHOP"],
         ["#story", "OUR STORY"],
         ["#contact", "CONTACT"],
-        ["#recent", "RECENTLY VIEWED"],
+        ["#history", "HISTORY"],
         ["#feedback", "FEEDBACK"],
         ["#share", "SHARE"],
         ["#help", "HELP"]
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#history": openRecent, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
 
     return (
         <div>
@@ -713,6 +723,7 @@ function App() {
                     onClose={closeSearch}
                     onPick={showProduct}
                     onCategory={c => { searchOpenedInApp.current = false; window.location.replace("#" + categorySlug(c)); }}
+                    onSearched={term => setHistory(h => addToHistory(h, { type: "search", term }))}
                 />
             )}
             {shareNote && <p className="share-note" role="status" onAnimationEnd={() => setShareNote("")}>{shareNote}</p>}
@@ -723,44 +734,18 @@ function App() {
             )}
 
             {recentOpen && (
-                <div className="overlay" onClick={e => e.target === e.currentTarget && setRecentOpen(false)}>
-                    <div className="cart-panel saved-panel">
-                        <div className="cart-heading">
-                            <h2>RECENTLY VIEWED ({recentProducts.length})</h2>
-                            <button onClick={() => setRecentOpen(false)} aria-label="Close"><X /></button>
-                        </div>
-
-                        {recentProducts.length === 0 ? (
-                            <div className="saved-empty">
-                                <Clock size={36} strokeWidth={1.3} />
-                                <p>Nothing viewed yet.</p>
-                                <p>Pieces you open will show up here so you can find them again.</p>
-                                <button className="checkout" onClick={() => { setRecentOpen(false); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}>
-                                    BROWSE THE COLLECTION
-                                </button>
-                            </div>
-                        ) : (
-                            <>
-                                {recentProducts.map(product => (
-                                    <div className="cart-item saved-item" key={product.id}>
-                                        <img {...pic(product.image, "thumb")} alt={product.name} />
-                                        <div>
-                                            <h3>{product.name}</h3>
-                                            <p className={product.comingSoon ? "soon" : ""}>{product.soldOut ? "Sold out" : priceLabel(product)}</p>
-                                            <div className="saved-actions">
-                                                <button className="text-button" onClick={() => { setRecentOpen(false); showProduct(product); }}>VIEW</button>
-                                                <button className="text-button" onClick={() => toggleWishlist(product.id)}>
-                                                    {wishlist.includes(product.id) ? "SAVED ♥" : "SAVE"}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                ))}
-                                <button className="text-button recent-clear" onClick={() => setRecent([])}>CLEAR HISTORY</button>
-                            </>
-                        )}
-                    </div>
-                </div>
+                <HistoryPanel
+                    history={history}
+                    setHistory={setHistory}
+                    products={products}
+                    wishlist={wishlist}
+                    onClose={() => setRecentOpen(false)}
+                    onProduct={product => { setRecentOpen(false); showProduct(product); }}
+                    onSearch={term => { setRecentOpen(false); searchOpenedInApp.current = true; setSearch(term); window.location.hash = "search"; }}
+                    onPage={name => { setRecentOpen(false); window.location.hash = categorySlug(name); }}
+                    onBrowse={() => { setRecentOpen(false); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}
+                    onClearAll={() => setRecent([])}
+                />
             )}
 
             {savedOpen && (

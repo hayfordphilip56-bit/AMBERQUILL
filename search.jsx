@@ -22,7 +22,7 @@ export function matchesSearch(product, query) {
 }
 
 // Full-screen search page, opened by tapping the search bar or the search button.
-export default function SearchPage({ products, categories, query, setQuery, onClose, onPick, onCategory }) {
+export default function SearchPage({ products, categories, query, setQuery, onClose, onPick, onCategory, onSearched }) {
     const input = useRef(null);
     const [recent, setRecent] = useState(loadRecent);
     const q = query.trim();
@@ -43,6 +43,7 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
     function remember(term) {
         const t = term.trim();
         if (!t) return;
+        onSearched?.(t);
         const next = [t, ...recent.filter(r => r.toLowerCase() !== t.toLowerCase())].slice(0, MAX_RECENT);
         setRecent(next);
         try { localStorage.setItem(STORE, JSON.stringify(next)); } catch { /* ignore */ }
