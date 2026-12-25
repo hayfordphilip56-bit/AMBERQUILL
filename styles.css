@@ -363,24 +363,87 @@ footer .site-credit {
   letter-spacing: 1px;
 }
 
+/* "Contact us" folder holding Instagram, WhatsApp and email */
+.contact-folder {
+  margin-top: 28px;
+  max-width: 420px;
+  border: 1px solid rgba(245, 236, 214, .16);
+}
+
+.contact-folder-toggle {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  color: var(--cream-text);
+  font-size: 12px;
+  letter-spacing: 2.5px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.contact-folder-toggle svg:first-child {
+  color: #c8a764;
+}
+
+.contact-chevron {
+  margin-left: auto;
+  transition: transform .25s ease;
+}
+
+.contact-folder.open .contact-chevron {
+  transform: rotate(180deg);
+}
+
 footer .contact-links {
   display: flex;
-  flex-wrap: wrap;
-  gap: 12px 28px;
-  margin-top: 28px;
+  flex-direction: column;
+  border-top: 1px solid rgba(245, 236, 214, .12);
+  animation: fadeUp .3s ease both;
+}
+
+footer .contact-links[hidden] {
+  display: none;
 }
 
 footer .contact-links a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px 14px 46px;
   color: var(--cream-text);
   font-size: 11px;
   letter-spacing: 2px;
   text-decoration: none;
-  border-bottom: 1px solid #555;
-  padding-bottom: 3px;
+}
+
+footer .contact-links a + a {
+  border-top: 1px solid rgba(245, 236, 214, .07);
+}
+
+footer .contact-links a svg {
+  flex-shrink: 0;
+  color: #c8a764;
+}
+
+footer .contact-links a span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+footer .contact-links small {
+  font-size: 11px;
+  letter-spacing: .3px;
+  color: #a49b88;
 }
 
 footer .contact-links a:hover {
-  border-color: var(--cream-text);
+  background: rgba(245, 236, 214, .05);
 }
 
 .overlay {

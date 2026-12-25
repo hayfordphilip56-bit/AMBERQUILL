@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import {
-    ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle, Clock
+    ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle, Clock, Folder, FolderOpen, ChevronDown, Instagram, Mail
 } from "lucide-react";
 import "./styles.css";
 import productData from "./products.json";
@@ -142,6 +142,7 @@ function App() {
     const [recentOpen, setRecentOpen] = useState(false);
     const [feedbackOpen, setFeedbackOpen] = useState(false);
     const [startRating, setStartRating] = useState(0);
+    const [contactOpen, setContactOpen] = useState(false);
     // Chrome / Edge / Android offer a one-tap install; keep it for the Help panel's button.
     const [installPrompt, setInstallPrompt] = useState(null);
     const [openProduct, setOpenProduct] = useState(productFromHash);
@@ -282,6 +283,14 @@ function App() {
         setFeedbackOpen(true);
     }
 
+    // The menu's CONTACT link opens the Contact us folder at the bottom of the page.
+    function openContact(e) {
+        e?.preventDefault();
+        setMenuOpen(false);
+        setContactOpen(true);
+        setTimeout(() => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth", block: "end" }), 50);
+    }
+
     function rateApp(stars) {
         setMenuOpen(false);
         setStartRating(stars || 0);
@@ -381,7 +390,7 @@ function App() {
         ["#help", "HELP"]
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#feedback": openFeedback };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#feedback": openFeedback, "#contact": openContact };
 
     return (
         <div>
@@ -554,10 +563,17 @@ function App() {
             <footer id="contact" className="reveal">
                 <h2>AMBERQUILL</h2>
                 <p>STYLE IS PERSONAL. FIND YOURS.</p>
-                <div className="contact-links">
-                    <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
-                    <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
-                    <a href={`mailto:${contact.email}`}>EMAIL US</a>
+                <div className={`contact-folder ${contactOpen ? "open" : ""}`}>
+                    <button className="contact-folder-toggle" onClick={() => setContactOpen(o => !o)} aria-expanded={contactOpen} aria-controls="contact-folder-links">
+                        {contactOpen ? <FolderOpen size={18} strokeWidth={1.6} /> : <Folder size={18} strokeWidth={1.6} />}
+                        <span>CONTACT US</span>
+                        <ChevronDown size={16} className="contact-chevron" />
+                    </button>
+                    <div id="contact-folder-links" className="contact-links" hidden={!contactOpen}>
+                        <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer"><Instagram size={16} strokeWidth={1.6} /><span>INSTAGRAM<small>@{contact.instagram}</small></span></a>
+                        <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} strokeWidth={1.6} /><span>WHATSAPP<small>Chat or order with us</small></span></a>
+                        <a href={`mailto:${contact.email}`}><Mail size={16} strokeWidth={1.6} /><span>EMAIL US<small>{contact.email}</small></span></a>
+                    </div>
                 </div>
                 <p>DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH GHANAPAY</p>
                 <p>© 2026 AMBERQUILL • ACCRA, GHANA</p>
