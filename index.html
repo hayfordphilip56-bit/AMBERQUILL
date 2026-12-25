@@ -79,7 +79,28 @@
     @media (prefers-reduced-motion: reduce) {
       #app-cover *, #app-cover { animation: none !important; transition-duration: .2s !important; }
     }
+
+    /* Loading screen (before the shop has downloaded) */
+    .boot-loader { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 6px; background: #fefaee; color: #1b1b18;
+      font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif; text-align: center; padding: 24px; }
+    .boot-quill-wrap { position: relative; width: 90px; height: 110px; margin-bottom: 14px; }
+    .boot-quill { position: absolute; left: 22px; top: 0; width: 54px; transform-origin: 15% 95%;
+      animation: bootWrite 1.8s ease-in-out infinite; }
+    .boot-ink { position: absolute; left: 8px; bottom: 4px; width: 74px; height: 2px; border-radius: 2px;
+      background: #a38e70; transform-origin: left; animation: bootInk 1.8s ease-in-out infinite; }
+    .boot-text { font-size: 12px; letter-spacing: .25em; color: #8c7a5e; text-transform: uppercase; }
+    .boot-slow { font-size: 13px; color: #777; opacity: 0; animation: bootFade .6s ease 4s forwards; }
+    @keyframes bootWrite {
+      0%, 100% { transform: translate(-14px, 0) rotate(-6deg); }
+      25% { transform: translate(-2px, -6px) rotate(4deg); }
+      50% { transform: translate(12px, 0) rotate(-3deg); }
+      75% { transform: translate(2px, -5px) rotate(5deg); }
+    }
+    @keyframes bootInk { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+    @keyframes bootFade { to { opacity: 1; } }
   </style>
+  <link rel="preload" as="image" href="/brand/quill-small.png">
 
   <!-- Link preview when the site is shared on WhatsApp, Instagram, Facebook, X -->
   <meta property="og:type" content="website">
@@ -131,7 +152,17 @@
       setTimeout(hide, 5000); // never keep it up longer than this
     })();
   </script>
-  <div id="root"></div>
+  <!-- Shown while the shop loads on slow internet; replaced as soon as the shop is ready -->
+  <div id="root">
+    <div class="boot-loader" role="status" aria-label="Loading Amberquill">
+      <div class="boot-quill-wrap">
+        <img src="/brand/quill-small.png" alt="" class="boot-quill">
+        <span class="boot-ink"></span>
+      </div>
+      <p class="boot-text">Loading Amberquill…</p>
+      <p class="boot-slow">Slow connection. Hang on, it's on its way.</p>
+    </div>
+  </div>
   <script type="module" src="/main.jsx"></script>
 </body>
 </html>

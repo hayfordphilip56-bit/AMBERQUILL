@@ -10,6 +10,13 @@ import ProductPage, { money, priceLabel } from "./productPage.jsx";
 import HelpPanel from "./help.jsx";
 import CategoryIsland from "./categoryIsland.jsx";
 import UpdatePrompt from "./updatePrompt.jsx";
+import ConnectionStatus from "./connection.jsx";
+
+/* global __BUILD_ID__ */
+// Save a copy of the shop on the device so the app keeps working on weak or no internet.
+if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUILD_ID__ !== "dev") {
+    window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
 // Visitor stats: counts page views and visitors in the Vercel dashboard (Project → Analytics).
 import { Analytics } from "@vercel/analytics/react";
 
@@ -645,6 +652,7 @@ createRoot(document.getElementById("root")).render(
     <React.StrictMode>
         <App />
         <UpdatePrompt />
+        <ConnectionStatus />
         <Analytics />
     </React.StrictMode>
 );
