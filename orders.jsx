@@ -1,0 +1,150 @@
+import React, { useState } from "react";
+import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2 } from "lucide-react";
+import { payment } from "./checkout.jsx";
+import { photo as pic } from "./images.js";
+
+// "My orders": orders placed on this device, newest first. Kept only on this phone or computer.
+const STORE = "amberquill-orders";
+const MAX = 50;
+
+const money = n => `GH₵${Number(n).toFixed(2)}`;
+const when = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+
+export function loadOrders() {
+    try {
+        const list = JSON.parse(localStorage.getItem(STORE) || "[]");
+        return Array.isArray(list) ? list.filter(o => o && o.code && Array.isArray(o.items)).slice(0, MAX) : [];
+    } catch {
+        return [];
+    }
+}
+
+export function saveOrders(list) {
+    try { localStorage.setItem(STORE, JSON.stringify(list.slice(0, MAX))); } catch { /* storage unavailable */ }
+}
+
+function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove }) {
+    const [copied, setCopied] = useState("");
+    const count = order.items.reduce((s, i) => s + i.qty, 0);
+    const wa = text => `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`;
+
+    async function copy(value, what) {
+        try {
+            await navigator.clipboard.writeText(value);
+            setCopied(what);
+            setTimeout(() => setCopied(""), 1800);
+        } catch { /* number is visible to copy by hand */ }
+    }
+
+    return (
+        <li className={`order-card ${open ? "open" : ""}`}>
+            <button className="order-summary" onClick={onToggle} aria-expanded={open}>
+                <span className="order-thumbs" aria-hidden="true">
+                    {order.items.slice(0, 3).map((i, n) => <img key={n} {...pic(i.image, "thumb")} alt="" loading="lazy" />)}
+                </span>
+                <span className="order-main">
+                    <b>{order.code}</b>
+                    <small>{when(order.at)} · {count} {count === 1 ? "item" : "items"}</small>
+                    <small className="order-total">{money(order.total)} + delivery</small>
+                </span>
+                <ChevronDown size={18} className="order-chevron" />
+            </button>
+
+            {open && (
+                <div className="order-details">
+                    <p className="order-status">
+                        <span className="order-dot" /> Placed. We confirm payment, delivery fee and delivery time with you on WhatsApp.
+                    </p>
+
+                    <ul className="order-items">
+                        {order.items.map((i, n) => (
+                            <li key={n}>
+                                <span>{i.qty} × {i.name}{i.size ? ` (Size ${i.size})` : ""}</span>
+                                <span>{money(i.price * i.qty)}</span>
+                            </li>
+                        ))}
+                        <li className="order-items-total"><span>Items total</span><span>{money(order.total)}</span></li>
+                    </ul>
+
+                    <div className="order-block">
+                        <h4>PAYMENT</h4>
+                        <p>Send <b>{money(order.total)}</b> with {payment.method} to</p>
+                        <button type="button" className="pay-number" onClick={() => copy(payment.number, "number")}>
+                            {payment.number} <Copy size={14} /> <span>{copied === "number" ? "Copied" : "Copy"}</span>
+                        </button>
+                        <p>Reference: <b>{order.code}</b>{" "}
+                            <button type="button" className="order-copy" onClick={() => copy(order.code, "code")}>{copied === "code" ? "Copied" : "Copy"}</button>
+                        </p>
+                    </div>
+
+                    {order.delivery && (
+                        <div className="order-block">
+                            <h4>DELIVERY TO</h4>
+                            <p>{order.delivery.name} · {order.delivery.phone}</p>
+                            <p>{order.delivery.address}{order.delivery.area ? `, ${order.delivery.area}` : ""}</p>
+                            {order.delivery.notes && <p className="order-notes">“{order.delivery.notes}”</p>}
+                        </div>
+                    )}
+
+                    <div className="order-actions">
+                        <a className="checkout" href={wa(order.message)} target="_blank" rel="noopener noreferrer">
+                            <MessageCircle size={16} /> SEND ORDER ON WHATSAPP
+                        </a>
+                        <a className="text-button" href={wa(`Hi AMBERQUILL, I have a question about my order ${order.code}.`)} target="_blank" rel="noopener noreferrer">
+                            ASK ABOUT THIS ORDER
+                        </a>
+                        <button className="text-button" onClick={onReorder}><RotateCcw size={13} /> ORDER AGAIN</button>
+                        <button className="text-button order-remove" onClick={onRemove}><Trash2 size={13} /> REMOVE</button>
+                    </div>
+                </div>
+            )}
+        </li>
+    );
+}
+
+export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onReorder, onBrowse }) {
+    const [openCode, setOpenCode] = useState(orders[0]?.code || null);
+
+    function remove(order) {
+        if (confirm(`Remove order ${order.code} from this device? This doesn't cancel the order.`)) {
+            setOrders(list => list.filter(o => o.code !== order.code));
+        }
+    }
+
+    return (
+        <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
+            <div className="cart-panel orders-panel" role="dialog" aria-labelledby="orders-title">
+                <div className="cart-heading">
+                    <h2 id="orders-title">MY ORDERS{orders.length ? ` (${orders.length})` : ""}</h2>
+                    <button onClick={onClose} aria-label="Close"><X /></button>
+                </div>
+
+                {orders.length === 0 ? (
+                    <div className="saved-empty">
+                        <Package size={36} strokeWidth={1.3} />
+                        <p>No orders yet.</p>
+                        <p>When you place an order, it will be kept here with its order number, payment details and items.</p>
+                        <button className="checkout" onClick={onBrowse}>BROWSE THE COLLECTION</button>
+                    </div>
+                ) : (
+                    <>
+                        <ul className="orders-list">
+                            {orders.map(order => (
+                                <OrderCard
+                                    key={order.code}
+                                    order={order}
+                                    whatsapp={whatsapp}
+                                    open={openCode === order.code}
+                                    onToggle={() => setOpenCode(c => (c === order.code ? null : order.code))}
+                                    onReorder={() => onReorder(order)}
+                                    onRemove={() => remove(order)}
+                                />
+                            ))}
+                        </ul>
+                        <p className="orders-note">Your orders are saved on this device only.</p>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}

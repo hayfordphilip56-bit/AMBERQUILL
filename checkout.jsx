@@ -64,8 +64,17 @@ export default function Checkout({ cart, subtotal, whatsapp, onBack, onClose, on
         if (problem) return;
 
         const code = makeOrderCode();
-        setDone({ code, total: subtotal, message: orderMessage({ code, form, cart, subtotal }) });
-        onComplete();
+        const message = orderMessage({ code, form, cart, subtotal });
+        setDone({ code, total: subtotal, message });
+        // Saved on this device for "My orders" (never sent anywhere except the WhatsApp message itself).
+        onComplete({
+            code,
+            at: Date.now(),
+            total: subtotal,
+            items: cart.map(i => ({ id: i.id, name: i.name, size: i.size || "", qty: i.qty, price: i.price, image: i.image })),
+            delivery: { name: form.name.trim(), phone: form.phone.trim(), address: form.address.trim(), area: form.area.trim(), notes: form.notes.trim() },
+            message
+        });
     }
 
     async function copyNumber() {

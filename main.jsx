@@ -38,6 +38,7 @@ if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUI
 import { Analytics } from "@vercel/analytics/react";
 import { photo as pic, cardUrls } from "./images.js";
 import SearchPage from "./search.jsx";
+import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
 import { useTheme, ThemeToggle } from "./theme.jsx";
 import { FilterButton, FilterPanel, ActiveFilters, matchesFilters, activeCount, emptyFilters } from "./filters.jsx";
@@ -186,6 +187,8 @@ function App() {
     const [wishlist, setWishlist] = useState(loadSavedWishlist);
     const [recent, setRecent] = useState(loadRecent);
     const [history, setHistory] = useState(loadHistory);
+    const [orders, setOrders] = useState(loadOrders);
+    const [ordersOpen, setOrdersOpen] = useState(false);
     const [savedOpen, setSavedOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
@@ -248,6 +251,7 @@ function App() {
     }, [page]);
 
     useEffect(() => { saveHistory(history); }, [history]);
+    useEffect(() => { saveOrders(orders); }, [orders]);
 
     useEffect(() => {
         try {
@@ -303,17 +307,17 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen ? "hidden" : "";
-    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen || ordersOpen ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, ordersOpen]);
 
     useEffect(() => {
-        if (!storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen) return;
+        if (!storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !ordersOpen) return;
         const onKey = e => {
-            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); setRecentOpen(false); setFeedbackOpen(false); }
+            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); setRecentOpen(false); setFeedbackOpen(false); setOrdersOpen(false); }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen]);
+    }, [storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, ordersOpen]);
 
     useEffect(() => {
         const onPrompt = e => { e.preventDefault(); setInstallPrompt(e); };
@@ -394,6 +398,35 @@ function App() {
         e?.preventDefault();
         setMenuOpen(false);
         setRecentOpen(true);
+    }
+
+    function openOrders(e) {
+        e?.preventDefault();
+        setMenuOpen(false);
+        setOrdersOpen(true);
+    }
+
+    // "Order again" from My orders: put the same pieces back in the cart (if they're still for sale).
+    function reorder(order) {
+        let added = 0;
+        setCart(current => {
+            let next = [...current];
+            for (const item of order.items) {
+                const product = products.find(p => p.id === item.id);
+                if (!product || !canBuy(product) || (item.size && product.soldOutSizes.includes(item.size))) continue;
+                const key = lineKey(product.id, item.size);
+                const existing = next.find(i => i.key === key);
+                next = existing
+                    ? next.map(i => (i.key === key ? { ...i, qty: i.qty + item.qty } : i))
+                    : [...next, { ...product, size: item.size, qty: item.qty, key }];
+                added++;
+            }
+            return next;
+        });
+        setOrdersOpen(false);
+        setCheckingOut(false);
+        setCartOpen(true);
+        if (!added) setShareNote("Those pieces aren't available right now.");
     }
 
     function openSaved(e) {
@@ -478,6 +511,7 @@ function App() {
     const navLinks = [
         ["#home", "HOME"],
         ["#shop", "SHOP"],
+        ["#orders", "MY ORDERS"],
         ["#story", "OUR STORY"],
         ["#contact", "CONTACT"],
         ["#history", "HISTORY"],
@@ -486,7 +520,7 @@ function App() {
         ["#help", "HELP"]
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#history": openRecent, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#history": openRecent, "#orders": openOrders, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
 
     return (
         <div>
@@ -729,8 +763,19 @@ function App() {
             {shareNote && <p className="share-note" role="status" onAnimationEnd={() => setShareNote("")}>{shareNote}</p>}
             {feedbackOpen && <Suspense fallback={null}><FeedbackPanel onClose={() => setFeedbackOpen(false)} whatsapp={contact.whatsapp} startRating={startRating} /></Suspense>}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !menuOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !menuOpen && (
                 <RatePrompt ready={recent.length >= 3} onRate={rateApp} />
+            )}
+
+            {ordersOpen && (
+                <OrdersPanel
+                    orders={orders}
+                    setOrders={setOrders}
+                    whatsapp={contact.whatsapp}
+                    onClose={() => setOrdersOpen(false)}
+                    onReorder={reorder}
+                    onBrowse={() => { setOrdersOpen(false); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}
+                />
             )}
 
             {recentOpen && (
@@ -784,7 +829,7 @@ function App() {
                 </div>
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && (
                 <CategoryIsland
                     categories={categories}
                     active={category}
@@ -796,7 +841,7 @@ function App() {
                 />
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !menuOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !menuOpen && (
                 <a
                     className="whatsapp-float"
                     href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a question.")}`}
@@ -831,7 +876,7 @@ function App() {
                                 whatsapp={contact.whatsapp}
                                 onBack={() => setCheckingOut(false)}
                                 onClose={closeCart}
-                                onComplete={() => setCart([])}
+                                onComplete={order => { setCart([]); setOrders(list => [order, ...list.filter(o => o.code !== order.code)]); }}
                             />
                         ) : (
                             <>
