@@ -9,6 +9,7 @@ import Checkout from "./checkout.jsx";
 import ProductPage, { money, priceLabel } from "./productPage.jsx";
 import HelpPanel from "./help.jsx";
 import CategoryIsland from "./categoryIsland.jsx";
+import UpdatePrompt from "./updatePrompt.jsx";
 // Visitor stats: counts page views and visitors in the Vercel dashboard (Project → Analytics).
 import { Analytics } from "@vercel/analytics/react";
 
@@ -644,6 +645,7 @@ function App() {
 createRoot(document.getElementById("root")).render(
     <React.StrictMode>
         <App />
+        <UpdatePrompt />
         <Analytics />
     </React.StrictMode>
 );
