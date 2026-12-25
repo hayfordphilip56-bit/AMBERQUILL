@@ -70,6 +70,7 @@ self.addEventListener("fetch", event => {
     if (url.origin !== self.location.origin) return;          // fonts, photos from other sites: leave alone
     if (url.pathname.startsWith("/_vercel/")) return;          // visitor stats
     if (url.pathname === "/version.json") return;              // update check must be live
+    if (url.pathname.startsWith("/api/")) return;              // reviews, feedback and the owner dashboard are always live
 
     if (request.mode === "navigate") {
         event.respondWith(pageRequest(request));

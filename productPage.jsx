@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { X, ChevronLeft, ChevronRight, Check, Heart } from "lucide-react";
 import { chartFor, formatRange } from "./sizeGuide.js";
+import Reviews from "./reviews.jsx";
 
 export const money = n => `GH₵${n.toFixed(2)}`;
 export const priceLabel = product => (product.comingSoon ? "Price coming soon" : money(product.price));
@@ -171,6 +172,8 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
                     <a className="ask-link" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(askText)}`} target="_blank" rel="noopener noreferrer">
                         Questions about this item? Ask us on WhatsApp →
                     </a>
+
+                    <Reviews product={product} whatsapp={whatsapp} />
                 </div>
             </div>
         </div>

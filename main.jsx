@@ -12,6 +12,9 @@ import CategoryIsland from "./categoryIsland.jsx";
 import UpdatePrompt from "./updatePrompt.jsx";
 import ConnectionStatus from "./connection.jsx";
 import HumanCheck from "./humanCheck.jsx";
+import FeedbackPanel from "./feedback.jsx";
+import { AppRatingBadge, RatePrompt } from "./appRating.jsx";
+import AdminDashboard from "./admin.jsx";
 
 /* global __BUILD_ID__ */
 // Save a copy of the shop on the device so the app keeps working on weak or no internet.
@@ -137,6 +140,8 @@ function App() {
     const [storyOpen, setStoryOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [recentOpen, setRecentOpen] = useState(false);
+    const [feedbackOpen, setFeedbackOpen] = useState(false);
+    const [startRating, setStartRating] = useState(0);
     // Chrome / Edge / Android offer a one-tap install; keep it for the Help panel's button.
     const [installPrompt, setInstallPrompt] = useState(null);
     const [openProduct, setOpenProduct] = useState(productFromHash);
@@ -225,17 +230,17 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen ? "hidden" : "";
-    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen]);
 
     useEffect(() => {
-        if (!storyOpen && !savedOpen && !helpOpen && !recentOpen) return;
+        if (!storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !feedbackOpen) return;
         const onKey = e => {
-            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); setRecentOpen(false); }
+            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); setRecentOpen(false); setFeedbackOpen(false); }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [storyOpen, savedOpen, helpOpen, recentOpen]);
+    }, [storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen]);
 
     useEffect(() => {
         const onPrompt = e => { e.preventDefault(); setInstallPrompt(e); };
@@ -268,6 +273,19 @@ function App() {
         e?.preventDefault();
         setMenuOpen(false);
         setHelpOpen(true);
+    }
+
+    function openFeedback(e) {
+        e?.preventDefault();
+        setMenuOpen(false);
+        setStartRating(0);
+        setFeedbackOpen(true);
+    }
+
+    function rateApp(stars) {
+        setMenuOpen(false);
+        setStartRating(stars || 0);
+        setFeedbackOpen(true);
     }
 
     function openRecent(e) {
@@ -359,10 +377,11 @@ function App() {
         ["#story", "OUR STORY"],
         ["#contact", "CONTACT"],
         ["#recent", "RECENTLY VIEWED"],
+        ["#feedback", "FEEDBACK"],
         ["#help", "HELP"]
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#feedback": openFeedback };
 
     return (
         <div>
@@ -542,6 +561,7 @@ function App() {
                 </div>
                 <p>DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH GHANAPAY</p>
                 <p>© 2026 AMBERQUILL • ACCRA, GHANA</p>
+                <AppRatingBadge onRate={rateApp} />
                 <p className="site-credit">Website created by Philip Hayford</p>
             </footer>
 
@@ -580,6 +600,12 @@ function App() {
                     onInstall={installApp}
                     whatsapp={contact.whatsapp}
                 />
+            )}
+
+            {feedbackOpen && <FeedbackPanel onClose={() => setFeedbackOpen(false)} whatsapp={contact.whatsapp} startRating={startRating} />}
+
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !menuOpen && (
+                <RatePrompt ready={recent.length >= 3} onRate={rateApp} />
             )}
 
             {recentOpen && (
@@ -659,7 +685,7 @@ function App() {
                 </div>
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && (
                 <CategoryIsland
                     categories={categories}
                     active={category}
@@ -671,7 +697,7 @@ function App() {
                 />
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && (
                 <a
                     className="whatsapp-float"
                     href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a question.")}`}
@@ -758,6 +784,7 @@ createRoot(document.getElementById("root")).render(
         <UpdatePrompt />
         <ConnectionStatus />
         <HumanCheck />
+        <AdminDashboard />
         <Analytics />
     </React.StrictMode>
 );

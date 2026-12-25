@@ -1,0 +1,66 @@
+import React, { useEffect, useState } from "react";
+import { Star, X } from "lucide-react";
+import { Stars } from "./reviews.jsx";
+
+const ASKED = "amberquill-rate-asked";
+const RATED = "amberquill-rated";
+
+// The app's overall star rating, shown in the footer, with a "Rate the app" button.
+export function AppRatingBadge({ onRate }) {
+    const [rating, setRating] = useState(null);
+
+    useEffect(() => {
+        fetch("/api/feedback")
+            .then(r => (r.ok ? r.json() : null))
+            .then(d => d && setRating(d))
+            .catch(() => {});
+    }, []);
+
+    return (
+        <div className="app-rating">
+            {rating && rating.count > 0 ? (
+                <p><Stars value={rating.average} size={15} /> <b>{rating.average.toFixed(1)}</b> · rated by {rating.count} shopper{rating.count === 1 ? "" : "s"}</p>
+            ) : (
+                <p>Enjoying the AMBERQUILL app? Be one of the first to rate it.</p>
+            )}
+            <button className="app-rating-btn" onClick={() => onRate(0)}>RATE THE APP</button>
+        </div>
+    );
+}
+
+// A small one-time card: "Enjoying AMBERQUILL? Rate the app", shown after someone has looked at a few pieces.
+export function RatePrompt({ ready, onRate }) {
+    const [show, setShow] = useState(false);
+
+    useEffect(() => {
+        if (!ready) return;
+        let skip = true;
+        try { skip = Boolean(localStorage.getItem(ASKED) || localStorage.getItem(RATED)); } catch { /* ignore */ }
+        if (skip) return;
+        const t = setTimeout(() => setShow(true), 2500);
+        return () => clearTimeout(t);
+    }, [ready]);
+
+    function done() {
+        try { localStorage.setItem(ASKED, String(Date.now())); } catch { /* ignore */ }
+        setShow(false);
+    }
+
+    if (!show) return null;
+
+    return (
+        <div className="rate-prompt" role="dialog" aria-label="Rate the app">
+            <button className="rate-close" onClick={done} aria-label="Not now"><X size={16} /></button>
+            <p className="rate-title">Enjoying AMBERQUILL?</p>
+            <p className="rate-sub">Tap a star to rate the app.</p>
+            <div className="rate-stars">
+                {[1, 2, 3, 4, 5].map(n => (
+                    <button key={n} onClick={() => { done(); onRate(n); }} aria-label={`${n} star${n > 1 ? "s" : ""}`}>
+                        <Star size={28} strokeWidth={1.4} />
+                    </button>
+                ))}
+            </div>
+            <button className="text-button rate-later" onClick={done}>NOT NOW</button>
+        </div>
+    );
+}
