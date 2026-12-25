@@ -3514,3 +3514,46 @@ html.theme-fade, html.theme-fade * { transition: background-color .3s ease, colo
 }
 .hero-account:hover { background: #fff; color: #1b1b18; border-color: #fff; }
 @media (max-width: 600px) { .hero-account { margin-bottom: 16px; padding: 9px 15px; font-size: 10px; } }
+
+/* ---------- Tops → Men / Women: looping video behind the page title ---------- */
+.shop.category-page { overflow-x: clip; }
+.category-head { position: relative; }
+.category-head.with-video {
+  isolation: isolate;
+  margin-top: -100px;
+  padding: 130px 0 46px;
+  margin-bottom: 34px;
+  min-height: 62vh;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start;
+  color: #fff;
+}
+.gender-hero {
+  position: absolute; top: 0; bottom: 0;
+  left: calc(50% - 50vw); right: calc(50% - 50vw);
+  z-index: -1; overflow: hidden; background: #2a2724;
+  animation: fadeIn .6s both;
+}
+.gender-hero-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 30%; }
+.gender-hero video { opacity: 0; transition: opacity .8s; }
+.gender-hero.is-playing video { opacity: 1; }
+.gender-hero-shade {
+  position: absolute; inset: 0;
+  background:
+    linear-gradient(90deg, rgba(14, 12, 10, .72) 0%, rgba(14, 12, 10, .35) 55%, rgba(14, 12, 10, .1) 100%),
+    linear-gradient(0deg, rgba(14, 12, 10, .55) 0%, rgba(14, 12, 10, 0) 45%);
+}
+.category-head.with-video .category-back { color: rgba(255, 255, 255, .8); }
+.category-head.with-video .category-back:hover { color: #fff; }
+.category-head.with-video .eyebrow { color: #d9bf8c; }
+.category-head.with-video .category-title { color: #fff; }
+.category-head.with-video .category-rule { background: #d9bf8c; }
+.category-head.with-video .category-count { color: rgba(255, 255, 255, .82); }
+.category-head.with-video .sub-categories { justify-content: flex-start; }
+.category-head.with-video .sub-categories button { color: #fff; border-color: rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .08); backdrop-filter: blur(6px); }
+.category-head.with-video .sub-categories button.on { background: #fff; border-color: #fff; color: #1b1b18; }
+@media (max-width: 900px) { .category-head.with-video { margin-top: -70px; padding-top: 100px; } }
+@media (max-width: 600px) {
+  .category-head.with-video { margin-top: -65px; padding: 90px 0 30px; min-height: 66vh; }
+  .gender-hero-media { object-position: 60% 25%; }
+}
+@media (prefers-reduced-motion: reduce) { .gender-hero video { display: none; } }

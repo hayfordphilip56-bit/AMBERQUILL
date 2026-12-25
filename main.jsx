@@ -39,6 +39,7 @@ import { Analytics } from "@vercel/analytics/react";
 import { photo as pic, cardUrls } from "./images.js";
 import SearchPage from "./search.jsx";
 import { useAccount, SignInPanel, AccountPanel } from "./auth.jsx";
+import GenderHero, { hasGenderVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
 import { useTheme, ThemeToggle } from "./theme.jsx";
@@ -621,7 +622,8 @@ function App() {
 
             <section className={`shop ${page ? "category-page" : ""}`} id="shop" key={page || "home"}>
                 {page ? (
-                    <>
+                    <div className={`category-head ${showGenders && hasGenderVideo(gender) ? "with-video" : ""}`}>
+                        {showGenders && hasGenderVideo(gender) && <GenderHero key={gender} gender={gender} />}
                         <a href="#shop" className="category-back">← ALL PIECES</a>
                         <p className="eyebrow">AMBERQUILL {page.toUpperCase()}</p>
                         <h2 className="category-title" aria-label={page}>
@@ -642,7 +644,7 @@ function App() {
                                 ))}
                             </div>
                         )}
-                    </>
+                    </div>
                 ) : (
                     <>
                         <p className="eyebrow reveal">CURATED FOR YOU</p>
