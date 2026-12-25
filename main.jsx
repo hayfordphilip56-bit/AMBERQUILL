@@ -103,20 +103,20 @@ const canBuy = product => product && !product.soldOut && !product.comingSoon;
 // Category buttons are built from the products, so a new category shows up by itself.
 // Listed categories come first in this order; any new one is added after them.
 const CATEGORY_ORDER = ["Tops", "Joggers"];
-// Men and Women always come right after Home; they show that gender's pieces plus unisex ones.
-const GENDERS = ["Men", "Women"];
 const categories = [
     "All",
-    ...GENDERS,
     ...[...new Set(products.map(p => p.category))].sort((a, b) => {
         const ia = CATEGORY_ORDER.indexOf(a), ib = CATEGORY_ORDER.indexOf(b);
         return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
     })
 ];
 
-// Is this product shown on this category page?
-const inCategory = (product, cat) =>
-    cat === "All" || (GENDERS.includes(cat) ? product.gender === cat || product.gender === "Unisex" : product.category === cat);
+const inCategory = (product, cat) => cat === "All" || product.category === cat;
+
+// Category pages that get "All / Men / Women" chips. Men shows men's and unisex pieces; Women shows women's and unisex.
+const GENDER_PAGES = ["Tops"];
+const GENDERS = ["Men", "Women"];
+const forGender = (product, gender) => !gender || product.gender === gender || product.gender === "Unisex";
 
 // Your contact details.
 // WhatsApp: country code + number, digits only (e.g. 0241234567 in Ghana -> "233241234567").
@@ -187,9 +187,9 @@ function App() {
     // null = the home page; otherwise the category page being shown (e.g. "Tops").
     const [page, setPage] = useState(pageFromHash);
     const category = page || "All";
-    // On the Men / Women pages, an optional "Tops" / "Joggers" narrowing.
-    const [subCategory, setSubCategory] = useState(null);
-    useEffect(() => { setSubCategory(null); }, [page]);
+    // On the Tops page, an optional Men / Women narrowing.
+    const [gender, setGender] = useState(null);
+    useEffect(() => { setGender(null); }, [page]);
     const [search, setSearch] = useState("");
     const [searchOpen, setSearchOpen] = useState(() => window.location.hash === "#search");
     const searchOpenedInApp = useRef(false);
@@ -478,13 +478,12 @@ function App() {
     }
 
     const filteredProducts = products.filter(product => {
-        return inCategory(product, category) && (!subCategory || product.category === subCategory) && matchesFilters(product, filters);
+        return inCategory(product, category) && forGender(product, gender) && matchesFilters(product, filters);
     });
 
     // Every size and colour used by the products in view, for the filter choices.
-    const inView = products.filter(p => inCategory(p, category));
-    // On the Men / Women pages: the clothing types available there (Tops, Joggers…) for the quick chips.
-    const subCategories = GENDERS.includes(category) ? [...new Set(inView.map(p => p.category))].sort((a, b) => categories.indexOf(a) - categories.indexOf(b)) : [];
+    const inView = products.filter(p => inCategory(p, category) && forGender(p, gender));
+    const showGenders = GENDER_PAGES.includes(category);
     const allSizes = [...new Set(inView.flatMap(p => p.sizes))];
     const allColors = [...new Set(inView.flatMap(p => p.colors.map(c => c[0].toUpperCase() + c.slice(1).toLowerCase())))];
 
@@ -601,11 +600,11 @@ function App() {
                         <p className="category-count">
                             {products.filter(p => inCategory(p, page)).length} pieces · Sizes M, L and XL · Delivered nationwide across Ghana
                         </p>
-                        {subCategories.length > 1 && (
-                            <div className="sub-categories" role="group" aria-label={`Filter ${page}`}>
-                                {[null, ...subCategories].map(c => (
-                                    <button key={c || "all"} className={subCategory === c ? "on" : ""} aria-pressed={subCategory === c} onClick={() => setSubCategory(c)}>
-                                        {c ? c : `All ${page.toLowerCase()}`}
+                        {showGenders && (
+                            <div className="sub-categories" role="group" aria-label={`${page} for`}>
+                                {[null, ...GENDERS].map(g => (
+                                    <button key={g || "all"} className={gender === g ? "on" : ""} aria-pressed={gender === g} onClick={() => setGender(g)}>
+                                        {g ? g : `All ${page.toLowerCase()}`}
                                     </button>
                                 ))}
                             </div>
