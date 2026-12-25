@@ -106,7 +106,7 @@ a {
   min-height: 650px;
   background:
     linear-gradient(90deg, rgba(0,0,0,.65), rgba(0,0,0,.1)),
-    url('https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=2000')
+    url('https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=1600&auto=format&q=65&fit=max')
     center 35% / cover;
   color: var(--cream-text);
   display: flex;
@@ -3159,4 +3159,13 @@ footer {
 
 @media (prefers-reduced-motion: reduce) {
   .rate-prompt { animation: none; }
+}
+
+/* Phones get a smaller homepage photo (same picture, about a tenth of the original size) */
+@media (max-width: 700px) {
+  .hero {
+    background-image:
+      linear-gradient(90deg, rgba(0,0,0,.65), rgba(0,0,0,.1)),
+      url('https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=900&auto=format&q=65&fit=max');
+  }
 }

@@ -111,7 +111,7 @@ export default function Checkout({ cart, subtotal, whatsapp, onBack, onClose, on
     return (
         <form className="checkout-form" onSubmit={submit} noValidate>
             <div className="cart-heading">
-                <button type="button" onClick={onBack} aria-label="Back to bag"><ArrowLeft /></button>
+                <button type="button" onClick={onBack} aria-label="Back to cart"><ArrowLeft /></button>
                 <h2>CHECKOUT</h2>
                 <button type="button" onClick={onClose} aria-label="Close"><X /></button>
             </div>

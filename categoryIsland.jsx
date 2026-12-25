@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { House, Shirt, Tag, Heart, ShoppingBag } from "lucide-react";
+import { House, Shirt, Tag, Heart, ShoppingCart } from "lucide-react";
 
 // Simple trousers icon in the same line style as the others (the icon set has no joggers).
 function JoggersIcon({ size = 22 }) {
@@ -17,7 +17,7 @@ const icons = { All: House, Tops: Shirt, Joggers: JoggersIcon };
 // "All" is the home page, so it's labelled Home on the bar.
 const labels = { All: "Home" };
 
-// Floating "liquid glass" bar at the bottom of the screen: categories, then Saved and Bag.
+// Floating "liquid glass" bar at the bottom of the screen: categories, then Saved and Cart.
 export default function CategoryIsland({ categories, active, onPick, savedCount = 0, bagCount = 0, onSaved, onBag }) {
     const bar = useRef(null);
     const [pill, setPill] = useState(null);
@@ -56,12 +56,12 @@ export default function CategoryIsland({ categories, active, onPick, savedCount 
                     </span>
                     <span>Saved</span>
                 </button>
-                <button className="island-action" onClick={onBag} aria-label={`Bag, ${bagCount} items`}>
+                <button className="island-action" onClick={onBag} aria-label={`Cart, ${bagCount} items`}>
                     <span className="island-icon">
-                        <ShoppingBag size={22} />
+                        <ShoppingCart size={22} />
                         {bagCount > 0 && <b className="island-badge" key={bagCount}>{bagCount}</b>}
                     </span>
-                    <span>Bag</span>
+                    <span>Cart</span>
                 </button>
             </div>
         </nav>

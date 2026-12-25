@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
     ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle, Clock, Folder, FolderOpen, ChevronDown, Instagram, Mail
@@ -7,22 +7,52 @@ import "./styles.css";
 import productData from "./products.json";
 import Checkout from "./checkout.jsx";
 import ProductPage, { money, priceLabel } from "./productPage.jsx";
-import HelpPanel from "./help.jsx";
 import CategoryIsland from "./categoryIsland.jsx";
 import UpdatePrompt from "./updatePrompt.jsx";
 import ConnectionStatus from "./connection.jsx";
 import HumanCheck from "./humanCheck.jsx";
-import FeedbackPanel from "./feedback.jsx";
 import { AppRatingBadge, RatePrompt } from "./appRating.jsx";
-import AdminDashboard from "./admin.jsx";
 
 /* global __BUILD_ID__ */
 // Save a copy of the shop on the device so the app keeps working on weak or no internet.
 if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUILD_ID__ !== "dev") {
     window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+
+    // Once the shop has loaded and the phone is idle, quietly save every product photo and the
+    // extra screens, so browsing other categories is instant and works without internet.
+    // Skipped on data-saver or very slow (2G) connections, to save the customer's data.
+    const net = navigator.connection;
+    const saveData = net && (net.saveData || /2g/.test(net.effectiveType || ""));
+    if (!saveData) {
+        navigator.serviceWorker.ready.then(reg => {
+            const idle = window.requestIdleCallback || (cb => setTimeout(cb, 3000));
+            idle(() => {
+                reg.active?.postMessage({ type: "warm-images", urls: cardUrls(products) });
+                import("./help.jsx");
+                import("./feedback.jsx");
+            }, { timeout: 8000 });
+        });
+    }
 }
 // Visitor stats: counts page views and visitors in the Vercel dashboard (Project → Analytics).
 import { Analytics } from "@vercel/analytics/react";
+import { photo as pic, cardUrls } from "./images.js";
+
+// Screens most visitors never open are downloaded only when needed, so the shop opens faster.
+const HelpPanel = lazy(() => import("./help.jsx"));
+const FeedbackPanel = lazy(() => import("./feedback.jsx"));
+const AdminDashboard = lazy(() => import("./admin.jsx"));
+
+// Loads the owner dashboard only when someone goes to /#admin.
+function AdminGate() {
+    const [isAdmin, setIsAdmin] = useState(() => location.hash === "#admin");
+    useEffect(() => {
+        const onHash = () => { if (location.hash === "#admin") setIsAdmin(true); };
+        window.addEventListener("hashchange", onHash);
+        return () => window.removeEventListener("hashchange", onHash);
+    }, []);
+    return isAdmin ? <Suspense fallback={null}><AdminDashboard /></Suspense> : null;
+}
 
 // Sizes used when a product doesn't list its own.
 const DEFAULT_SIZES = ["M", "L", "XL"];
@@ -72,7 +102,7 @@ const contact = {
 
 const lineKey = (id, size) => `${id}__${size || "one"}`;
 
-// The bag is remembered in the customer's browser, so it survives a page refresh.
+// The cart is remembered in the customer's browser, so it survives a page refresh.
 // Saved items are matched against products.json so prices and availability are always current.
 function loadSavedCart() {
     try {
@@ -160,7 +190,7 @@ function App() {
         try {
             localStorage.setItem("amberquill-cart", JSON.stringify(cart.map(({ id, size, qty }) => ({ id, size, qty }))));
         } catch {
-            // Storage unavailable (e.g. private browsing): the bag just won't be remembered.
+            // Storage unavailable (e.g. private browsing): the cart just won't be remembered.
         }
     }, [cart]);
 
@@ -415,7 +445,7 @@ function App() {
                     <button className="search-button" onClick={goToSearch} aria-label="Search products">
                         <Search size={20} />
                     </button>
-                    {/* Saved and Bag live in the floating island at the bottom of the screen */}
+                    {/* Saved and Cart live in the floating island at the bottom of the screen */}
                 </div>
 
                 {menuOpen && (
@@ -499,7 +529,7 @@ function App() {
                             style={page ? { "--i": Math.min(index, 9) } : { transitionDelay: `${(index % 4) * 90}ms` }}
                         >
                             <div className="product-image" onClick={() => showProduct(product)}>
-                                <img src={product.image} alt={product.name} loading="lazy" />
+                                <img {...pic(product.image, "card")} alt={product.name} loading="lazy" />
                                 {product.soldOut && <span className="badge">SOLD OUT</span>}
                                 {!product.soldOut && product.comingSoon && <span className="badge light">COMING SOON</span>}
 
@@ -547,7 +577,7 @@ function App() {
                         {recentProducts.map(product => (
                             <button key={product.id} className="recent-card" onClick={() => showProduct(product)}>
                                 <span className="recent-image">
-                                    <img src={product.image} alt="" loading="lazy" />
+                                    <img {...pic(product.image, "recent")} alt="" loading="lazy" />
                                     {wishlist.includes(product.id) && <Heart size={14} fill="currentColor" className="recent-heart" />}
                                 </span>
                                 <span className="recent-name">{product.name}</span>
@@ -610,15 +640,17 @@ function App() {
             )}
 
             {helpOpen && (
-                <HelpPanel
-                    onClose={() => setHelpOpen(false)}
-                    installPrompt={installPrompt}
-                    onInstall={installApp}
-                    whatsapp={contact.whatsapp}
-                />
+                <Suspense fallback={null}>
+                    <HelpPanel
+                        onClose={() => setHelpOpen(false)}
+                        installPrompt={installPrompt}
+                        onInstall={installApp}
+                        whatsapp={contact.whatsapp}
+                    />
+                </Suspense>
             )}
 
-            {feedbackOpen && <FeedbackPanel onClose={() => setFeedbackOpen(false)} whatsapp={contact.whatsapp} startRating={startRating} />}
+            {feedbackOpen && <Suspense fallback={null}><FeedbackPanel onClose={() => setFeedbackOpen(false)} whatsapp={contact.whatsapp} startRating={startRating} /></Suspense>}
 
             {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !menuOpen && (
                 <RatePrompt ready={recent.length >= 3} onRate={rateApp} />
@@ -645,7 +677,7 @@ function App() {
                             <>
                                 {recentProducts.map(product => (
                                     <div className="cart-item saved-item" key={product.id}>
-                                        <img src={product.image} alt={product.name} />
+                                        <img {...pic(product.image, "thumb")} alt={product.name} />
                                         <div>
                                             <h3>{product.name}</h3>
                                             <p className={product.comingSoon ? "soon" : ""}>{product.soldOut ? "Sold out" : priceLabel(product)}</p>
@@ -685,7 +717,7 @@ function App() {
                         ) : (
                             savedProducts.map(product => (
                                 <div className="cart-item saved-item" key={product.id}>
-                                    <img src={product.image} alt={product.name} />
+                                    <img {...pic(product.image, "thumb")} alt={product.name} />
                                     <div>
                                         <h3>{product.name}</h3>
                                         <p className={product.comingSoon ? "soon" : ""}>{product.soldOut ? "Sold out" : priceLabel(product)}</p>
@@ -753,17 +785,17 @@ function App() {
                         ) : (
                             <>
                                 <div className="cart-heading">
-                                    <h2>YOUR BAG ({totalItems})</h2>
+                                    <h2>YOUR CART ({totalItems})</h2>
                                     <button onClick={closeCart} aria-label="Close"><X /></button>
                                 </div>
 
                                 {cart.length === 0 ? (
-                                    <p>Your shopping bag is empty.</p>
+                                    <p>Your cart is empty.</p>
                                 ) : (
                                     <>
                                         {cart.map(item => (
                                             <div className="cart-item" key={item.key}>
-                                                <img src={item.image} alt={item.name} />
+                                                <img {...pic(item.image, "thumb")} alt={item.name} />
                                                 <div>
                                                     <h3>{item.name}</h3>
                                                     {item.size && <p className="cart-size">Size: {item.size}</p>}
@@ -800,7 +832,7 @@ createRoot(document.getElementById("root")).render(
         <UpdatePrompt />
         <ConnectionStatus />
         <HumanCheck />
-        <AdminDashboard />
+        <AdminGate />
         <Analytics />
     </React.StrictMode>
 );

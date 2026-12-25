@@ -2,9 +2,13 @@
    Keeps a copy of the shop on the phone so the app still opens and stays open on weak or no internet.
    - Pages: try the internet first (so updates arrive), fall back to the saved copy if it's slow or down.
    - Images, styles and scripts: use the saved copy, refresh it in the background.
+   - Product photos (from Unsplash): saved on the phone the first time they're seen, then shown instantly
+     from the saved copy. The shop also saves every product photo ahead of time when the phone is idle.
    - version.json: always from the internet (used by the "New update available" prompt). */
 
-const CACHE = "amberquill-v1";
+const CACHE = "amberquill-v2";
+const PHOTOS = "amberquill-photos-v1";   // kept across updates, so photos never need downloading again
+const MAX_PHOTOS = 250;
 const SHELL = [
     "/",
     "/manifest.webmanifest",
@@ -24,7 +28,7 @@ self.addEventListener("install", event => {
 self.addEventListener("activate", event => {
     event.waitUntil(
         caches.keys()
-            .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+            .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== PHOTOS).map(k => caches.delete(k))))
             .then(() => self.clients.claim())
     );
 });
@@ -63,11 +67,52 @@ async function fileRequest(request) {
     return saved || network;
 }
 
+// Photos: saved copy first (instant, works offline), otherwise download and save.
+async function photoRequest(request) {
+    const cache = await caches.open(PHOTOS);
+    const saved = await cache.match(request, { ignoreVary: true });
+    if (saved) return saved;
+    const response = await fetch(request);
+    if (response.ok && response.type === "cors") {
+        await cache.put(request, response.clone());
+        trimPhotos(cache);
+    }
+    return response;
+}
+
+// Keep the photo store from growing forever: drop the oldest beyond MAX_PHOTOS.
+async function trimPhotos(cache) {
+    const keys = await cache.keys();
+    for (const old of keys.slice(0, Math.max(0, keys.length - MAX_PHOTOS))) await cache.delete(old);
+}
+
+// The page asks us to save product photos ahead of time.
+self.addEventListener("message", event => {
+    if (event.data?.type !== "warm-images" || !Array.isArray(event.data.urls)) return;
+    event.waitUntil((async () => {
+        const cache = await caches.open(PHOTOS);
+        for (const url of event.data.urls.slice(0, MAX_PHOTOS)) {
+            if (!/^https:\/\/images\.unsplash\.com\//.test(url)) continue;
+            // Ask for modern formats, like the browser does for a photo on the page.
+            const request = new Request(url, { mode: "cors", credentials: "omit", headers: { Accept: "image/avif,image/webp,image/*,*/*;q=0.8" } });
+            if (await cache.match(request, { ignoreVary: true })) continue;
+            try {
+                const response = await fetch(request);
+                if (response.ok) await cache.put(request, response);
+            } catch { /* offline: try again next visit */ }
+        }
+    })());
+});
+
 self.addEventListener("fetch", event => {
     const { request } = event;
     if (request.method !== "GET") return;
     const url = new URL(request.url);
-    if (url.origin !== self.location.origin) return;          // fonts, photos from other sites: leave alone
+    if (url.hostname === "images.unsplash.com" && request.mode === "cors") {
+        event.respondWith(photoRequest(request));
+        return;
+    }
+    if (url.origin !== self.location.origin) return;          // fonts and other sites: leave alone
     if (url.pathname.startsWith("/_vercel/")) return;          // visitor stats
     if (url.pathname === "/version.json") return;              // update check must be live
     if (url.pathname.startsWith("/api/")) return;              // reviews, feedback and the owner dashboard are always live

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from "react";
 import { X, ChevronLeft, ChevronRight, Check, Heart } from "lucide-react";
 import { chartFor, formatRange } from "./sizeGuide.js";
 import Reviews from "./reviews.jsx";
+import { photo as pic } from "./images.js";
 
 export const money = n => `GH₵${n.toFixed(2)}`;
 export const priceLabel = product => (product.comingSoon ? "Price coming soon" : money(product.price));
@@ -42,7 +43,7 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
 
     const askText = `Hi AMBERQUILL, I'm interested in the ${product.name}${size ? ` (size ${size})` : ""}.`;
 
-    let buttonText = "ADD TO BAG";
+    let buttonText = "ADD TO CART";
     if (product.soldOut) buttonText = "SOLD OUT";
     else if (product.comingSoon) buttonText = "PRICE COMING SOON";
 
@@ -53,7 +54,7 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
 
                 <div className="gallery">
                     <div className="gallery-main">
-                        <img src={photos[photo]} alt={`${product.name}, photo ${photo + 1}`} />
+                        <img {...pic(photos[photo], "main")} fetchPriority="high" alt={`${product.name}, photo ${photo + 1}`} />
                         {product.soldOut && <span className="badge">SOLD OUT</span>}
                         {photos.length > 1 && (
                             <>
@@ -66,7 +67,7 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
                         <div className="thumbs">
                             {photos.map((src, i) => (
                                 <button key={src + i} className={i === photo ? "active" : ""} onClick={() => setPhoto(i)} aria-label={`Show photo ${i + 1}`}>
-                                    <img src={src} alt="" />
+                                    <img {...pic(src, "thumb")} loading="lazy" alt="" />
                                 </button>
                             ))}
                         </div>
@@ -156,8 +157,8 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
 
                     {added ? (
                         <div className="added">
-                            <p><Check size={16} /> Added to your bag{size ? ` (size ${size})` : ""}.</p>
-                            <button className="checkout" onClick={onViewBag}>VIEW BAG & CHECKOUT</button>
+                            <p><Check size={16} /> Added to your cart{size ? ` (size ${size})` : ""}.</p>
+                            <button className="checkout" onClick={onViewBag}>VIEW CART & CHECKOUT</button>
                             <button className="text-button" onClick={onClose}>CONTINUE SHOPPING</button>
                         </div>
                     ) : (
