@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { House, Shirt, Tag, Heart, ShoppingCart } from "lucide-react";
+import { House, Shirt, Tag, Heart } from "lucide-react";
+import { Avatar } from "./accountPage.jsx";
 
 // Simple trousers icon in the same line style as the others (the icon set has no joggers).
 function JoggersIcon({ size = 22 }) {
@@ -30,8 +31,8 @@ const icons = { All: House, Tops: Shirt, Hoodies: HoodieIcon, Joggers: JoggersIc
 // "All" is the home page, so it's labelled Home on the bar.
 const labels = { All: "Home" };
 
-// Floating "liquid glass" bar at the bottom of the screen: categories, then Saved and Cart.
-export default function CategoryIsland({ categories, active, onPick, savedCount = 0, bagCount = 0, onSaved, onBag }) {
+// Floating "liquid glass" bar at the bottom of the screen: categories, then Saved and Account (the cart is in the header).
+export default function CategoryIsland({ categories, active, onPick, savedCount = 0, account, accountActive, onSaved, onAccount }) {
     const bar = useRef(null);
     const [pill, setPill] = useState(null);
 
@@ -69,12 +70,12 @@ export default function CategoryIsland({ categories, active, onPick, savedCount 
                     </span>
                     <span>Saved</span>
                 </button>
-                <button className="island-action" onClick={onBag} aria-label={`Cart, ${bagCount} items`}>
-                    <span className="island-icon">
-                        <ShoppingCart size={22} />
-                        {bagCount > 0 && <b className="island-badge" key={bagCount}>{bagCount}</b>}
+                <button className={`island-action island-account ${accountActive ? "active" : ""}`} onClick={onAccount}
+                    aria-label={account?.user ? `My account, ${account.user.name || "signed in"}` : "Account: sign in or create an account"}>
+                    <span className="island-icon island-avatar">
+                        <Avatar user={account?.user} size={22} />
                     </span>
-                    <span>Cart</span>
+                    <span>Account</span>
                 </button>
             </div>
         </nav>

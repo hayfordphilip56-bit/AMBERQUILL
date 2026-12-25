@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { X, Mail, LogOut, Package, UserRound } from "lucide-react";
+import { X, Mail } from "lucide-react";
 
 // Customer accounts, run by Firebase Authentication (free).
 // Turned on by the VITE_FIREBASE_* settings in Vercel → Settings → Environment Variables.
@@ -31,7 +31,10 @@ const SENT = "amberquill-signup-sent";
 // While an email account is being created its name isn't saved yet, so wait before recording it.
 let creating = false;
 const listeners = new Set();
-const toUser = u => (u ? { uid: u.uid, name: u.displayName || "", email: u.email || "", photo: u.photoURL || "", provider: providerName(u) } : null);
+const toUser = u => (u ? {
+    uid: u.uid, name: u.displayName || "", email: u.email || "", photo: u.photoURL || "", provider: providerName(u),
+    ownPhoto: /\/api\/avatar\?/.test(u.photoURL || "")
+} : null);
 
 // Tell the shop's database about the account once per device, so the owner dashboard can count sign-ups.
 async function recordSignup(user, fresh = false) {
@@ -49,6 +52,70 @@ const providerName = user => {
     const id = user?.providerData?.[0]?.providerId || "";
     return id.includes("google") ? "Google" : "Email";
 };
+
+// The signed-in customer's sign-in token, for shop requests that need to know who they are
+// (their reviews, their profile picture). null when nobody is signed in.
+export async function accountToken() {
+    if (!accountsOn) return null;
+    try {
+        const { auth } = await loadFirebase();
+        return (await auth.currentUser?.getIdToken()) || null;
+    } catch {
+        return null;
+    }
+}
+
+// The signed-in customer's name, if any (to fill in forms).
+export async function accountName() {
+    if (!accountsOn) return "";
+    try { return (await loadFirebase()).auth.currentUser?.displayName || ""; } catch { return ""; }
+}
+
+// Shrink a photo on the phone to a 320 × 320 square JPEG before uploading it.
+function squareJpeg(file, size = 320) {
+    return new Promise((resolve, reject) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => {
+            const side = Math.min(img.naturalWidth, img.naturalHeight);
+            const canvas = document.createElement("canvas");
+            canvas.width = canvas.height = size;
+            canvas.getContext("2d").drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That file isn't a picture we can open. Try a JPG or PNG photo.")); };
+        img.src = url;
+    });
+}
+
+export async function uploadProfilePicture(file) {
+    if (!file?.type?.startsWith("image/")) throw new Error("Please choose a photo.");
+    const image = await squareJpeg(file);
+    const { auth, fb } = await loadFirebase();
+    const user = auth.currentUser;
+    if (!user) throw new Error("Please sign in first.");
+    const res = await fetch("/api/avatar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
+        body: JSON.stringify({ image })
+    });
+    if (!res.ok) throw new Error("Couldn't save your picture. Please check your internet and try again.");
+    const { url } = await res.json();
+    await fb.updateProfile(user, { photoURL: location.origin + url });
+    listeners.forEach(fn => fn());
+}
+
+export async function removeProfilePicture() {
+    const { auth, fb } = await loadFirebase();
+    const user = auth.currentUser;
+    if (!user) return;
+    await fetch("/api/avatar", { method: "DELETE", headers: { Authorization: `Bearer ${await user.getIdToken()}` } }).catch(() => {});
+    // Google accounts go back to their Google picture.
+    const google = user.providerData.find(p => p.providerId === "google.com")?.photoURL || "";
+    await fb.updateProfile(user, { photoURL: google || "" });
+    listeners.forEach(fn => fn());
+}
 
 export function useAccount() {
     const [user, setUser] = useState(null);
@@ -238,39 +305,6 @@ export function SignInPanel({ reason, onClose, onSignedIn }) {
                     </>}
                     {mode === "reset" && <button onClick={() => switchTo("signin")}>Back to sign in</button>}
                 </div>
-            </div>
-        </div>
-    );
-}
-
-// Shown from the menu when someone is signed in.
-export function AccountPanel({ user, onClose, onSignOut, onOrders }) {
-    const [confirming, setConfirming] = useState(false);
-    return (
-        <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
-            <div className="cart-panel auth-panel" role="dialog" aria-labelledby="account-title">
-                <div className="cart-heading">
-                    <h2 id="account-title">MY ACCOUNT</h2>
-                    <button onClick={onClose} aria-label="Close"><X /></button>
-                </div>
-                <div className="account-card">
-                    {user.photo ? <img src={user.photo} alt="" referrerPolicy="no-referrer" /> : <span className="account-avatar"><UserRound size={26} /></span>}
-                    <div>
-                        <b>{user.name || "AMBERQUILL customer"}</b>
-                        <small>{user.email}</small>
-                        <small>Signed in with {user.provider}</small>
-                    </div>
-                </div>
-                <button className="checkout" onClick={onOrders}><Package size={16} /> MY ORDERS</button>
-                {confirming ? (
-                    <div className="account-confirm">
-                        <p>Sign out on this device?</p>
-                        <button className="text-button" onClick={onSignOut}>YES, SIGN OUT</button>
-                        <button className="text-button" onClick={() => setConfirming(false)}>CANCEL</button>
-                    </div>
-                ) : (
-                    <button className="text-button account-signout" onClick={() => setConfirming(true)}><LogOut size={14} /> SIGN OUT</button>
-                )}
             </div>
         </div>
     );

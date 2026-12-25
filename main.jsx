@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
-    ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle, Clock, Folder, FolderOpen, ChevronDown, Instagram, Mail, UserRound
+    ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle, Clock, Folder, FolderOpen, ChevronDown, Instagram, Mail, UserRound, ShoppingCart
 } from "lucide-react";
 import "./styles.css";
 import productData from "./products.json";
@@ -38,7 +38,8 @@ if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUI
 import { Analytics } from "@vercel/analytics/react";
 import { photo as pic, cardUrls } from "./images.js";
 import SearchPage from "./search.jsx";
-import { useAccount, SignInPanel, AccountPanel } from "./auth.jsx";
+import { useAccount, SignInPanel } from "./auth.jsx";
+import AccountPage from "./accountPage.jsx";
 import GenderHero, { hasGenderVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
@@ -206,7 +207,9 @@ function App() {
     // Customer accounts: anyone can browse, but placing an order needs an account (once accounts are switched on).
     const account = useAccount();
     const [signIn, setSignIn] = useState(null); // null, or { reason, then } while the sign-in sheet is open
-    const [accountOpen, setAccountOpen] = useState(false);
+    // The account page (#account) opens on top of whatever page you're on, like search.
+    const [accountPage, setAccountPage] = useState(() => window.location.hash === "#account");
+    const accountOpenedInApp = useRef(false);
     const [savedOpen, setSavedOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
@@ -285,6 +288,9 @@ function App() {
             const onSearch = window.location.hash === "#search";
             setSearchOpen(onSearch);
             if (onSearch) { setOpenProduct(null); return; }
+            const onAccount = window.location.hash === "#account";
+            setAccountPage(onAccount);
+            if (onAccount) { setOpenProduct(null); return; }
             const product = productFromHash();
             if (!product) openedInApp.current = false;
             setOpenProduct(product);
@@ -325,8 +331,8 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen || ordersOpen || signIn || accountOpen ? "hidden" : "";
-    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, ordersOpen, signIn, accountOpen]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen || ordersOpen || signIn || accountPage ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, ordersOpen, signIn, accountPage]);
 
     useEffect(() => {
         if (!storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !ordersOpen) return;
@@ -435,8 +441,24 @@ function App() {
     function openAccount(e) {
         e?.preventDefault();
         setMenuOpen(false);
-        if (account.user) setAccountOpen(true);
-        else setSignIn({ reason: "" });
+        if (window.location.hash === "#account") return;
+        accountOpenedInApp.current = true;
+        window.location.hash = "account";
+    }
+
+    function closeAccount() {
+        if (accountOpenedInApp.current) {
+            accountOpenedInApp.current = false;
+            window.history.back();
+        } else {
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            setAccountPage(false);
+        }
+    }
+
+    function openSearchFromMenu(e) {
+        e?.preventDefault();
+        goToSearch();
     }
 
     function openOrders(e) {
@@ -550,6 +572,7 @@ function App() {
     const navLinks = [
         ["#home", "HOME"],
         ["#shop", "SHOP"],
+        ["#search", "SEARCH"],
         ["#orders", "MY ORDERS"],
         ["#story", "OUR STORY"],
         ["#contact", "CONTACT"],
@@ -560,7 +583,7 @@ function App() {
         ...(account.enabled ? [["#account", account.user ? "MY ACCOUNT" : "SIGN IN"]] : [])
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#history": openRecent, "#orders": openOrders, "#account": openAccount, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#history": openRecent, "#orders": openOrders, "#account": openAccount, "#search": openSearchFromMenu, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
 
     return (
         <div>
@@ -583,10 +606,11 @@ function App() {
 
                 <div className="header-actions">
                     <ThemeToggle mode={theme} onToggle={toggleTheme} />
-                    <button className="search-button" onClick={goToSearch} aria-label="Search products">
-                        <Search size={20} />
+                    <button className="search-button header-cart" onClick={() => setCartOpen(true)} aria-label={`Cart, ${totalItems} ${totalItems === 1 ? "item" : "items"}`}>
+                        <ShoppingCart size={20} />
+                        {totalItems > 0 && <b className="header-cart-badge" key={totalItems}>{totalItems}</b>}
                     </button>
-                    {/* Saved and Cart live in the floating island at the bottom of the screen */}
+                    {/* Search opens from the shop's search bar and the menu; Saved and Account live in the bottom bar */}
                 </div>
 
                 {menuOpen && (
@@ -830,12 +854,18 @@ function App() {
                 />
             )}
 
-            {accountOpen && account.user && (
-                <AccountPanel
-                    user={account.user}
-                    onClose={() => setAccountOpen(false)}
-                    onSignOut={async () => { await account.signOut(); setAccountOpen(false); }}
-                    onOrders={() => { setAccountOpen(false); setOrdersOpen(true); }}
+            {accountPage && (
+                <AccountPage
+                    account={account}
+                    orders={orders}
+                    products={products}
+                    historyCount={history.length}
+                    contact={contact}
+                    onClose={closeAccount}
+                    onSignIn={reason => setSignIn({ reason })}
+                    onOrders={() => setOrdersOpen(true)}
+                    onHistory={() => setRecentOpen(true)}
+                    onProduct={showProduct}
                 />
             )}
 
@@ -907,9 +937,10 @@ function App() {
                     active={category}
                     onPick={pickCategory}
                     savedCount={wishlist.length}
-                    bagCount={totalItems}
+                    account={account}
+                    accountActive={accountPage}
                     onSaved={openSaved}
-                    onBag={() => setCartOpen(true)}
+                    onAccount={openAccount}
                 />
             )}
 

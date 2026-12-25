@@ -1,11 +1,9 @@
-import { createRemoteJWKSet, jwtVerify } from "jose";
 import { configured, redis, clean, send } from "./_store.js";
+import { PROJECT, signedInUser } from "./_auth.js";
 
 // Records each customer account once, so the owner dashboard can count sign-ups.
 //   POST /api/signup  with header  Authorization: Bearer <Firebase ID token>
 // The token is checked against Google's public keys, so nobody can add fake sign-ups.
-const PROJECT = process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID;
-const KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com"));
 
 const PROVIDERS = { "google.com": "Google", password: "Email" };
 
@@ -16,18 +14,9 @@ export default async function handler(req, res) {
     }
     if (!configured() || !PROJECT) return send(res, 503, { error: "not_configured" });
 
-    const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "");
-    if (!token) return send(res, 401, { error: "no_token" });
-
-    let claims;
-    try {
-        ({ payload: claims } = await jwtVerify(token, KEYS, {
-            issuer: `https://securetoken.google.com/${PROJECT}`,
-            audience: PROJECT
-        }));
-    } catch {
-        return send(res, 401, { error: "bad_token" });
-    }
+    if (!req.headers.authorization) return send(res, 401, { error: "no_token" });
+    const claims = await signedInUser(req);
+    if (!claims) return send(res, 401, { error: "bad_token" });
 
     const uid = clean(claims.sub, 128);
     if (!uid) return send(res, 401, { error: "bad_token" });

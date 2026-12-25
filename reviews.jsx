@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { accountToken, accountName } from "./auth.jsx";
 import { Star } from "lucide-react";
 
 export function Stars({ value, size = 14 }) {
@@ -47,9 +48,10 @@ export default function Reviews({ product, whatsapp }) {
         setSending(true);
         setMessage(null);
         try {
+            const token = await accountToken();
             const res = await fetch("/api/reviews", {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
                 body: JSON.stringify({ productId: product.id, productName: product.name, name, rating, text, website: trap })
             });
             if (res.status === 429) throw new Error("Too many reviews from this connection. Please try again later.");
@@ -84,7 +86,7 @@ export default function Reviews({ product, whatsapp }) {
                         <p className="reviews-summary">{state === "loading" ? "Loading reviews…" : "No reviews yet. Be the first!"}</p>
                     )}
                 </div>
-                {!formOpen && <button className="text-button" onClick={() => { setFormOpen(true); setMessage(null); }}>WRITE A REVIEW</button>}
+                {!formOpen && <button className="text-button" onClick={() => { setFormOpen(true); setMessage(null); accountName().then(n => n && setName(v => v || n)); }}>WRITE A REVIEW</button>}
             </div>
 
             {message && <p className={`review-msg ${message.kind}`} role={message.kind === "error" ? "alert" : "status"}>{message.text}</p>}
