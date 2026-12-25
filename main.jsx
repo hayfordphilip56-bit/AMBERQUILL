@@ -187,6 +187,7 @@ function App() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
+    const [shareNote, setShareNote] = useState("");
     const [recentOpen, setRecentOpen] = useState(false);
     const [feedbackOpen, setFeedbackOpen] = useState(false);
     const [startRating, setStartRating] = useState(0);
@@ -350,6 +351,27 @@ function App() {
         setTimeout(() => document.getElementById("contact")?.scrollIntoView({ behavior: "smooth", block: "end" }), 50);
     }
 
+    // Menu → SHARE: the phone's own share sheet (WhatsApp, Instagram, SMS…); on computers, copy the link.
+    async function shareApp(e) {
+        e?.preventDefault();
+        setMenuOpen(false);
+        const data = {
+            title: "AMBERQUILL",
+            text: "Check out AMBERQUILL: tops and joggers from Accra, delivered across Ghana.",
+            url: "https://amberquill.vercel.app/"
+        };
+        if (navigator.share) {
+            try { await navigator.share(data); } catch { /* closed the share sheet */ }
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(data.url);
+            setShareNote("Link copied. Paste it anywhere to share AMBERQUILL.");
+        } catch {
+            window.open(`https://wa.me/?text=${encodeURIComponent(`${data.text} ${data.url}`)}`, "_blank", "noopener");
+        }
+    }
+
     function rateApp(stars) {
         setMenuOpen(false);
         setStartRating(stars || 0);
@@ -448,10 +470,11 @@ function App() {
         ["#contact", "CONTACT"],
         ["#recent", "RECENTLY VIEWED"],
         ["#feedback", "FEEDBACK"],
+        ["#share", "SHARE"],
         ["#help", "HELP"]
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#feedback": openFeedback, "#contact": openContact };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
 
     return (
         <div>
@@ -482,7 +505,10 @@ function App() {
                 {menuOpen && (
                     <div className="mobile-menu">
                         {navLinks.map(([href, label]) => (
-                            <a key={href} href={href} onClick={panelOpeners[href] || (() => setMenuOpen(false))}>{label}</a>
+                            <a key={href} href={href} onClick={panelOpeners[href] || (() => setMenuOpen(false))} className={href === "#share" ? "menu-share" : undefined}>
+                                {label}
+                                {href === "#share" && <small>amberquill.vercel.app</small>}
+                            </a>
                         ))}
                         <a href="#saved" onClick={openSaved}>SAVED ({wishlist.length})</a>                        <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
                         <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
@@ -686,6 +712,7 @@ function App() {
                     onCategory={c => { searchOpenedInApp.current = false; window.location.replace("#" + categorySlug(c)); }}
                 />
             )}
+            {shareNote && <p className="share-note" role="status" onAnimationEnd={() => setShareNote("")}>{shareNote}</p>}
             {feedbackOpen && <Suspense fallback={null}><FeedbackPanel onClose={() => setFeedbackOpen(false)} whatsapp={contact.whatsapp} startRating={startRating} /></Suspense>}
 
             {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !menuOpen && (
