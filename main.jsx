@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
-    ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle, Clock, Folder, FolderOpen, ChevronDown, Instagram, Mail
+    ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle, Clock, Folder, FolderOpen, ChevronDown, Instagram, Mail, UserRound
 } from "lucide-react";
 import "./styles.css";
 import productData from "./products.json";
@@ -605,6 +605,12 @@ function App() {
             {!page && (
             <section className="hero" id="home">
                 <div className="hero-content">
+                    {account.enabled && account.ready && (
+                        <button className="hero-account" onClick={openAccount}>
+                            <UserRound size={15} />
+                            {account.user ? `HI, ${(account.user.name || "THERE").split(" ")[0].toUpperCase()} · MY ACCOUNT` : "SIGN IN / CREATE ACCOUNT"}
+                        </button>
+                    )}
                     <p>ORIGINAL PIECES FROM ACCRA, GHANA</p>
                     <h1>STYLE IS<br /><i>PERSONAL.</i></h1>
                     <p>AMBERQUILL tops and joggers for everyday wear, delivered nationwide across Ghana.</p>
