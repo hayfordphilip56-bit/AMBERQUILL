@@ -30,6 +30,7 @@ if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUI
                 reg.active?.postMessage({ type: "warm-images", urls: cardUrls(products) });
                 import("./help.jsx");
                 import("./feedback.jsx");
+                import("./settings.jsx");
             }, { timeout: 8000 });
         });
     }
@@ -37,11 +38,24 @@ if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUI
 // Visitor stats: counts page views and visitors in the Vercel dashboard (Project → Analytics).
 import { Analytics } from "@vercel/analytics/react";
 import { photo as pic, cardUrls } from "./images.js";
+import { FilterButton, FilterPanel, ActiveFilters, matchesFilters, activeCount, emptyFilters } from "./filters.jsx";
 
 // Screens most visitors never open are downloaded only when needed, so the shop opens faster.
-const HelpPanel = lazy(() => import("./help.jsx"));
-const FeedbackPanel = lazy(() => import("./feedback.jsx"));
-const AdminDashboard = lazy(() => import("./admin.jsx"));
+// If the site was updated while this page was open, the old screen files are gone: refresh once to get the new ones.
+function lazyScreen(load) {
+    return lazy(() => load().catch(err => {
+        if (sessionStorage.getItem("amberquill-chunk-reload")) throw err;
+        sessionStorage.setItem("amberquill-chunk-reload", "1");
+        location.reload();
+        return new Promise(() => {});
+    }));
+}
+const HelpPanel = lazyScreen(() => import("./help.jsx"));
+const FeedbackPanel = lazyScreen(() => import("./feedback.jsx"));
+const SettingsPanel = lazyScreen(() => import("./settings.jsx"));
+const AdminDashboard = lazyScreen(() => import("./admin.jsx"));
+
+setTimeout(() => sessionStorage.removeItem("amberquill-chunk-reload"), 10000);
 
 // Loads the owner dashboard only when someone goes to /#admin.
 function AdminGate() {
@@ -73,6 +87,7 @@ const products = productData
             description: p.description || "",
             images: [p.image, ...(Array.isArray(p.images) ? p.images : [])].filter(Boolean),
             sizes: Array.isArray(p.sizes) ? p.sizes : DEFAULT_SIZES,
+            colors: Array.isArray(p.colors) ? p.colors.map(c => String(c).trim()).filter(Boolean) : [],
             soldOutSizes: Array.isArray(p.soldOutSizes) ? p.soldOutSizes : [],
             soldOut: Boolean(p.soldOut),
             comingSoon: price <= 0
@@ -162,6 +177,8 @@ function App() {
     const [page, setPage] = useState(pageFromHash);
     const category = page || "All";
     const [search, setSearch] = useState("");
+    const [filters, setFilters] = useState(emptyFilters);
+    const [filtersOpen, setFiltersOpen] = useState(false);
     const [cartOpen, setCartOpen] = useState(false);
     const [wishlist, setWishlist] = useState(loadSavedWishlist);
     const [recent, setRecent] = useState(loadRecent);
@@ -169,6 +186,7 @@ function App() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
+    const [settingsOpen, setSettingsOpen] = useState(false);
     const [recentOpen, setRecentOpen] = useState(false);
     const [feedbackOpen, setFeedbackOpen] = useState(false);
     const [startRating, setStartRating] = useState(0);
@@ -261,17 +279,17 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen ? "hidden" : "";
-    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen || settingsOpen ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, settingsOpen]);
 
     useEffect(() => {
-        if (!storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !feedbackOpen) return;
+        if (!storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !settingsOpen && !settingsOpen) return;
         const onKey = e => {
-            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); setRecentOpen(false); setFeedbackOpen(false); }
+            if (e.key === "Escape") { setStoryOpen(false); setSavedOpen(false); setHelpOpen(false); setRecentOpen(false); setFeedbackOpen(false); setSettingsOpen(false); }
         };
         window.addEventListener("keydown", onKey);
         return () => window.removeEventListener("keydown", onKey);
-    }, [storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen]);
+    }, [storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, settingsOpen]);
 
     useEffect(() => {
         const onPrompt = e => { e.preventDefault(); setInstallPrompt(e); };
@@ -304,6 +322,12 @@ function App() {
         e?.preventDefault();
         setMenuOpen(false);
         setHelpOpen(true);
+    }
+
+    function openSettings(e) {
+        e?.preventDefault();
+        setMenuOpen(false);
+        setSettingsOpen(true);
     }
 
     function openFeedback(e) {
@@ -374,8 +398,13 @@ function App() {
         // Every word typed must appear somewhere in the name, brand, category or description.
         const haystack = `${product.name} ${product.brand} ${product.category} ${product.description}`.toLowerCase();
         const searchMatch = search.toLowerCase().split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
-        return categoryMatch && searchMatch;
+        return categoryMatch && searchMatch && matchesFilters(product, filters);
     });
+
+    // Every size and colour used by the products in view, for the filter choices.
+    const inView = products.filter(p => category === "All" || p.category === category);
+    const allSizes = [...new Set(inView.flatMap(p => p.sizes))];
+    const allColors = [...new Set(inView.flatMap(p => p.colors.map(c => c[0].toUpperCase() + c.slice(1).toLowerCase())))];
 
     const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
     const totalPrice = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
@@ -417,10 +446,11 @@ function App() {
         ["#contact", "CONTACT"],
         ["#recent", "RECENTLY VIEWED"],
         ["#feedback", "FEEDBACK"],
+        ["#settings", "SETTINGS"],
         ["#help", "HELP"]
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#feedback": openFeedback, "#contact": openContact };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#feedback": openFeedback, "#contact": openContact, "#settings": openSettings };
 
     return (
         <div>
@@ -512,7 +542,21 @@ function App() {
                             </button>
                         )}
                     </div>
+                    <FilterButton open={filtersOpen} count={activeCount(filters)} onClick={() => setFiltersOpen(o => !o)} />
                 </div>
+
+                {filtersOpen && (
+                    <FilterPanel
+                        filters={filters}
+                        setFilters={setFilters}
+                        allSizes={allSizes}
+                        allColors={allColors}
+                        anyPrices={products.some(p => !p.comingSoon)}
+                        resultCount={filteredProducts.length}
+                        onClose={() => setFiltersOpen(false)}
+                    />
+                )}
+                <ActiveFilters filters={filters} setFilters={setFilters} />
 
                 {search.trim() && (
                     <p className="search-results">
@@ -558,8 +602,8 @@ function App() {
 
                 {filteredProducts.length === 0 && (
                     <div className="empty">
-                        <p>No products found{search.trim() ? ` for “${search.trim()}”` : ""}.</p>
-                        <button className="text-button" onClick={() => { setSearch(""); if (page) window.location.hash = "shop"; }}>SHOW ALL PRODUCTS</button>
+                        <p>No products found{search.trim() ? ` for “${search.trim()}”` : ""}{activeCount(filters) ? " with these filters" : ""}.</p>
+                        <button className="text-button" onClick={() => { setSearch(""); setFilters(emptyFilters); if (page) window.location.hash = "shop"; }}>SHOW ALL PRODUCTS</button>
                     </div>
                 )}
             </section>
@@ -650,9 +694,10 @@ function App() {
                 </Suspense>
             )}
 
+            {settingsOpen && <Suspense fallback={null}><SettingsPanel onClose={() => setSettingsOpen(false)} /></Suspense>}
             {feedbackOpen && <Suspense fallback={null}><FeedbackPanel onClose={() => setFeedbackOpen(false)} whatsapp={contact.whatsapp} startRating={startRating} /></Suspense>}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !menuOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !settingsOpen && !menuOpen && (
                 <RatePrompt ready={recent.length >= 3} onRate={rateApp} />
             )}
 
@@ -733,7 +778,7 @@ function App() {
                 </div>
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !settingsOpen && (
                 <CategoryIsland
                     categories={categories}
                     active={category}
@@ -745,7 +790,7 @@ function App() {
                 />
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !settingsOpen && (
                 <a
                     className="whatsapp-float"
                     href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a question.")}`}

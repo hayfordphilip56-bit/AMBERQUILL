@@ -3169,3 +3169,106 @@ footer {
       url('https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=900&auto=format&q=65&fit=max');
   }
 }
+
+/* ---------- Filters (size, colour, price) ---------- */
+.shop-tools .search { margin-left: auto; }
+.filter-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  background: none;
+  border: 1px solid #1b1b18;
+  font-size: 11px;
+  letter-spacing: 1px;
+  transition: background .25s, color .25s;
+}
+.filter-button:hover, .filter-button.open { background: #1b1b18; color: var(--cream-text); }
+.filter-button b {
+  min-width: 18px; height: 18px; border-radius: 9px;
+  display: grid; place-items: center;
+  background: #c8a764; color: #1b1b18; font-size: 10px;
+}
+.filter-panel {
+  margin: -15px 0 30px;
+  padding: 22px;
+  border: 1px solid var(--cream-line);
+  background: var(--cream-light);
+  animation: fadeIn .25s;
+}
+.filter-group + .filter-group { margin-top: 20px; }
+.filter-label { font-size: 10px; letter-spacing: 2px; color: #93836e; margin-bottom: 10px; }
+.filter-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 14px;
+  background: transparent;
+  border: 1px solid #d6d2c8;
+  font-size: 12px;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.chip:hover { border-color: #1b1b18; }
+.chip.on { background: #1b1b18; border-color: #1b1b18; color: var(--cream-text); }
+.chip-dot {
+  width: 14px; height: 14px; border-radius: 50%;
+  border: 1px solid rgba(0,0,0,.2);
+  display: inline-grid; place-items: center; color: #fff;
+  flex: none;
+}
+.filter-note { font-size: 12px; color: #8a7d69; line-height: 1.5; margin-top: 8px; }
+.filter-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 22px; }
+.filter-foot .text-button { margin-top: 0; }
+.filter-foot .text-button:disabled { opacity: .35; }
+.filter-done { margin-top: 0; width: auto; padding: 14px 22px; }
+.active-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: -15px 0 25px; }
+.active-filters button {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 10px;
+  background: #efe6d2; border: none; font-size: 11px; letter-spacing: .5px;
+}
+@media (max-width: 700px) {
+  .shop-tools { flex-wrap: wrap; gap: 10px; }
+  .shop-tools .search { flex: 1; min-width: 0; margin-left: 0; }
+  .filter-panel { padding: 18px; }
+  .filter-foot { flex-direction: column-reverse; align-items: stretch; }
+  .filter-done { width: 100%; }
+}
+
+/* ---------- Settings ---------- */
+.setting-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px;
+  align-items: center;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--cream-line);
+}
+.setting-icon { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #efe6d2; }
+.setting-name { font-size: 14px; font-weight: 600; }
+.setting-desc { font-size: 12px; color: #777; margin-top: 3px; line-height: 1.5; }
+.switch {
+  width: 50px; height: 30px; border-radius: 15px;
+  border: none; background: #d6d2c8; position: relative; padding: 0;
+  transition: background .25s;
+}
+.switch span {
+  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .25s;
+}
+.switch.on { background: #1b1b18; }
+.switch.on span { transform: translateX(20px); }
+.switch:disabled { opacity: .5; }
+.setting-note { font-size: 12px; color: #6f6352; line-height: 1.6; margin-top: 16px; padding: 12px 14px; background: #f3ecdc; }
+
+/* Owner dashboard: send a notification */
+.admin-push { margin: 22px 0; padding: 18px; border: 1px solid var(--cream-line); display: grid; gap: 10px; }
+.admin-push h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 11px; letter-spacing: 1.5px; font-weight: 600; }
+.admin-push h3 span { font-weight: 400; letter-spacing: 0; color: #8a7d69; font-size: 12px; }
+.admin-push input, .admin-push textarea, .admin-push select {
+  width: 100%; padding: 11px; border: 1px solid #d6d2c8; background: var(--cream-light); font-size: 14px; font-family: inherit;
+}
+.admin-push label { font-size: 12px; display: grid; gap: 6px; }
+.admin-push .checkout { margin-top: 4px; }
+.admin-push .checkout:disabled { opacity: .45; }
+.admin-push-state { font-size: 12px; color: #4f7a52; }
