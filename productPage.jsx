@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { X, ChevronLeft, ChevronRight, Check, Heart } from "lucide-react";
+import { X, ChevronLeft, ChevronRight, Check, Heart, Share2 } from "lucide-react";
 import { chartFor, formatRange } from "./sizeGuide.js";
 import Reviews from "./reviews.jsx";
 import { photo as pic } from "./images.js";
@@ -9,6 +9,30 @@ export const priceLabel = product => (product.comingSoon ? "Price coming soon" :
 
 export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewBag, saved, onToggleSave }) {
     const [photo, setPhoto] = useState(0);
+    const [shareNote, setShareNote] = useState("");
+
+    // Share this product: the phone's share sheet (WhatsApp, Instagram, SMS…); on computers, copy the link.
+    // The link opens straight to this product.
+    async function share() {
+        const url = `https://amberquill.vercel.app/#product-${encodeURIComponent(product.id)}`;
+        const text = `Check out the ${product.name} from AMBERQUILL`;
+        if (navigator.share) {
+            try { await navigator.share({ title: `${product.name} · AMBERQUILL`, text, url }); } catch { /* closed the share sheet */ }
+            return;
+        }
+        try {
+            await navigator.clipboard.writeText(url);
+            setShareNote("Link copied");
+        } catch {
+            window.open(`https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}`, "_blank", "noopener");
+        }
+    }
+
+    useEffect(() => {
+        if (!shareNote) return;
+        const t = setTimeout(() => setShareNote(""), 2500);
+        return () => clearTimeout(t);
+    }, [shareNote]);
     const [size, setSize] = useState(product.sizes.length === 1 ? product.sizes[0] : "");
     const [error, setError] = useState("");
     const [added, setAdded] = useState(false);
@@ -80,14 +104,20 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
                             <p className="brand">{product.brand}</p>
                             <h2>{product.name}</h2>
                         </div>
-                        <button
-                            className={`wishlist page-heart ${saved ? "saved" : ""}`}
-                            onClick={onToggleSave}
-                            aria-label={saved ? "Remove from saved" : "Save this item"}
-                            aria-pressed={saved}
-                        >
-                            <Heart size={20} fill={saved ? "currentColor" : "none"} />
-                        </button>
+                        <div className="product-title-actions">
+                            <button className="wishlist page-heart page-share" onClick={share} aria-label={`Share ${product.name}`}>
+                                <Share2 size={19} />
+                            </button>
+                            <button
+                                className={`wishlist page-heart ${saved ? "saved" : ""}`}
+                                onClick={onToggleSave}
+                                aria-label={saved ? "Remove from saved" : "Save this item"}
+                                aria-pressed={saved}
+                            >
+                                <Heart size={20} fill={saved ? "currentColor" : "none"} />
+                            </button>
+                            {shareNote && <span className="share-copied" role="status">{shareNote}</span>}
+                        </div>
                     </div>
                     <p className={`product-price ${product.comingSoon ? "soon" : ""}`}>{priceLabel(product)}</p>
 

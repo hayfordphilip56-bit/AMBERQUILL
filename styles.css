@@ -3315,3 +3315,13 @@ footer {
   font-size: 11px; letter-spacing: .5px; text-transform: none;
   color: #93836e; font-family: inherit;
 }
+
+/* Product page: share button next to the heart */
+.product-title-actions { display: flex; gap: 8px; flex: 0 0 auto; position: relative; }
+.page-share { color: #1b1b18; }
+.share-copied {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  padding: 6px 10px; border-radius: 14px;
+  background: #1b1b18; color: var(--cream-text); font-size: 11px; white-space: nowrap;
+  animation: fadeIn .2s;
+}
