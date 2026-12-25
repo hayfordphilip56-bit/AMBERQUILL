@@ -1,75 +1,60 @@
 import React, { useEffect, useState } from "react";
-import { SunMoon, Sun, Moon } from "lucide-react";
+import { Sun, Moon } from "lucide-react";
 
-// Appearance: Auto (follow the device's light/dark setting), Light or Dark.
-// index.html applies the saved choice before the page is drawn; this keeps it up to date.
-const STORE = "amberquill-theme";
+// Light / dark. Until a visitor taps the sun/moon beside AMBERQUILL, the site follows their
+// device's own light or dark setting. index.html applies the saved choice before the page is drawn.
+const STORE = "amberquill-theme"; // "light", "dark", or "system" (follow the device)
 const darkQuery = () => window.matchMedia?.("(prefers-color-scheme: dark)");
 
-function apply(choice) {
-    const dark = choice === "dark" || (choice === "system" && darkQuery()?.matches);
-    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0a0907" : "#1b1b18");
+const resolve = choice => (choice === "dark" || (choice !== "light" && darkQuery()?.matches) ? "dark" : "light");
+
+function apply(mode) {
+    document.documentElement.setAttribute("data-theme", mode);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#0a0907" : "#1b1b18");
 }
 
 function loadChoice() {
     try { return localStorage.getItem(STORE) || "system"; } catch { return "system"; }
 }
 
+// Returns the mode on screen ("light" or "dark") and a function that switches to the other one.
 export function useTheme() {
     const [choice, setChoice] = useState(loadChoice);
+    const [mode, setMode] = useState(() => resolve(loadChoice()));
 
     useEffect(() => {
-        apply(choice);
+        const update = () => { const m = resolve(choice); setMode(m); apply(m); };
+        update();
         try { localStorage.setItem(STORE, choice); } catch { /* ignore */ }
         if (choice !== "system") return;
-        // Follow the phone when it switches between light and dark (e.g. at sunset).
+        // Follow the device when it switches between light and dark (e.g. at sunset).
         const q = darkQuery();
-        const onChange = () => apply("system");
-        q?.addEventListener?.("change", onChange);
-        return () => q?.removeEventListener?.("change", onChange);
+        q?.addEventListener?.("change", update);
+        return () => q?.removeEventListener?.("change", update);
     }, [choice]);
 
-    return [choice, setChoice];
+    function toggle() {
+        // brief fade so the switch feels smooth, not a jump
+        document.documentElement.classList.add("theme-fade");
+        setTimeout(() => document.documentElement.classList.remove("theme-fade"), 450);
+        setChoice(mode === "dark" ? "light" : "dark");
+    }
+
+    return [mode, toggle];
 }
 
-// Say "phone", "tablet" or "computer" so the hint fits the device being used.
-function deviceName() {
-    const ua = navigator.userAgent;
-    if (/iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "tablet";
-    if (/Mobi|iPhone|iPod|Android/i.test(ua)) return "phone";
-    return "computer";
-}
-
-const OPTIONS = [
-    ["system", "Auto", SunMoon],
-    ["light", "Light", Sun],
-    ["dark", "Dark", Moon]
-];
-
-export function ThemeSwitch({ choice, onChange }) {
+// The sun / half-moon button beside the AMBERQUILL name: sun when light mode is on, moon when dark is on.
+export function ThemeToggle({ mode, onToggle }) {
+    const dark = mode === "dark";
     return (
-        <div className="theme-switch">
-            <p className="theme-label">APPEARANCE</p>
-            <div className="theme-options" role="radiogroup" aria-label="Appearance">
-                {OPTIONS.map(([value, label, Icon]) => (
-                    <button
-                        key={value}
-                        role="radio"
-                        aria-checked={choice === value}
-                        className={choice === value ? "on" : ""}
-                        onClick={() => {
-                            // brief fade so the switch feels smooth, not a jump
-                            document.documentElement.classList.add("theme-fade");
-                            setTimeout(() => document.documentElement.classList.remove("theme-fade"), 400);
-                            onChange(value);
-                        }}
-                    >
-                        <Icon size={15} /> {label}
-                    </button>
-                ))}
-            </div>
-            {choice === "system" && <p className="theme-hint">Matches your {deviceName()}'s light or dark setting.</p>}
-        </div>
+        <button
+            className={`theme-toggle ${dark ? "is-dark" : "is-light"}`}
+            onClick={onToggle}
+            aria-label={dark ? "Dark mode is on. Switch to light mode" : "Light mode is on. Switch to dark mode"}
+            title={dark ? "Switch to light mode" : "Switch to dark mode"}
+        >
+            <span className="theme-icon sun" aria-hidden="true"><Sun size={15} strokeWidth={2.2} /></span>
+            <span className="theme-icon moon" aria-hidden="true"><Moon size={14} strokeWidth={2.2} fill="currentColor" /></span>
+        </button>
     );
 }

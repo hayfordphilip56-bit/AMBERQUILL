@@ -38,7 +38,7 @@ if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUI
 import { Analytics } from "@vercel/analytics/react";
 import { photo as pic, cardUrls } from "./images.js";
 import SearchPage from "./search.jsx";
-import { useTheme, ThemeSwitch } from "./theme.jsx";
+import { useTheme, ThemeToggle } from "./theme.jsx";
 import { FilterButton, FilterPanel, ActiveFilters, matchesFilters, activeCount, emptyFilters } from "./filters.jsx";
 
 // Screens most visitors never open are downloaded only when needed, so the shop opens faster.
@@ -189,7 +189,7 @@ function App() {
     const [storyOpen, setStoryOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
     const [shareNote, setShareNote] = useState("");
-    const [theme, setTheme] = useTheme();
+    const [theme, toggleTheme] = useTheme();
     const [recentOpen, setRecentOpen] = useState(false);
     const [feedbackOpen, setFeedbackOpen] = useState(false);
     const [startRating, setStartRating] = useState(0);
@@ -498,6 +498,7 @@ function App() {
                 </nav>
 
                 <div className="header-actions">
+                    <ThemeToggle mode={theme} onToggle={toggleTheme} />
                     <button className="search-button" onClick={goToSearch} aria-label="Search products">
                         <Search size={20} />
                     </button>
@@ -514,7 +515,6 @@ function App() {
                         ))}
                         <a href="#saved" onClick={openSaved}>SAVED ({wishlist.length})</a>                        <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
                         <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
-                        <ThemeSwitch choice={theme} onChange={setTheme} />
                     </div>
                 )}
             </header>
@@ -662,7 +662,6 @@ function App() {
                 <p>DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH GHANAPAY</p>
                 <p>© 2026 AMBERQUILL • ACCRA, GHANA</p>
                 <AppRatingBadge onRate={rateApp} />
-                <div className="footer-theme"><ThemeSwitch choice={theme} onChange={setTheme} /></div>
                 <p className="site-credit">Website created by Philip Hayford</p>
             </footer>
 

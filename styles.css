@@ -752,12 +752,14 @@ button, input, textarea {
 .header-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 2px;
 }
 
 .search-button {
   background: none;
-  border: 1px solid var(--ink);
+  border: none;
+  border-radius: 50%;
+  color: var(--ink);
   width: 44px;
   height: 44px;
   display: grid;
@@ -766,8 +768,7 @@ button, input, textarea {
 }
 
 .search-button:hover {
-  background: var(--solid);
-  color: var(--on-solid);
+  background: rgba(163, 142, 112, .14); /* soft gold circle, now that the box outline is gone */
 }
 
 .search {
@@ -2229,7 +2230,7 @@ footer {
   }
 
   .header-actions {
-    gap: 6px;
+    gap: 0;
   }
 
   .search-button {
@@ -3360,26 +3361,25 @@ footer {
   animation: fadeIn .2s;
 }
 
-/* ---------- Appearance (light / dark) ---------- */
-.theme-switch { padding: 18px 0 6px; }
-.theme-label { font-size: 10px; letter-spacing: 2px; color: var(--dm-muted-warm, #93836e); margin-bottom: 10px; }
-.theme-options {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
-  padding: 4px; border-radius: 14px; background: var(--dm-deep, #efe6d2);
+/* ---------- Light / dark toggle beside the AMBERQUILL name ---------- */
+.theme-toggle {
+  position: relative; width: 40px; height: 40px; padding: 0; flex: none;
+  border-radius: 50%; border: none;
+  background: transparent; color: var(--gold);
+  display: grid; place-items: center; overflow: hidden;
+  transition: border-color .25s, background .25s, transform .15s;
 }
-.theme-options button {
-  display: flex; align-items: center; justify-content: center; gap: 6px;
-  padding: 10px 6px; border: none; border-radius: 10px; background: transparent;
-  font-size: 12px; color: var(--ink); letter-spacing: .3px;
-  transition: background .2s, color .2s, box-shadow .2s;
+.theme-toggle:hover { background: rgba(163, 142, 112, .14); }
+.theme-toggle:active { transform: scale(.92); }
+.theme-icon { position: absolute; inset: 0; display: grid; place-items: center;
+  transition: transform .45s cubic-bezier(.4, 1.4, .5, 1), opacity .3s; }
+/* light on: sun shows; dark on: half moon shows. The other one rolls away. */
+.theme-toggle.is-light .moon { transform: translateY(120%) rotate(60deg); opacity: 0; }
+.theme-toggle.is-dark .sun { transform: translateY(-120%) rotate(-90deg); opacity: 0; }
+@media (max-width: 600px) {
+  .theme-toggle { width: 34px; height: 34px; }
 }
-.theme-options button.on { background: var(--cream-light); box-shadow: 0 1px 4px rgba(0,0,0,.12); font-weight: 600; }
-.theme-hint { font-size: 11px; color: var(--dm-muted, #777); margin-top: 8px; }
-.footer-theme { max-width: 320px; margin: 10px auto 0; }
-.footer-theme .theme-label { color: #a8997f; }
-.footer-theme .theme-options { background: rgba(245, 236, 214, .1); }
-.footer-theme .theme-options button { color: var(--cream-text); }
-.footer-theme .theme-options button.on { background: rgba(245, 236, 214, .18); box-shadow: none; }
-.footer-theme .theme-hint { color: #a8997f; }
+@media (prefers-reduced-motion: reduce) { .theme-icon { transition: none; } }
+
 /* Smooth change when switching */
 html.theme-fade, html.theme-fade * { transition: background-color .3s ease, color .3s ease, border-color .3s ease !important; }
