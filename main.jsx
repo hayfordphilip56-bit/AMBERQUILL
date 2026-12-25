@@ -11,6 +11,7 @@ import HelpPanel from "./help.jsx";
 import CategoryIsland from "./categoryIsland.jsx";
 import UpdatePrompt from "./updatePrompt.jsx";
 import ConnectionStatus from "./connection.jsx";
+import HumanCheck from "./humanCheck.jsx";
 
 /* global __BUILD_ID__ */
 // Save a copy of the shop on the device so the app keeps working on weak or no internet.
@@ -756,6 +757,7 @@ createRoot(document.getElementById("root")).render(
         <App />
         <UpdatePrompt />
         <ConnectionStatus />
+        <HumanCheck />
         <Analytics />
     </React.StrictMode>
 );
