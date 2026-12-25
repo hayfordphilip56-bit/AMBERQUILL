@@ -68,6 +68,7 @@
     "name": "New Shirt 01",
     "brand": "AMBERQUILL",
     "category": "Tops",
+    "gender": "Men",
     "price": 0,
     "description": "",
     "sizes": [
@@ -84,6 +85,7 @@
     "name": "New Shirt 02",
     "brand": "AMBERQUILL",
     "category": "Tops",
+    "gender": "Men",
     "price": 0,
     "description": "",
     "sizes": [
@@ -100,6 +102,7 @@
     "name": "New Shirt 03",
     "brand": "AMBERQUILL",
     "category": "Tops",
+    "gender": "Men",
     "price": 0,
     "description": "",
     "sizes": [
@@ -116,6 +119,7 @@
     "name": "New Shirt 04",
     "brand": "AMBERQUILL",
     "category": "Tops",
+    "gender": "Men",
     "price": 0,
     "description": "",
     "sizes": [
@@ -132,6 +136,7 @@
     "name": "New Shirt 05",
     "brand": "AMBERQUILL",
     "category": "Tops",
+    "gender": "Women",
     "price": 0,
     "description": "",
     "sizes": [
@@ -140,7 +145,7 @@
       "XL"
     ],
     "soldOut": false,
-    "image": "/products/placeholder-shirt.svg",
+    "image": "/products/placeholder-blouse.svg",
     "images": []
   },
   {
@@ -148,6 +153,7 @@
     "name": "New Shirt 06",
     "brand": "AMBERQUILL",
     "category": "Tops",
+    "gender": "Women",
     "price": 0,
     "description": "",
     "sizes": [
@@ -156,7 +162,7 @@
       "XL"
     ],
     "soldOut": false,
-    "image": "/products/placeholder-shirt.svg",
+    "image": "/products/placeholder-blouse.svg",
     "images": []
   },
   {
@@ -164,6 +170,7 @@
     "name": "New Shirt 07",
     "brand": "AMBERQUILL",
     "category": "Tops",
+    "gender": "Women",
     "price": 0,
     "description": "",
     "sizes": [
@@ -172,7 +179,7 @@
       "XL"
     ],
     "soldOut": false,
-    "image": "/products/placeholder-shirt.svg",
+    "image": "/products/placeholder-blouse.svg",
     "images": []
   },
   {
@@ -180,6 +187,7 @@
     "name": "New Shirt 08",
     "brand": "AMBERQUILL",
     "category": "Tops",
+    "gender": "Women",
     "price": 0,
     "description": "",
     "sizes": [
@@ -188,7 +196,7 @@
       "XL"
     ],
     "soldOut": false,
-    "image": "/products/placeholder-shirt.svg",
+    "image": "/products/placeholder-blouse.svg",
     "images": []
   },
   {

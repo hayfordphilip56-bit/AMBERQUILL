@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1200">
+  <rect width="900" height="1200" fill="#efe5e1"/>
+  <!-- Fitted blouse: puff sleeves, V neckline, nipped waist and a flared peplum hem -->
+  <path d="M372 300 C322 298 246 330 240 395 C236 446 262 480 302 470 L330 452
+           C342 540 318 600 322 650 C306 700 282 752 266 800 Q450 828 634 800
+           C618 752 594 700 578 650 C582 600 558 540 570 452 L598 470
+           C638 480 664 446 660 395 C654 330 578 298 528 300 L450 410 Z"
+        fill="#f8eeeb" stroke="#d2b5ab" stroke-width="6" stroke-linejoin="round"/>
+  <!-- sleeve bands and gathers -->
+  <path d="M262 452 Q290 470 330 452 M570 452 Q610 470 638 452" fill="none" stroke="#d2b5ab" stroke-width="6" stroke-linecap="round"/>
+  <path d="M268 360 Q285 395 280 430 M300 330 Q312 370 306 410 M632 360 Q615 395 620 430 M600 330 Q588 370 594 410"
+        fill="none" stroke="#e2cbc3" stroke-width="4" stroke-linecap="round"/>
+  <!-- waist seam and peplum folds -->
+  <path d="M322 650 Q450 676 578 650" fill="none" stroke="#d2b5ab" stroke-width="6"/>
+  <path d="M360 672 Q352 740 344 810 M450 676 L450 818 M540 672 Q548 740 556 810"
+        fill="none" stroke="#e2cbc3" stroke-width="4" stroke-linecap="round"/>
+  <!-- small bow at the neckline -->
+  <path d="M450 418 C420 392 396 404 404 426 C410 446 438 436 450 418 Z M450 418 C480 392 504 404 496 426 C490 446 462 436 450 418 Z"
+        fill="#e7cfc7" stroke="#c9a296" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M446 424 L432 470 M454 424 L468 470" stroke="#c9a296" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="450" cy="420" r="8" fill="#c9a296"/>
+  <text x="450" y="960" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="34" letter-spacing="8" fill="#93836e">PHOTO COMING SOON</text>
+  <text x="450" y="1010" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="26" letter-spacing="10" fill="#b3a993">AMBERQUILL</text>
+</svg>
