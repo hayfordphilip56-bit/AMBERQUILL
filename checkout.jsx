@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { ArrowLeft, X, CheckCircle, Copy } from "lucide-react";
 
 // Where customers send their payment.
@@ -37,8 +37,13 @@ function orderMessage({ code, form, cart, subtotal }) {
     ].filter(l => l !== null).join("\n");
 }
 
-export default function Checkout({ cart, subtotal, whatsapp, onBack, onClose, onComplete }) {
-    const [form, setForm] = useState({ name: "", phone: "", email: "", address: "", area: "", notes: "" });
+export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, onClose, onComplete }) {
+    // Signed-in customers get their name and email filled in.
+    const [form, setForm] = useState({ name: customer?.name || "", phone: "", email: customer?.email || "", address: "", area: "", notes: "" });
+    // The name can arrive a moment after sign-up: fill it in if the field is still empty.
+    useEffect(() => {
+        if (customer?.name || customer?.email) setForm(f => ({ ...f, name: f.name || customer.name || "", email: f.email || customer.email || "" }));
+    }, [customer?.name, customer?.email]);
     const [error, setError] = useState("");
     const [done, setDone] = useState(null);
     const [copied, setCopied] = useState(false);

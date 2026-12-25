@@ -38,6 +38,7 @@ if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUI
 import { Analytics } from "@vercel/analytics/react";
 import { photo as pic, cardUrls } from "./images.js";
 import SearchPage from "./search.jsx";
+import { useAccount, SignInPanel, AccountPanel } from "./auth.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
 import { useTheme, ThemeToggle } from "./theme.jsx";
@@ -201,6 +202,10 @@ function App() {
     const [history, setHistory] = useState(loadHistory);
     const [orders, setOrders] = useState(loadOrders);
     const [ordersOpen, setOrdersOpen] = useState(false);
+    // Customer accounts: anyone can browse, but placing an order needs an account (once accounts are switched on).
+    const account = useAccount();
+    const [signIn, setSignIn] = useState(null); // null, or { reason, then } while the sign-in sheet is open
+    const [accountOpen, setAccountOpen] = useState(false);
     const [savedOpen, setSavedOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
@@ -319,8 +324,8 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen || ordersOpen ? "hidden" : "";
-    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, ordersOpen]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen || ordersOpen || signIn || accountOpen ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, ordersOpen, signIn, accountOpen]);
 
     useEffect(() => {
         if (!storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !ordersOpen) return;
@@ -410,6 +415,27 @@ function App() {
         e?.preventDefault();
         setMenuOpen(false);
         setRecentOpen(true);
+    }
+
+    // Runs `next` straight away if the customer may continue, otherwise asks them to sign in first.
+    function requireAccount(next, reason) {
+        if (!account.enabled || account.user) return next();
+        setSignIn({ reason, then: next });
+    }
+
+    // Once signed in, close the sheet and carry on with what they were doing (e.g. checkout).
+    useEffect(() => {
+        if (!account.user || !signIn) return;
+        const next = signIn.then;
+        setSignIn(null);
+        next?.();
+    }, [account.user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    function openAccount(e) {
+        e?.preventDefault();
+        setMenuOpen(false);
+        if (account.user) setAccountOpen(true);
+        else setSignIn({ reason: "" });
     }
 
     function openOrders(e) {
@@ -529,10 +555,11 @@ function App() {
         ["#history", "HISTORY"],
         ["#feedback", "FEEDBACK"],
         ["#share", "SHARE"],
-        ["#help", "HELP"]
+        ["#help", "HELP"],
+        ...(account.enabled ? [["#account", account.user ? "MY ACCOUNT" : "SIGN IN"]] : [])
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#history": openRecent, "#orders": openOrders, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#history": openRecent, "#orders": openOrders, "#account": openAccount, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
 
     return (
         <div>
@@ -788,6 +815,22 @@ function App() {
                 <RatePrompt ready={recent.length >= 3} onRate={rateApp} />
             )}
 
+            {signIn && (
+                <SignInPanel
+                    reason={signIn.reason}
+                    onClose={() => setSignIn(null)}
+                />
+            )}
+
+            {accountOpen && account.user && (
+                <AccountPanel
+                    user={account.user}
+                    onClose={() => setAccountOpen(false)}
+                    onSignOut={async () => { await account.signOut(); setAccountOpen(false); }}
+                    onOrders={() => { setAccountOpen(false); setOrdersOpen(true); }}
+                />
+            )}
+
             {ordersOpen && (
                 <OrdersPanel
                     orders={orders}
@@ -892,6 +935,7 @@ function App() {
                     <div className="cart-panel">
                         {checkingOut ? (
                             <Checkout
+                                customer={account.user}
                                 cart={cart}
                                 subtotal={totalPrice}
                                 whatsapp={contact.whatsapp}
@@ -929,7 +973,7 @@ function App() {
                                         <h3 className="total">TOTAL: {money(totalPrice)}</h3>
                                         <p className="cart-note">We deliver nationwide across Ghana. Delivery fee and time vary based on your location.</p>
 
-                                        <button className="checkout" onClick={() => setCheckingOut(true)}>
+                                        <button className="checkout" onClick={() => requireAccount(() => setCheckingOut(true), "Please sign in or create a free account to place your order. Your cart is saved.")}>
                                             PROCEED TO CHECKOUT
                                         </button>
                                     </>

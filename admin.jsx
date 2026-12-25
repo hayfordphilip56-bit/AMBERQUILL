@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut } from "lucide-react";
+import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut, UserPlus } from "lucide-react";
 import { Stars } from "./reviews.jsx";
 
 const KEY_STORE = "amberquill-admin-key";
@@ -26,7 +26,7 @@ export default function AdminDashboard() {
     const [typed, setTyped] = useState("");
     const [status, setStatus] = useState("idle"); // idle | loading | ready | wrong | setup | error
     const [setupReason, setSetupReason] = useState("");
-    const [data, setData] = useState({ reviews: [], feedback: [] });
+    const [data, setData] = useState({ reviews: [], feedback: [], users: [] });
     const [lastSeen, setLastSeen] = useState(0);
     const [tab, setTab] = useState("feedback");
 
@@ -54,7 +54,7 @@ export default function AdminDashboard() {
             let previous = 0;
             try { previous = Number(localStorage.getItem(SEEN_STORE)) || 0; localStorage.setItem(SEEN_STORE, String(Date.now())); } catch { /* ignore */ }
             setLastSeen(l => l || previous);
-            setData(body);
+            setData({ users: [], ...body });
             setStatus("ready");
         } catch {
             setStatus("error");
@@ -102,6 +102,13 @@ export default function AdminDashboard() {
     const signedIn = key && (status === "ready" || status === "loading" || status === "error");
     const newFeedback = data.feedback.filter(f => f.at > lastSeen).length;
     const newReviews = data.reviews.filter(r => r.at > lastSeen).length;
+    const newUsers = data.users.filter(u => u.at > lastSeen).length;
+    // Sign-ups in the last N days (1 = since midnight today).
+    const signedSince = days => {
+        const start = new Date(); start.setHours(0, 0, 0, 0);
+        const from = days === 1 ? start.getTime() : Date.now() - days * 864e5;
+        return data.users.filter(u => u.at >= from).length;
+    };
     const fbRatings = data.feedback.map(f => f.rating).filter(Boolean);
 
     return (
@@ -152,12 +159,26 @@ export default function AdminDashboard() {
 
                 {status === "error" && <p className="form-error" role="alert">Couldn't load right now. Check the internet and tap refresh.</p>}
 
-                {(status === "ready" || (status === "loading" && (data.reviews.length || data.feedback.length))) && (
+                {(status === "ready" || (status === "loading" && (data.reviews.length || data.feedback.length || data.users.length))) && (
                     <>
+                        <div className="admin-signups">
+                            <UserPlus size={20} />
+                            <div>
+                                <b>{data.users.length}</b>
+                                <span>{data.users.length === 1 ? "person has" : "people have"} signed up</span>
+                            </div>
+                            <ul>
+                                <li><b>{signedSince(1)}</b> today</li>
+                                <li><b>{signedSince(7)}</b> this week</li>
+                                <li><b>{signedSince(30)}</b> last 30 days</li>
+                                {newUsers > 0 && <li className="is-new"><b>{newUsers}</b> new since last visit</li>}
+                            </ul>
+                        </div>
+
                         <div className="admin-stats">
                             <div className="admin-stat"><MessageSquare size={18} /><b>{data.feedback.length}</b><span>Feedback{fbRatings.length ? ` · app rated ${avg(fbRatings)}★ by ${fbRatings.length}` : ""}</span></div>
                             <div className="admin-stat"><Star size={18} /><b>{data.reviews.length}</b><span>Reviews{data.reviews.length ? ` · avg ${avg(data.reviews.map(r => r.rating))}★` : ""}</span></div>
-                            <div className={`admin-stat ${newFeedback + newReviews ? "has-new" : ""}`}><Bell size={18} /><b>{newFeedback + newReviews}</b><span>New since your last visit</span></div>
+                            <div className={`admin-stat ${newFeedback + newReviews + newUsers ? "has-new" : ""}`}><Bell size={18} /><b>{newFeedback + newReviews + newUsers}</b><span>New since your last visit</span></div>
                         </div>
 
                         <div className="admin-tabs" role="tablist">
@@ -166,6 +187,9 @@ export default function AdminDashboard() {
                             </button>
                             <button role="tab" aria-selected={tab === "reviews"} className={tab === "reviews" ? "on" : ""} onClick={() => setTab("reviews")}>
                                 REVIEWS ({data.reviews.length}){newReviews > 0 && <i>{newReviews} new</i>}
+                            </button>
+                            <button role="tab" aria-selected={tab === "users"} className={tab === "users" ? "on" : ""} onClick={() => setTab("users")}>
+                                SIGN-UPS ({data.users.length}){newUsers > 0 && <i>{newUsers} new</i>}
                             </button>
                         </div>
 
@@ -192,6 +216,28 @@ export default function AdminDashboard() {
                                             </li>
                                         );
                                     })}
+                                </ul>
+                            )
+                        )}
+
+                        {tab === "users" && (
+                            data.users.length === 0 ? (
+                                <p className="admin-empty">
+                                    {data.accounts ? "No sign-ups yet. Each new customer account will appear here." : "Customer accounts aren't switched on yet. Once the Firebase settings are added in Vercel, every sign-up will be counted here."}
+                                </p>
+                            ) : (
+                                <ul className="admin-list">
+                                    {data.users.map(u => (
+                                        <li key={u.id} className={u.at > lastSeen ? "new" : ""}>
+                                            <div className="admin-item-top">
+                                                <span className="admin-mood">{u.name || "No name"}</span>
+                                                {u.at > lastSeen && <span className="admin-new">NEW</span>}
+                                                <span className="admin-date">{when(u.at)}</span>
+                                            </div>
+                                            <p className="admin-meta">{u.email || "No email shared"} · signed up with {u.provider}</p>
+                                            {u.email && <div className="admin-actions"><a href={`mailto:${u.email}`}>Email</a></div>}
+                                        </li>
+                                    ))}
                                 </ul>
                             )
                         )}

@@ -3,7 +3,7 @@ import { configured, redis, readAll, clean, send } from "./_store.js";
 
 // Owner-only. Needs the ADMIN_KEY passcode (set in Vercel → Settings → Environment Variables)
 // sent in the "x-admin-key" header.
-//   GET    /api/admin                          → all reviews and feedback
+//   GET    /api/admin                          → all reviews, feedback and customer sign-ups
 //   DELETE /api/admin?type=review|feedback&id= → remove one
 function allowed(req) {
     const expected = process.env.ADMIN_KEY || "";
@@ -22,8 +22,8 @@ export default async function handler(req, res) {
 
     try {
         if (req.method === "GET") {
-            const [reviews, feedback] = await Promise.all([readAll("reviews"), readAll("feedback")]);
-            return send(res, 200, { reviews, feedback });
+            const [reviews, feedback, users] = await Promise.all([readAll("reviews"), readAll("feedback"), readAll("users")]);
+            return send(res, 200, { reviews, feedback, users, accounts: Boolean(process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID) });
         }
         if (req.method === "DELETE") {
             const params = new URL(req.url, "http://x").searchParams;
