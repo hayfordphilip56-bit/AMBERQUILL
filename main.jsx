@@ -220,14 +220,13 @@ function App() {
         setInstallPrompt(null);
     }
 
-    // From the floating category bar: Tops / Joggers open their own page, All goes back to the full collection.
+    // From the floating bar: Tops / Joggers open their own page, Home goes to the top of the home page.
     function pickCategory(item) {
         if (item === category) {
-            const target = page ? null : document.getElementById("shop");
-            target ? target.scrollIntoView({ behavior: "smooth" }) : window.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({ top: 0, behavior: "smooth" });
             return;
         }
-        window.location.hash = item === "All" ? "shop" : categorySlug(item);
+        window.location.hash = item === "All" ? "home" : categorySlug(item);
     }
 
     function openHelp(e) {

@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
-import { LayoutGrid, Shirt, Tag } from "lucide-react";
+import { House, Shirt, Tag } from "lucide-react";
 
 // Simple trousers icon in the same line style as the others (the icon set has no joggers).
 function JoggersIcon({ size = 22 }) {
@@ -13,7 +13,9 @@ function JoggersIcon({ size = 22 }) {
     );
 }
 
-const icons = { All: LayoutGrid, Tops: Shirt, Joggers: JoggersIcon };
+const icons = { All: House, Tops: Shirt, Joggers: JoggersIcon };
+// "All" is the home page, so it's labelled Home on the bar.
+const labels = { All: "Home" };
 
 // Floating "liquid glass" bar at the bottom of the screen for switching categories.
 export default function CategoryIsland({ categories, active, onPick }) {
@@ -42,7 +44,7 @@ export default function CategoryIsland({ categories, active, onPick }) {
                         <button key={cat} data-cat={cat} className={active === cat ? "active" : ""}
                             aria-pressed={active === cat} onClick={() => onPick(cat)}>
                             <Icon size={22} />
-                            <span>{cat}</span>
+                            <span>{labels[cat] || cat}</span>
                         </button>
                     );
                 })}
