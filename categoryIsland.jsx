@@ -13,7 +13,30 @@ function JoggersIcon({ size = 22 }) {
     );
 }
 
-const icons = { All: House, Tops: Shirt, Joggers: JoggersIcon };
+// Simple figures for the Men and Women pages, in the same line style.
+function MenIcon({ size = 22 }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="5" r="2.6" />
+            <path d="M7.5 21v-7.5L6 13V10.5a2.5 2.5 0 0 1 2.5-2.5h7a2.5 2.5 0 0 1 2.5 2.5V13l-1.5.5V21" />
+            <path d="M12 14v7" />
+        </svg>
+    );
+}
+
+function WomenIcon({ size = 22 }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <circle cx="12" cy="5" r="2.6" />
+            <path d="M9.5 8h5l1 4.5-1.3.4L17 18H7l2.8-5.1-1.3-.4L9.5 8z" />
+            <path d="M10.5 18v3M13.5 18v3" />
+        </svg>
+    );
+}
+
+const icons = { All: House, Men: MenIcon, Women: WomenIcon, Tops: Shirt, Joggers: JoggersIcon };
 // "All" is the home page, so it's labelled Home on the bar.
 const labels = { All: "Home" };
 

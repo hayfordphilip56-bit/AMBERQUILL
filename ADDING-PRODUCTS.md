@@ -24,6 +24,7 @@ Tips: use portrait photos (3:4, around 900–1200 px wide). JPG or WEBP files ke
     "name": "Black Hoodie",
     "brand": "AMBERQUILL",
     "category": "Tops",
+    "gender": "Unisex",
     "price": 350,
     "description": "Heavyweight cotton hoodie with a relaxed fit.",
     "sizes": ["M", "L", "XL"],
@@ -39,6 +40,7 @@ Tips: use portrait photos (3:4, around 900–1200 px wide). JPG or WEBP files ke
 | `name` | The product name shown on the site. |
 | `brand` | The label, e.g. `AMBERQUILL` or a partner brand. |
 | `category` | e.g. `Tops`, `Joggers`. A new category gets its own button automatically. |
+| `gender` | Who it's for: `Men`, `Women` or `Unisex`. Unisex pieces (or no `gender` line at all) show on **both** the Men and Women pages. |
 | `price` | Price in GH₵, numbers only (no `GH₵`, no commas). **`0` shows "Price coming soon"** and the item can't be ordered yet. |
 | `description` | A sentence or two shown on the product page (fabric, fit, care). Can be left as `""`. |
 | `sizes` | The sizes customers can choose. Normally `["M", "L", "XL"]`. For one-size items (bags, caps) use `[]`. |

@@ -3443,3 +3443,12 @@ html.theme-fade, html.theme-fade * { transition: background-color .3s ease, colo
 .order-actions .text-button { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; text-decoration: none; color: var(--ink); }
 .order-remove { color: var(--dm-muted, #777) !important; }
 .orders-note { font-size: 11px; color: var(--dm-muted, #777); text-align: center; margin: 18px 0 6px; }
+
+/* ---------- Men / Women pages: Tops / Joggers chips ---------- */
+.sub-categories { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+.sub-categories button {
+  padding: 8px 16px; border-radius: 18px; border: 1px solid var(--dm-line-strong, #d6d2c8);
+  background: transparent; color: var(--ink); font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.sub-categories button.on { background: var(--solid); border-color: var(--solid); color: var(--on-solid); }

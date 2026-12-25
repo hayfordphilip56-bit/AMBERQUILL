@@ -17,7 +17,7 @@ function loadRecent() {
 
 // Every word typed must appear somewhere in the name, brand, category or description.
 export function matchesSearch(product, query) {
-    const haystack = `${product.name} ${product.brand} ${product.category} ${product.description}`.toLowerCase();
+    const haystack = `${product.name} ${product.brand} ${product.category} ${product.gender === "Unisex" ? "men women unisex" : product.gender} ${product.description}`.toLowerCase();
     return query.toLowerCase().split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
 }
 
