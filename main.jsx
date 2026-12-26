@@ -40,7 +40,7 @@ import { photo as pic, cardUrls } from "./images.js";
 import SearchPage from "./search.jsx";
 import { useAccount, SignInPanel } from "./auth.jsx";
 import AccountPage from "./accountPage.jsx";
-import GenderHero, { hasGenderVideo } from "./genderHero.jsx";
+import CategoryHero, { categoryVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
 import { useTheme, ThemeToggle } from "./theme.jsx";
@@ -533,6 +533,7 @@ function App() {
     // Every size and colour used by the products in view, for the filter choices.
     const inView = products.filter(p => inCategory(p, category) && forGender(p, gender));
     const showGenders = GENDER_PAGES.includes(category);
+    const headVideo = page ? categoryVideo(page, showGenders ? gender : null) : null;
     const allSizes = [...new Set(inView.flatMap(p => p.sizes))];
     const allColors = [...new Set(inView.flatMap(p => p.colors.map(c => c[0].toUpperCase() + c.slice(1).toLowerCase())))];
 
@@ -646,8 +647,8 @@ function App() {
 
             <section className={`shop ${page ? "category-page" : ""}`} id="shop" key={page || "home"}>
                 {page ? (
-                    <div className={`category-head ${showGenders && hasGenderVideo(gender) ? "with-video" : ""}`}>
-                        {showGenders && hasGenderVideo(gender) && <GenderHero key={gender} gender={gender} />}
+                    <div className={`category-head ${headVideo ? "with-video" : ""}`}>
+                        {headVideo && <CategoryHero key={headVideo} video={headVideo} />}
                         <a href="#shop" className="category-back">← ALL PIECES</a>
                         <p className="eyebrow">AMBERQUILL {page.toUpperCase()}</p>
                         <h2 className="category-title" aria-label={page}>
