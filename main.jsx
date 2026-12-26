@@ -41,6 +41,7 @@ import SearchPage from "./search.jsx";
 import { useAccount, SignInPanel } from "./auth.jsx";
 import AccountPage from "./accountPage.jsx";
 import BackToTop from "./backToTop.jsx";
+import { track, trackVisit } from "./track.js";
 import CategoryHero, { categoryVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
@@ -60,6 +61,7 @@ function lazyScreen(load) {
 const HelpPanel = lazyScreen(() => import("./help.jsx"));
 const FeedbackPanel = lazyScreen(() => import("./feedback.jsx"));
 const AdminDashboard = lazyScreen(() => import("./admin.jsx"));
+const PrivacyPage = lazyScreen(() => import("./privacy.jsx"));
 
 setTimeout(() => sessionStorage.removeItem("amberquill-chunk-reload"), 10000);
 
@@ -211,6 +213,9 @@ function App() {
     // The account page (#account) opens on top of whatever page you're on, like search.
     const [accountPage, setAccountPage] = useState(() => window.location.hash === "#account");
     const accountOpenedInApp = useRef(false);
+    // The privacy policy (#privacy) opens on top too.
+    const [privacyPage, setPrivacyPage] = useState(() => window.location.hash === "#privacy");
+    const privacyOpenedInApp = useRef(false);
     const [savedOpen, setSavedOpen] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
@@ -260,9 +265,16 @@ function App() {
         }
     }, [wishlist]);
 
+    // Count the visit for the owner dashboard (once per tab).
+    useEffect(() => { trackVisit(); }, []);
+
+    // Opening a category page counts for the dashboard.
+    useEffect(() => { if (page) track("category", { page }); }, [page]);
+
     // Opening a product adds it to the front of "Recently viewed".
     useEffect(() => {
         if (!openProduct) return;
+        track("view", { product: openProduct.id, productName: openProduct.name });
         setRecent(current => [openProduct.id, ...current.filter(id => id !== openProduct.id)].slice(0, RECENT_MAX));
         setHistory(h => addToHistory(h, { type: "product", id: openProduct.id }));
     }, [openProduct]);
@@ -292,6 +304,9 @@ function App() {
             const onAccount = window.location.hash === "#account";
             setAccountPage(onAccount);
             if (onAccount) { setOpenProduct(null); return; }
+            const onPrivacy = window.location.hash === "#privacy";
+            setPrivacyPage(onPrivacy);
+            if (onPrivacy) { setOpenProduct(null); return; }
             const product = productFromHash();
             if (!product) openedInApp.current = false;
             setOpenProduct(product);
@@ -332,8 +347,8 @@ function App() {
 
     // Stop the page behind scrolling while a panel is open.
     useEffect(() => {
-        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen || ordersOpen || signIn || accountPage ? "hidden" : "";
-    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, ordersOpen, signIn, accountPage]);
+        document.body.style.overflow = cartOpen || openProduct || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen || ordersOpen || signIn || accountPage || privacyPage ? "hidden" : "";
+    }, [cartOpen, openProduct, storyOpen, savedOpen, helpOpen, recentOpen, feedbackOpen, ordersOpen, signIn, accountPage, privacyPage]);
 
     useEffect(() => {
         if (!storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !ordersOpen) return;
@@ -394,6 +409,7 @@ function App() {
 
     // Menu → SHARE: the phone's own share sheet (WhatsApp, Instagram, SMS…); on computers, copy the link.
     async function shareApp(e) {
+        track("share");
         e?.preventDefault();
         setMenuOpen(false);
         const data = {
@@ -454,6 +470,24 @@ function App() {
         } else {
             window.history.replaceState(null, "", window.location.pathname + window.location.search);
             setAccountPage(false);
+        }
+    }
+
+    function openPrivacy(e) {
+        e?.preventDefault();
+        setMenuOpen(false);
+        if (window.location.hash === "#privacy") return;
+        privacyOpenedInApp.current = true;
+        window.location.hash = "privacy";
+    }
+
+    function closePrivacy() {
+        if (privacyOpenedInApp.current) {
+            privacyOpenedInApp.current = false;
+            window.history.back();
+        } else {
+            window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            setPrivacyPage(false);
         }
     }
 
@@ -543,6 +577,7 @@ function App() {
 
     function addToCart(product, size) {
         if (!canBuy(product)) return;
+        track("add", { product: product.id, productName: product.name, size });
         const key = lineKey(product.id, size);
         setCart(current => {
             const existing = current.find(item => item.key === key);
@@ -562,6 +597,10 @@ function App() {
     }
 
     function toggleWishlist(id) {
+        if (!wishlist.includes(id)) {
+            const product = products.find(p => p.id === id);
+            track("save", { product: id, productName: product?.name });
+        }
         setWishlist(current => (current.includes(id) ? current.filter(item => item !== id) : [...current, id]));
     }
 
@@ -582,10 +621,11 @@ function App() {
         ["#feedback", "FEEDBACK"],
         ["#share", "SHARE"],
         ["#help", "HELP"],
+        ["#privacy", "PRIVACY"],
         ...(account.enabled ? [["#account", account.user ? "MY ACCOUNT" : "SIGN IN"]] : [])
     ];
     // Panels that open from the menu instead of scrolling the page.
-    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#history": openRecent, "#orders": openOrders, "#account": openAccount, "#search": openSearchFromMenu, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
+    const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#history": openRecent, "#orders": openOrders, "#account": openAccount, "#search": openSearchFromMenu, "#privacy": openPrivacy, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
 
     return (
         <div>
@@ -786,7 +826,7 @@ function App() {
                     </div>
                 </div>
                 <p>DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH GHANAPAY</p>
-                <p>© 2026 AMBERQUILL • ACCRA, GHANA</p>
+                <p>© 2026 AMBERQUILL • ACCRA, GHANA • <a href="#privacy" className="footer-privacy" onClick={openPrivacy}>PRIVACY POLICY</a></p>
                 <AppRatingBadge onRate={rateApp} />
                 <p className="site-credit">Website created by Philip Hayford</p>
             </footer>
@@ -839,7 +879,7 @@ function App() {
                     onClose={closeSearch}
                     onPick={showProduct}
                     onCategory={c => { searchOpenedInApp.current = false; window.location.replace("#" + categorySlug(c)); }}
-                    onSearched={term => setHistory(h => addToHistory(h, { type: "search", term }))}
+                    onSearched={term => { setHistory(h => addToHistory(h, { type: "search", term })); track("search", { term }); }}
                 />
             )}
             {shareNote && <p className="share-note" role="status" onAnimationEnd={() => setShareNote("")}>{shareNote}</p>}
@@ -868,8 +908,11 @@ function App() {
                     onOrders={() => setOrdersOpen(true)}
                     onHistory={() => setRecentOpen(true)}
                     onProduct={showProduct}
+                    onPrivacy={openPrivacy}
                 />
             )}
+
+            {privacyPage && <Suspense fallback={null}><PrivacyPage contact={contact} onClose={closePrivacy} /></Suspense>}
 
             {ordersOpen && (
                 <OrdersPanel
@@ -946,7 +989,7 @@ function App() {
                 />
             )}
 
-            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !menuOpen && !searchOpen && !accountPage && (
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !menuOpen && !searchOpen && !accountPage && !privacyPage && (
                 <BackToTop />
             )}
 
@@ -986,7 +1029,7 @@ function App() {
                                 whatsapp={contact.whatsapp}
                                 onBack={() => setCheckingOut(false)}
                                 onClose={closeCart}
-                                onComplete={order => { setCart([]); setOrders(list => [order, ...list.filter(o => o.code !== order.code)]); }}
+                                onComplete={order => { track("order", { code: order.code, total: order.total, items: order.items.reduce((s, i) => s + i.qty, 0) }); setCart([]); setOrders(list => [order, ...list.filter(o => o.code !== order.code)]); }}
                             />
                         ) : (
                             <>
@@ -1015,10 +1058,24 @@ function App() {
                                             </div>
                                         ))}
 
-                                        <h3 className="total">TOTAL: {money(totalPrice)}</h3>
-                                        <p className="cart-note">We deliver nationwide across Ghana. Delivery fee and time vary based on your location.</p>
+                                        <section className="cart-summary" aria-labelledby="cart-summary-title">
+                                            <h3 id="cart-summary-title">CART SUMMARY</h3>
+                                            <ul>
+                                                {cart.map(item => (
+                                                    <li key={item.key}>
+                                                        <span>{item.qty} × {item.name}{item.size ? <small> · {item.size}</small> : null}</span>
+                                                        <span>{money(item.price * item.qty)}</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                            <div className="cart-summary-row"><span>Items</span><span>{totalItems}</span></div>
+                                            <div className="cart-summary-row"><span>Subtotal</span><span>{money(totalPrice)}</span></div>
+                                            <div className="cart-summary-row"><span>Delivery</span><span>Confirmed on WhatsApp</span></div>
+                                            <div className="cart-summary-total"><span>TOTAL</span><span>{money(totalPrice)} <small>+ delivery</small></span></div>
+                                            <p className="cart-note">We deliver nationwide across Ghana. The delivery fee and time depend on your location, and we'll confirm both with you on WhatsApp.</p>
+                                        </section>
 
-                                        <button className="checkout" onClick={() => requireAccount(() => setCheckingOut(true), "Please sign in or create a free account to place your order. Your cart is saved.")}>
+                                        <button className="checkout" onClick={() => requireAccount(() => { setCheckingOut(true); track("checkout", { total: totalPrice, items: totalItems }); }, "Please sign in or create a free account to place your order. Your cart is saved.")}>
                                             PROCEED TO CHECKOUT
                                         </button>
                                     </>

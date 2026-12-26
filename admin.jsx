@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut, UserPlus } from "lucide-react";
 import { Stars } from "./reviews.jsx";
+import ActivityView from "./adminActivity.jsx";
 
 const KEY_STORE = "amberquill-admin-key";
 const SEEN_STORE = "amberquill-admin-seen";
@@ -26,9 +27,9 @@ export default function AdminDashboard() {
     const [typed, setTyped] = useState("");
     const [status, setStatus] = useState("idle"); // idle | loading | ready | wrong | setup | error
     const [setupReason, setSetupReason] = useState("");
-    const [data, setData] = useState({ reviews: [], feedback: [], users: [] });
+    const [data, setData] = useState({ reviews: [], feedback: [], users: [], activity: [], daily: [] });
     const [lastSeen, setLastSeen] = useState(0);
-    const [tab, setTab] = useState("feedback");
+    const [tab, setTab] = useState("activity");
 
     useEffect(() => {
         const onHash = () => setOpen(location.hash === "#admin");
@@ -54,7 +55,7 @@ export default function AdminDashboard() {
             let previous = 0;
             try { previous = Number(localStorage.getItem(SEEN_STORE)) || 0; localStorage.setItem(SEEN_STORE, String(Date.now())); } catch { /* ignore */ }
             setLastSeen(l => l || previous);
-            setData({ users: [], ...body });
+            setData({ users: [], activity: [], daily: [], ...body });
             setStatus("ready");
         } catch {
             setStatus("error");
@@ -182,6 +183,9 @@ export default function AdminDashboard() {
                         </div>
 
                         <div className="admin-tabs" role="tablist">
+                            <button role="tab" aria-selected={tab === "activity"} className={tab === "activity" ? "on" : ""} onClick={() => setTab("activity")}>
+                                ACTIVITY
+                            </button>
                             <button role="tab" aria-selected={tab === "feedback"} className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>
                                 FEEDBACK ({data.feedback.length}){newFeedback > 0 && <i>{newFeedback} new</i>}
                             </button>
@@ -192,6 +196,8 @@ export default function AdminDashboard() {
                                 SIGN-UPS ({data.users.length}){newUsers > 0 && <i>{newUsers} new</i>}
                             </button>
                         </div>
+
+                        {tab === "activity" && <ActivityView data={data} />}
 
                         {tab === "feedback" && (
                             data.feedback.length === 0 ? <p className="admin-empty">No feedback yet. It will appear here as soon as a customer sends some.</p> : (

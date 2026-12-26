@@ -154,7 +154,7 @@ function ReviewsView({ orders, products, onProduct }) {
     );
 }
 
-export default function AccountPage({ account, orders, products, historyCount, contact, onClose, onSignIn, onOrders, onHistory, onProduct }) {
+export default function AccountPage({ account, orders, products, historyCount, contact, onClose, onSignIn, onOrders, onHistory, onProduct, onPrivacy }) {
     const [view, setView] = useState("home"); // home | reviews
     const [contactOpen, setContactOpen] = useState(false);
     const [confirmOut, setConfirmOut] = useState(false);
@@ -219,6 +219,7 @@ export default function AccountPage({ account, orders, products, historyCount, c
                         ) : (
                             <button className="text-button acct-signout" onClick={() => setConfirmOut(true)}><LogOut size={14} /> SIGN OUT</button>
                         ))}
+                        {onPrivacy && <p className="acct-privacy"><a href="#privacy" onClick={onPrivacy}>Privacy policy</a></p>}
                     </>
                 )}
             </div>
