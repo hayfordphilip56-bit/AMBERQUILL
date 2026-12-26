@@ -1,10 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { accountToken, accountName } from "./auth.jsx";
 import { Star } from "lucide-react";
+import { t, plural, locale } from "./i18n.jsx";
 
 export function Stars({ value, size = 14 }) {
     return (
-        <span className="stars" role="img" aria-label={`${value} out of 5 stars`}>
+        <span className="stars" role="img" aria-label={t("{n} out of 5 stars", { n: value })}>
             {[1, 2, 3, 4, 5].map(n => (
                 <Star key={n} size={size} fill={n <= Math.round(value) ? "currentColor" : "none"} strokeWidth={1.6} />
             ))}
@@ -14,10 +15,10 @@ export function Stars({ value, size = 14 }) {
 
 const ago = at => {
     const days = Math.floor((Date.now() - at) / 864e5);
-    if (days < 1) return "Today";
-    if (days < 2) return "Yesterday";
-    if (days < 30) return `${days} days ago`;
-    return new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    if (days < 1) return t("Today");
+    if (days < 2) return t("Yesterday");
+    if (days < 30) return t("{n} days ago", { n: days });
+    return new Date(at).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 };
 
 // Customer reviews for one product: average, list, and a form to add one.
@@ -43,8 +44,8 @@ export default function Reviews({ product, whatsapp }) {
 
     async function submit(e) {
         e.preventDefault();
-        if (!rating) return setMessage({ kind: "error", text: "Please tap the stars to give a rating." });
-        if (!name.trim() || text.trim().length < 3) return setMessage({ kind: "error", text: "Please add your name and a few words." });
+        if (!rating) return setMessage({ kind: "error", text: t("Please tap the stars to give a rating.") });
+        if (!name.trim() || text.trim().length < 3) return setMessage({ kind: "error", text: t("Please add your name and a few words.") });
         setSending(true);
         setMessage(null);
         try {
@@ -54,8 +55,8 @@ export default function Reviews({ product, whatsapp }) {
                 headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
                 body: JSON.stringify({ productId: product.id, productName: product.name, name, rating, text, website: trap })
             });
-            if (res.status === 429) throw new Error("Too many reviews from this connection. Please try again later.");
-            if (!res.ok) throw new Error("Couldn't send your review. Please try again, or tell us on WhatsApp.");
+            if (res.status === 429) throw new Error(t("Too many reviews from this connection. Please try again later."));
+            if (!res.ok) throw new Error(t("Couldn't send your review. Please try again, or tell us on WhatsApp."));
             const { review } = await res.json();
             if (review) {
                 setData(d => {
@@ -67,7 +68,7 @@ export default function Reviews({ product, whatsapp }) {
             setState("ready");
             setFormOpen(false);
             setRating(0); setName(""); setText("");
-            setMessage({ kind: "ok", text: "Thank you! Your review is up." });
+            setMessage({ kind: "ok", text: t("Thank you! Your review is up.") });
         } catch (err) {
             setMessage({ kind: "error", text: err.message });
         } finally {
@@ -79,14 +80,14 @@ export default function Reviews({ product, whatsapp }) {
         <section className="reviews" aria-labelledby={`reviews-${product.id}`}>
             <div className="reviews-head">
                 <div>
-                    <h3 id={`reviews-${product.id}`}>REVIEWS</h3>
+                    <h3 id={`reviews-${product.id}`}>{t("REVIEWS")}</h3>
                     {data.count > 0 ? (
-                        <p className="reviews-summary"><Stars value={data.average} /> <b>{data.average.toFixed(1)}</b> · {data.count} review{data.count === 1 ? "" : "s"}</p>
+                        <p className="reviews-summary"><Stars value={data.average} /> <b>{data.average.toFixed(1)}</b> · {plural(data.count, "{n} review", "{n} reviews")}</p>
                     ) : (
-                        <p className="reviews-summary">{state === "loading" ? "Loading reviews…" : "No reviews yet. Be the first!"}</p>
+                        <p className="reviews-summary">{state === "loading" ? t("Loading reviews…") : t("No reviews yet. Be the first!")}</p>
                     )}
                 </div>
-                {!formOpen && <button className="text-button" onClick={() => { setFormOpen(true); setMessage(null); accountName().then(n => n && setName(v => v || n)); }}>WRITE A REVIEW</button>}
+                {!formOpen && <button className="text-button" onClick={() => { setFormOpen(true); setMessage(null); accountName().then(n => n && setName(v => v || n)); }}>{t("WRITE A REVIEW")}</button>}
             </div>
 
             {message && <p className={`review-msg ${message.kind}`} role={message.kind === "error" ? "alert" : "status"}>{message.text}</p>}
@@ -94,19 +95,19 @@ export default function Reviews({ product, whatsapp }) {
             {formOpen && (
                 <form className="review-form" onSubmit={submit}>
                     <fieldset className="star-pick">
-                        <legend>Your rating</legend>
+                        <legend>{t("Your rating")}</legend>
                         {[1, 2, 3, 4, 5].map(n => (
-                            <button type="button" key={n} className={n <= rating ? "on" : ""} onClick={() => setRating(n)} aria-label={`${n} star${n > 1 ? "s" : ""}`} aria-pressed={n === rating}>
+                            <button type="button" key={n} className={n <= rating ? "on" : ""} onClick={() => setRating(n)} aria-label={plural(n, "{n} star", "{n} stars")} aria-pressed={n === rating}>
                                 <Star size={28} fill={n <= rating ? "currentColor" : "none"} strokeWidth={1.5} />
                             </button>
                         ))}
                     </fieldset>
-                    <label>Your name<input value={name} onChange={e => setName(e.target.value)} maxLength={40} autoComplete="given-name" /></label>
-                    <label>Your review<textarea value={text} onChange={e => setText(e.target.value)} maxLength={800} rows={4} placeholder="How does it fit, feel and look?" /></label>
+                    <label>{t("Your name")}<input value={name} onChange={e => setName(e.target.value)} maxLength={40} autoComplete="given-name" /></label>
+                    <label>{t("Your review")}<textarea value={text} onChange={e => setText(e.target.value)} maxLength={800} rows={4} placeholder={t("How does it fit, feel and look?")} /></label>
                     <label className="trap" aria-hidden="true">Website<input value={trap} onChange={e => setTrap(e.target.value)} tabIndex={-1} autoComplete="off" /></label>
                     <div className="review-actions">
-                        <button className="checkout" disabled={sending}>{sending ? "SENDING…" : "POST REVIEW"}</button>
-                        <button type="button" className="text-button" onClick={() => setFormOpen(false)}>CANCEL</button>
+                        <button className="checkout" disabled={sending}>{sending ? t("SENDING…") : t("POST REVIEW")}</button>
+                        <button type="button" className="text-button" onClick={() => setFormOpen(false)}>{t("CANCEL")}</button>
                     </div>
                 </form>
             )}
@@ -124,7 +125,7 @@ export default function Reviews({ product, whatsapp }) {
             )}
 
             {state === "off" && !data.count && (
-                <p className="review-note">Bought this already? You can also send us your thoughts on <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>.</p>
+                <p className="review-note">{t("Bought this already? You can also send us your thoughts on")} <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>.</p>
             )}
         </section>
     );

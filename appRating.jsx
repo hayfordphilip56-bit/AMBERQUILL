@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Star, X } from "lucide-react";
 import { Stars } from "./reviews.jsx";
+import { t, plural } from "./i18n.jsx";
 
 const ASKED = "amberquill-rate-asked";
 const RATED = "amberquill-rated";
@@ -19,11 +20,11 @@ export function AppRatingBadge({ onRate }) {
     return (
         <div className="app-rating">
             {rating && rating.count > 0 ? (
-                <p><Stars value={rating.average} size={15} /> <b>{rating.average.toFixed(1)}</b> · rated by {rating.count} shopper{rating.count === 1 ? "" : "s"}</p>
+                <p><Stars value={rating.average} size={15} /> <b>{rating.average.toFixed(1)}</b> · {plural(rating.count, "rated by {n} shopper", "rated by {n} shoppers")}</p>
             ) : (
-                <p>Enjoying the AMBERQUILL app? Be one of the first to rate it.</p>
+                <p>{t("Enjoying the AMBERQUILL app? Be one of the first to rate it.")}</p>
             )}
-            <button className="app-rating-btn" onClick={() => onRate(0)}>RATE THE APP</button>
+            <button className="app-rating-btn" onClick={() => onRate(0)}>{t("RATE THE APP")}</button>
         </div>
     );
 }
@@ -37,8 +38,8 @@ export function RatePrompt({ ready, onRate }) {
         let skip = true;
         try { skip = Boolean(localStorage.getItem(ASKED) || localStorage.getItem(RATED)); } catch { /* ignore */ }
         if (skip) return;
-        const t = setTimeout(() => setShow(true), 2500);
-        return () => clearTimeout(t);
+        const timer = setTimeout(() => setShow(true), 2500);
+        return () => clearTimeout(timer);
     }, [ready]);
 
     function done() {
@@ -49,18 +50,18 @@ export function RatePrompt({ ready, onRate }) {
     if (!show) return null;
 
     return (
-        <div className="rate-prompt" role="dialog" aria-label="Rate the app">
-            <button className="rate-close" onClick={done} aria-label="Not now"><X size={16} /></button>
-            <p className="rate-title">Enjoying AMBERQUILL?</p>
-            <p className="rate-sub">Tap a star to rate the app.</p>
+        <div className="rate-prompt" role="dialog" aria-label={t("Rate the app")}>
+            <button className="rate-close" onClick={done} aria-label={t("Not now")}><X size={16} /></button>
+            <p className="rate-title">{t("Enjoying AMBERQUILL?")}</p>
+            <p className="rate-sub">{t("Tap a star to rate the app.")}</p>
             <div className="rate-stars">
                 {[1, 2, 3, 4, 5].map(n => (
-                    <button key={n} onClick={() => { done(); onRate(n); }} aria-label={`${n} star${n > 1 ? "s" : ""}`}>
+                    <button key={n} onClick={() => { done(); onRate(n); }} aria-label={plural(n, "{n} star", "{n} stars")}>
                         <Star size={28} strokeWidth={1.4} />
                     </button>
                 ))}
             </div>
-            <button className="text-button rate-later" onClick={done}>NOT NOW</button>
+            <button className="text-button rate-later" onClick={done}>{t("NOT NOW")}</button>
         </div>
     );
 }

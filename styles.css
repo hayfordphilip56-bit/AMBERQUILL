@@ -3761,3 +3761,18 @@ html.theme-fade, html.theme-fade * { transition: background-color .3s ease, colo
 .footer-privacy { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .acct-privacy { margin-top: 26px; font-size: 12px; }
 .acct-privacy a { color: var(--dm-muted, #777); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- Language picker (menu, footer, account page) ---------- */
+.lang-picker { display: inline-flex; border: 1px solid var(--cream-line, #d9cdb6); border-radius: 999px; padding: 3px; gap: 2px; }
+.lang-picker button {
+  border: none; background: transparent; color: inherit; padding: 7px 14px; border-radius: 999px;
+  font-size: 12px; letter-spacing: .5px; cursor: pointer; transition: background .2s, color .2s;
+}
+.lang-picker button.on { background: var(--solid); color: var(--on-solid); }
+.menu-lang { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0 4px; }
+.menu-lang > span { font-size: 12px; letter-spacing: 2px; opacity: .7; }
+.footer-lang { margin: 6px auto 14px; border-color: rgba(255, 255, 255, .3); }
+.footer-lang button.on { background: #fff; color: #1b1b18; }
+.acct-lang-inner { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 2px; }
+/* French headline words are longer ("LE STYLE EST PERSONNEL."), so the big title is a little smaller */
+@media (max-width: 900px) { html[lang="fr"] .hero-content h1 { font-size: min(54px, 13.5vw); } }

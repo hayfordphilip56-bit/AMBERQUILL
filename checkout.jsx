@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { ArrowLeft, X, CheckCircle, Copy } from "lucide-react";
+import { t, isFrench } from "./i18n.jsx";
 
 // Where customers send their payment.
 export const payment = {
@@ -17,6 +18,8 @@ function makeOrderCode() {
 function orderMessage({ code, form, cart, subtotal }) {
     return [
         `NEW AMBERQUILL ORDER ${code}`,
+        // The message stays in English for the shop; this tells you to reply in French.
+        isFrench() ? "Customer's language: French" : null,
         "",
         `Payment: ${payment.method} to ${payment.number}`,
         "",
@@ -51,10 +54,10 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
     const update = field => e => setForm({ ...form, [field]: e.target.value });
 
     function validate() {
-        if (!form.name.trim()) return "Please enter your full name.";
-        if (form.phone.replace(/\D/g, "").length < 9) return "Please enter a valid phone number.";
-        if (!form.address.trim()) return "Please enter your delivery address.";
-        if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) return "Please check your email address.";
+        if (!form.name.trim()) return t("Please enter your full name.");
+        if (form.phone.replace(/\D/g, "").length < 9) return t("Please enter a valid phone number.");
+        if (!form.address.trim()) return t("Please enter your delivery address.");
+        if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) return t("Please check your email address.");
         return "";
     }
 
@@ -96,28 +99,28 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
         return (
             <div className="checkout-done">
                 <div className="cart-heading">
-                    <h2>ORDER PLACED</h2>
-                    <button onClick={onClose} aria-label="Close"><X /></button>
+                    <h2>{t("ORDER PLACED")}</h2>
+                    <button onClick={onClose} aria-label={t("Close")}><X /></button>
                 </div>
                 <CheckCircle size={44} strokeWidth={1.5} />
-                <h3>Thank you, {form.name.trim().split(" ")[0]}!</h3>
-                <p>Your order number is <strong>{done.code}</strong>. To complete it:</p>
+                <h3>{t("Thank you, {name}!", { name: form.name.trim().split(" ")[0] })}</h3>
+                <p>{t("Your order number is")} <strong>{done.code}</strong>. {t("To complete it:")}</p>
 
                 <ol className="pay-steps">
                     <li>
-                        Send the items total of <strong>{money(done.total)}</strong> with <strong>{payment.method}</strong> to:
+                        {t("Send the items total of")} <strong>{money(done.total)}</strong> {t("with")} <strong>{payment.method}</strong> {t("to:")}
                         <button type="button" className="pay-number" onClick={copyNumber}>
-                            {payment.number} <Copy size={14} /> <span>{copied ? "Copied" : "Copy"}</span>
+                            {payment.number} <Copy size={14} /> <span>{copied ? t("Copied") : t("Copy")}</span>
                         </button>
                     </li>
-                    <li>Use <strong>{done.code}</strong> as the payment reference.</li>
-                    <li>Send us your order and a screenshot of the payment on WhatsApp. We'll confirm your delivery fee and delivery time there, based on your location.</li>
+                    <li>{t("Use")} <strong>{done.code}</strong> {t("as the payment reference.")}</li>
+                    <li>{t("Send us your order and a screenshot of the payment on WhatsApp. We'll confirm your delivery fee and delivery time there, based on your location.")}</li>
                 </ol>
 
                 <a className="checkout" href={whatsappLink(done.message)} target="_blank" rel="noopener noreferrer">
-                    SEND ORDER ON WHATSAPP
+                    {t("SEND ORDER ON WHATSAPP")}
                 </a>
-                <button className="text-button" onClick={onClose}>CONTINUE SHOPPING</button>
+                <button className="text-button" onClick={onClose}>{t("CONTINUE SHOPPING")}</button>
             </div>
         );
     }
@@ -125,27 +128,27 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
     return (
         <form className="checkout-form" onSubmit={submit} noValidate>
             <div className="cart-heading">
-                <button type="button" onClick={onBack} aria-label="Back to cart"><ArrowLeft /></button>
-                <h2>CHECKOUT</h2>
-                <button type="button" onClick={onClose} aria-label="Close"><X /></button>
+                <button type="button" onClick={onBack} aria-label={t("Back to cart")}><ArrowLeft /></button>
+                <h2>{t("CHECKOUT")}</h2>
+                <button type="button" onClick={onClose} aria-label={t("Close")}><X /></button>
             </div>
 
             <fieldset>
-                <legend>DELIVERY DETAILS</legend>
-                <label>Full name<input value={form.name} onChange={update("name")} autoComplete="name" /></label>
-                <label>Phone number<input value={form.phone} onChange={update("phone")} type="tel" autoComplete="tel" placeholder="e.g. 024 123 4567" /></label>
-                <label>Email <span>(optional)</span><input value={form.email} onChange={update("email")} type="email" autoComplete="email" /></label>
-                <label>Delivery address<input value={form.address} onChange={update("address")} autoComplete="street-address" placeholder="House number, street, landmark" /></label>
-                <label>Area / City<input value={form.area} onChange={update("area")} placeholder="e.g. East Legon, Accra" /></label>
-                <label>Order notes <span>(optional)</span><textarea value={form.notes} onChange={update("notes")} rows={2} placeholder="Sizes, colours, delivery time..." /></label>
+                <legend>{t("DELIVERY DETAILS")}</legend>
+                <label>{t("Full name")}<input value={form.name} onChange={update("name")} autoComplete="name" /></label>
+                <label>{t("Phone number")}<input value={form.phone} onChange={update("phone")} type="tel" autoComplete="tel" placeholder={t("e.g. 024 123 4567")} /></label>
+                <label>{t("Email")} <span>{t("(optional)")}</span><input value={form.email} onChange={update("email")} type="email" autoComplete="email" /></label>
+                <label>{t("Delivery address")}<input value={form.address} onChange={update("address")} autoComplete="street-address" placeholder={t("House number, street, landmark")} /></label>
+                <label>{t("Area / City")}<input value={form.area} onChange={update("area")} placeholder={t("e.g. East Legon, Accra")} /></label>
+                <label>{t("Order notes")} <span>{t("(optional)")}</span><textarea value={form.notes} onChange={update("notes")} rows={2} placeholder={t("Sizes, colours, delivery time...")} /></label>
             </fieldset>
 
             <fieldset>
-                <legend>PAYMENT</legend>
+                <legend>{t("PAYMENT")}</legend>
                 <div className="pay-option selected">
                     <div>
                         <strong>{payment.method}</strong>
-                        <small>After you place your order, send the total to {payment.method} number {payment.number} and share the screenshot with us on WhatsApp.</small>
+                        <small>{t("After you place your order, send the total to {method} number {number} and share the screenshot with us on WhatsApp.", { method: payment.method, number: payment.number })}</small>
                     </div>
                 </div>
             </fieldset>
@@ -154,14 +157,14 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
                 {cart.map(item => (
                     <div key={item.key}><span>{item.qty} × {item.name}{item.size ? ` (${item.size})` : ""}</span><span>{money(item.price * item.qty)}</span></div>
                 ))}
-                <div><span>Delivery</span><span>Based on location</span></div>
-                <div className="summary-total"><span>TOTAL</span><span>{money(subtotal)} + delivery</span></div>
-                <p className="summary-note">We deliver nationwide across Ghana. Delivery fee and delivery time vary based on your location, and we'll confirm both on WhatsApp.</p>
+                <div><span>{t("Delivery")}</span><span>{t("Based on location")}</span></div>
+                <div className="summary-total"><span>{t("TOTAL")}</span><span>{money(subtotal)} {t("+ delivery")}</span></div>
+                <p className="summary-note">{t("We deliver nationwide across Ghana. Delivery fee and delivery time vary based on your location, and we'll confirm both on WhatsApp.")}</p>
             </div>
 
             {error && <p className="form-error" role="alert">{error}</p>}
 
-            <button className="checkout" type="submit">PLACE ORDER</button>
+            <button className="checkout" type="submit">{t("PLACE ORDER")}</button>
         </form>
     );
 }

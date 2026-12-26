@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef, useState } from "react";
 import { House, Shirt, Tag, Heart } from "lucide-react";
 import { Avatar } from "./accountPage.jsx";
+import { t } from "./i18n.jsx";
 
 // Simple trousers icon in the same line style as the others (the icon set has no joggers).
 function JoggersIcon({ size = 22 }) {
@@ -49,7 +50,7 @@ export default function CategoryIsland({ categories, active, onPick, savedCount 
     }, [active, categories.length]);
 
     return (
-        <nav className="category-island" aria-label="Shop categories">
+        <nav className="category-island" aria-label={t("Shop categories")}>
             <div className="island-glass" ref={bar}>
                 {pill && <span className="island-pill" style={{ transform: `translateX(${pill.left}px)`, width: pill.width }} />}
                 {categories.map(cat => {
@@ -58,24 +59,24 @@ export default function CategoryIsland({ categories, active, onPick, savedCount 
                         <button key={cat} data-cat={cat} className={active === cat ? "active" : ""}
                             aria-pressed={active === cat} onClick={() => onPick(cat)}>
                             <Icon size={22} />
-                            <span>{labels[cat] || cat}</span>
+                            <span>{t(labels[cat] || cat)}</span>
                         </button>
                     );
                 })}
                 <span className="island-divider" aria-hidden="true" />
-                <button className="island-action" onClick={onSaved} aria-label={`Saved items, ${savedCount}`}>
+                <button className="island-action" onClick={onSaved} aria-label={t("Saved items, {n}", { n: savedCount })}>
                     <span className="island-icon">
                         <Heart size={22} fill={savedCount ? "currentColor" : "none"} />
                         {savedCount > 0 && <b className="island-badge" key={savedCount}>{savedCount}</b>}
                     </span>
-                    <span>Saved</span>
+                    <span>{t("Saved")}</span>
                 </button>
                 <button className={`island-action island-account ${accountActive ? "active" : ""}`} onClick={onAccount}
-                    aria-label={account?.user ? `My account, ${account.user.name || "signed in"}` : "Account: sign in or create an account"}>
+                    aria-label={account?.user ? t("My account, {name}", { name: account.user.name || t("signed in") }) : t("Account: sign in or create an account")}>
                     <span className="island-icon island-avatar">
                         <Avatar user={account?.user} size={22} />
                     </span>
-                    <span>Account</span>
+                    <span>{t("Account")}</span>
                 </button>
             </div>
         </nav>

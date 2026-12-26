@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { RefreshCw, X, Check } from "lucide-react";
+import { t } from "./i18n.jsx";
 
 /* global __BUILD_ID__ */
 const CURRENT = typeof __BUILD_ID__ !== "undefined" ? __BUILD_ID__ : "dev";
@@ -38,8 +39,8 @@ export default function UpdatePrompt() {
 
     useEffect(() => {
         if (!justUpdated) return;
-        const t = setTimeout(() => setJustUpdated(false), 3500);
-        return () => clearTimeout(t);
+        const timer = setTimeout(() => setJustUpdated(false), 3500);
+        return () => clearTimeout(timer);
     }, [justUpdated]);
 
     async function update() {
@@ -83,7 +84,7 @@ export default function UpdatePrompt() {
         return (
             <div className="update-prompt update-done" role="status">
                 <Check size={18} className="update-icon" />
-                <div className="update-text"><strong>You're up to date</strong><span>Enjoy the latest Amberquill.</span></div>
+                <div className="update-text"><strong>{t("You're up to date")}</strong><span>{t("Enjoy the latest Amberquill.")}</span></div>
             </div>
         );
     }
@@ -94,11 +95,11 @@ export default function UpdatePrompt() {
         <div className="update-prompt" role="status">
             <RefreshCw size={18} className={`update-icon ${updating ? "spinning" : ""}`} />
             <div className="update-text">
-                <strong>New update available</strong>
-                <span>Get the latest Amberquill.</span>
+                <strong>{t("New update available")}</strong>
+                <span>{t("Get the latest Amberquill.")}</span>
             </div>
-            <button className="update-button" onClick={update} disabled={updating}>{updating ? "UPDATING…" : "UPDATE"}</button>
-            <button className="update-close" onClick={() => setDismissed(newVersion)} aria-label="Not now" disabled={updating}>
+            <button className="update-button" onClick={update} disabled={updating}>{updating ? t("UPDATING…") : t("UPDATE")}</button>
+            <button className="update-close" onClick={() => setDismissed(newVersion)} aria-label={t("Not now")} disabled={updating}>
                 <X size={16} />
             </button>
         </div>

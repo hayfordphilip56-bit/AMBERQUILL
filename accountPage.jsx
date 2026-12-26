@@ -5,8 +5,9 @@ import {
 import { accountToken, uploadProfilePicture, removeProfilePicture } from "./auth.jsx";
 import { Stars } from "./reviews.jsx";
 import { photo as pic } from "./images.js";
+import { t, plural, locale, LanguagePicker } from "./i18n.jsx";
 
-const day = at => new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+const day = at => new Date(at).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 const initials = name => (name || "").trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase()).join("") || "";
 
 // The customer's round picture: their photo, or their initials, or a plain figure.
@@ -31,25 +32,25 @@ function ProfileCard({ user }) {
 
     async function remove() {
         setError(""); setBusy("remove");
-        try { await removeProfilePicture(); } catch { setError("Couldn't remove it. Please try again."); } finally { setBusy(""); }
+        try { await removeProfilePicture(); } catch { setError(t("Couldn't remove it. Please try again.")); } finally { setBusy(""); }
     }
 
     return (
         <section className="acct-profile">
-            <button className={`acct-photo ${busy ? "busy" : ""}`} onClick={() => input.current?.click()} aria-label={user.photo ? "Change profile picture" : "Add a profile picture"} disabled={!!busy}>
+            <button className={`acct-photo ${busy ? "busy" : ""}`} onClick={() => input.current?.click()} aria-label={user.photo ? t("Change profile picture") : t("Add a profile picture")} disabled={!!busy}>
                 <Avatar user={user} size={34} />
                 <span className="acct-camera"><Camera size={15} /></span>
             </button>
             <input ref={input} type="file" accept="image/*" onChange={choose} hidden />
             <div className="acct-who">
-                <b>{user.name || "AMBERQUILL customer"}</b>
+                <b>{user.name || t("AMBERQUILL customer")}</b>
                 <small>{user.email}</small>
-                <small>Signed in with {user.provider}</small>
+                <small>{t("Signed in with {provider}", { provider: user.provider })}</small>
                 <div className="acct-photo-actions">
                     <button className="text-button" onClick={() => input.current?.click()} disabled={!!busy}>
-                        {busy === "upload" ? "SAVING…" : user.photo ? "CHANGE PHOTO" : "ADD PHOTO"}
+                        {busy === "upload" ? t("SAVING…") : user.photo ? t("CHANGE PHOTO") : t("ADD PHOTO")}
                     </button>
-                    {user.ownPhoto && <button className="text-button" onClick={remove} disabled={!!busy}>{busy === "remove" ? "REMOVING…" : "REMOVE"}</button>}
+                    {user.ownPhoto && <button className="text-button" onClick={remove} disabled={!!busy}>{busy === "remove" ? t("REMOVING…") : t("REMOVE")}</button>}
                 </div>
                 {error && <p className="form-error" role="alert">{error}</p>}
             </div>
@@ -91,7 +92,7 @@ function ReviewsView({ orders, products, onProduct }) {
     }, []);
 
     async function remove(review) {
-        if (!confirm(`Delete your review of ${review.productName || "this piece"}?`)) return;
+        if (!confirm(t("Delete your review of {name}?", { name: review.productName || t("this piece") }))) return;
         const token = await accountToken();
         const res = await fetch(`/api/reviews?id=${encodeURIComponent(review.id)}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
         if (res.ok) setReviews(list => list.filter(r => r.id !== review.id));
@@ -108,13 +109,13 @@ function ReviewsView({ orders, products, onProduct }) {
         <>
             {state === "ready" && toReview.length > 0 && (
                 <section className="acct-section">
-                    <h3>PIECES TO REVIEW</h3>
+                    <h3>{t("PIECES TO REVIEW")}</h3>
                     <ul className="acct-to-review">
                         {toReview.map(p => (
                             <li key={p.id}>
                                 <img {...pic(p.image, "thumb")} alt="" />
                                 <span>{p.name}</span>
-                                <button className="text-button" onClick={() => onProduct(p)}>WRITE A REVIEW</button>
+                                <button className="text-button" onClick={() => onProduct(p)}>{t("WRITE A REVIEW")}</button>
                             </li>
                         ))}
                     </ul>
@@ -122,11 +123,11 @@ function ReviewsView({ orders, products, onProduct }) {
             )}
 
             <section className="acct-section">
-                <h3>YOUR REVIEWS{state === "ready" ? ` (${reviews.length})` : ""}</h3>
-                {state === "loading" && <p className="acct-muted">Loading…</p>}
-                {state === "error" && <p className="acct-muted">Couldn't load your reviews. Check your internet and try again.</p>}
+                <h3>{t("YOUR REVIEWS")}{state === "ready" ? ` (${reviews.length})` : ""}</h3>
+                {state === "loading" && <p className="acct-muted">{t("Loading…")}</p>}
+                {state === "error" && <p className="acct-muted">{t("Couldn't load your reviews. Check your internet and try again.")}</p>}
                 {state === "ready" && reviews.length === 0 && (
-                    <p className="acct-muted">You haven't written any reviews yet. Open a piece and tap <b>Write a review</b> under Reviews. Reviews you write while signed in show up here.</p>
+                    <p className="acct-muted">{t("You haven't written any reviews yet. Open a piece and tap Write a review under Reviews. Reviews you write while signed in show up here.")}</p>
                 )}
                 {state === "ready" && reviews.length > 0 && (
                     <ul className="acct-reviews">
@@ -135,14 +136,14 @@ function ReviewsView({ orders, products, onProduct }) {
                             return (
                                 <li key={r.id}>
                                     <div className="acct-review-top">
-                                        <b>{r.productName || product?.name || "A piece"}</b>
+                                        <b>{r.productName || product?.name || t("A piece")}</b>
                                         <span>{day(r.at)}</span>
                                     </div>
                                     <Stars value={r.rating} size={14} />
                                     <p>{r.text}</p>
                                     <div className="acct-review-actions">
-                                        {product && <button className="text-button" onClick={() => onProduct(product)}>VIEW PIECE</button>}
-                                        <button className="text-button" onClick={() => remove(r)}><Trash2 size={13} /> DELETE</button>
+                                        {product && <button className="text-button" onClick={() => onProduct(product)}>{t("VIEW PIECE")}</button>}
+                                        <button className="text-button" onClick={() => remove(r)}><Trash2 size={13} /> {t("DELETE")}</button>
                                     </div>
                                 </li>
                             );
@@ -164,17 +165,17 @@ export default function AccountPage({ account, orders, products, historyCount, c
     useEffect(() => { body.current?.scrollTo(0, 0); }, [view]);
 
     function openReviews() {
-        if (account.enabled && !user) return onSignIn("Sign in to see your reviews and the pieces you can review.");
+        if (account.enabled && !user) return onSignIn(t("Sign in to see your reviews and the pieces you can review."));
         setView("reviews");
     }
 
     return (
         <div className="acct-page" role="dialog" aria-modal="true" aria-labelledby="acct-title">
             <div className="acct-bar">
-                <button className="acct-back" onClick={view === "home" ? onClose : () => setView("home")} aria-label={view === "home" ? "Close account" : "Back to account"}>
+                <button className="acct-back" onClick={view === "home" ? onClose : () => setView("home")} aria-label={view === "home" ? t("Close account") : t("Back to account")}>
                     <ArrowLeft size={22} />
                 </button>
-                <h2 id="acct-title">{view === "home" ? "MY ACCOUNT" : "REVIEWS"}</h2>
+                <h2 id="acct-title">{view === "home" ? t("MY ACCOUNT") : t("REVIEWS")}</h2>
             </div>
 
             <div className="acct-body" ref={body}>
@@ -185,41 +186,47 @@ export default function AccountPage({ account, orders, products, historyCount, c
                         {user ? <ProfileCard user={user} /> : account.enabled && (
                             <section className="acct-signin">
                                 <span className="acct-signin-icon"><UserRound size={30} /></span>
-                                <b>Welcome to AMBERQUILL</b>
-                                <p>Sign in or create a free account to place orders, add a profile picture and keep track of your reviews.</p>
-                                <button className="checkout" onClick={() => onSignIn("")}>SIGN IN / CREATE ACCOUNT</button>
+                                <b>{t("Welcome to AMBERQUILL")}</b>
+                                <p>{t("Sign in or create a free account to place orders, add a profile picture and keep track of your reviews.")}</p>
+                                <button className="checkout" onClick={() => onSignIn("")}>{t("SIGN IN / CREATE ACCOUNT")}</button>
                             </section>
                         )}
 
                         <ul className="acct-rows">
-                            <Row icon={Package} label="My orders" note={orders.length ? `${orders.length} ${orders.length === 1 ? "order" : "orders"} on this device` : "No orders yet"} onClick={onOrders} />
-                            <Row icon={Star} label="Reviews" note="Your reviews and pieces to review" onClick={openReviews} />
-                            <Row icon={Clock} label="History" note={historyCount ? `${historyCount} things you looked at recently` : "Pieces, searches and pages you visit"} onClick={onHistory} />
-                            <Row icon={MessageCircle} label="Contact us" note="WhatsApp, Instagram or email" onClick={() => setContactOpen(o => !o)} open={contactOpen}>
+                            <Row icon={Package} label={t("My orders")} note={orders.length ? plural(orders.length, "{n} order on this device", "{n} orders on this device") : t("No orders yet")} onClick={onOrders} />
+                            <Row icon={Star} label={t("Reviews")} note={t("Your reviews and pieces to review")} onClick={openReviews} />
+                            <Row icon={Clock} label={t("History")} note={historyCount ? t("{n} things you looked at recently", { n: historyCount }) : t("Pieces, searches and pages you visit")} onClick={onHistory} />
+                            <Row icon={MessageCircle} label={t("Contact us")} note={t("WhatsApp, Instagram or email")} onClick={() => setContactOpen(o => !o)} open={contactOpen}>
                                 <div className="acct-contact">
-                                    <a href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a question.")}`} target="_blank" rel="noopener noreferrer">
-                                        <MessageCircle size={16} /> <span>WhatsApp<small>Chat or order with us</small></span>
+                                    <a href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(t("Hi AMBERQUILL, I have a question."))}`} target="_blank" rel="noopener noreferrer">
+                                        <MessageCircle size={16} /> <span>WhatsApp<small>{t("Chat or order with us")}</small></span>
                                     </a>
                                     <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">
                                         <Instagram size={16} /> <span>Instagram<small>@{contact.instagram}</small></span>
                                     </a>
                                     <a href={`mailto:${contact.email}`}>
-                                        <Mail size={16} /> <span>Email<small>{contact.email}</small></span>
+                                        <Mail size={16} /> <span>{t("Email")}<small>{contact.email}</small></span>
                                     </a>
                                 </div>
                             </Row>
+                            <li className="acct-row acct-lang">
+                                <div className="acct-lang-inner">
+                                    <span className="acct-row-text"><b>{t("Language")}</b><small>English · Français</small></span>
+                                    <LanguagePicker />
+                                </div>
+                            </li>
                         </ul>
 
                         {user && (confirmOut ? (
                             <div className="acct-signout-confirm">
-                                <p>Sign out on this device?</p>
-                                <button className="text-button" onClick={async () => { await account.signOut(); setConfirmOut(false); }}>YES, SIGN OUT</button>
-                                <button className="text-button" onClick={() => setConfirmOut(false)}>CANCEL</button>
+                                <p>{t("Sign out on this device?")}</p>
+                                <button className="text-button" onClick={async () => { await account.signOut(); setConfirmOut(false); }}>{t("YES, SIGN OUT")}</button>
+                                <button className="text-button" onClick={() => setConfirmOut(false)}>{t("CANCEL")}</button>
                             </div>
                         ) : (
-                            <button className="text-button acct-signout" onClick={() => setConfirmOut(true)}><LogOut size={14} /> SIGN OUT</button>
+                            <button className="text-button acct-signout" onClick={() => setConfirmOut(true)}><LogOut size={14} /> {t("SIGN OUT")}</button>
                         ))}
-                        {onPrivacy && <p className="acct-privacy"><a href="#privacy" onClick={onPrivacy}>Privacy policy</a></p>}
+                        {onPrivacy && <p className="acct-privacy"><a href="#privacy" onClick={onPrivacy}>{t("Privacy policy")}</a></p>}
                     </>
                 )}
             </div>

@@ -2,13 +2,14 @@ import React, { useState } from "react";
 import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2 } from "lucide-react";
 import { payment } from "./checkout.jsx";
 import { photo as pic } from "./images.js";
+import { t, plural, locale } from "./i18n.jsx";
 
 // "My orders": orders placed on this device, newest first. Kept only on this phone or computer.
 const STORE = "amberquill-orders";
 const MAX = 50;
 
 const money = n => `GH₵${Number(n).toFixed(2)}`;
-const when = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const when = at => new Date(at).toLocaleString(locale(), { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export function loadOrders() {
     try {
@@ -44,8 +45,8 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove }) {
                 </span>
                 <span className="order-main">
                     <b>{order.code}</b>
-                    <small>{when(order.at)} · {count} {count === 1 ? "item" : "items"}</small>
-                    <small className="order-total">{money(order.total)} + delivery</small>
+                    <small>{when(order.at)} · {plural(count, "{n} item", "{n} items")}</small>
+                    <small className="order-total">{money(order.total)} {t("+ delivery")}</small>
                 </span>
                 <ChevronDown size={18} className="order-chevron" />
             </button>
@@ -53,33 +54,33 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove }) {
             {open && (
                 <div className="order-details">
                     <p className="order-status">
-                        <span className="order-dot" /> Placed. We confirm payment, delivery fee and delivery time with you on WhatsApp.
+                        <span className="order-dot" /> {t("Placed. We confirm payment, delivery fee and delivery time with you on WhatsApp.")}
                     </p>
 
                     <ul className="order-items">
                         {order.items.map((i, n) => (
                             <li key={n}>
-                                <span>{i.qty} × {i.name}{i.size ? ` (Size ${i.size})` : ""}</span>
+                                <span>{i.qty} × {i.name}{i.size ? ` (${t("Size {s}", { s: i.size })})` : ""}</span>
                                 <span>{money(i.price * i.qty)}</span>
                             </li>
                         ))}
-                        <li className="order-items-total"><span>Items total</span><span>{money(order.total)}</span></li>
+                        <li className="order-items-total"><span>{t("Items total")}</span><span>{money(order.total)}</span></li>
                     </ul>
 
                     <div className="order-block">
-                        <h4>PAYMENT</h4>
-                        <p>Send <b>{money(order.total)}</b> with {payment.method} to</p>
+                        <h4>{t("PAYMENT")}</h4>
+                        <p>{t("Send")} <b>{money(order.total)}</b> {t("with {method} to", { method: payment.method })}</p>
                         <button type="button" className="pay-number" onClick={() => copy(payment.number, "number")}>
-                            {payment.number} <Copy size={14} /> <span>{copied === "number" ? "Copied" : "Copy"}</span>
+                            {payment.number} <Copy size={14} /> <span>{copied === "number" ? t("Copied") : t("Copy")}</span>
                         </button>
-                        <p>Reference: <b>{order.code}</b>{" "}
-                            <button type="button" className="order-copy" onClick={() => copy(order.code, "code")}>{copied === "code" ? "Copied" : "Copy"}</button>
+                        <p>{t("Reference")}: <b>{order.code}</b>{" "}
+                            <button type="button" className="order-copy" onClick={() => copy(order.code, "code")}>{copied === "code" ? t("Copied") : t("Copy")}</button>
                         </p>
                     </div>
 
                     {order.delivery && (
                         <div className="order-block">
-                            <h4>DELIVERY TO</h4>
+                            <h4>{t("DELIVERY TO")}</h4>
                             <p>{order.delivery.name} · {order.delivery.phone}</p>
                             <p>{order.delivery.address}{order.delivery.area ? `, ${order.delivery.area}` : ""}</p>
                             {order.delivery.notes && <p className="order-notes">“{order.delivery.notes}”</p>}
@@ -88,13 +89,13 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove }) {
 
                     <div className="order-actions">
                         <a className="checkout" href={wa(order.message)} target="_blank" rel="noopener noreferrer">
-                            <MessageCircle size={16} /> SEND ORDER ON WHATSAPP
+                            <MessageCircle size={16} /> {t("SEND ORDER ON WHATSAPP")}
                         </a>
-                        <a className="text-button" href={wa(`Hi AMBERQUILL, I have a question about my order ${order.code}.`)} target="_blank" rel="noopener noreferrer">
-                            ASK ABOUT THIS ORDER
+                        <a className="text-button" href={wa(t("Hi AMBERQUILL, I have a question about my order {code}.", { code: order.code }))} target="_blank" rel="noopener noreferrer">
+                            {t("ASK ABOUT THIS ORDER")}
                         </a>
-                        <button className="text-button" onClick={onReorder}><RotateCcw size={13} /> ORDER AGAIN</button>
-                        <button className="text-button order-remove" onClick={onRemove}><Trash2 size={13} /> REMOVE</button>
+                        <button className="text-button" onClick={onReorder}><RotateCcw size={13} /> {t("ORDER AGAIN")}</button>
+                        <button className="text-button order-remove" onClick={onRemove}><Trash2 size={13} /> {t("REMOVE")}</button>
                     </div>
                 </div>
             )}
@@ -106,7 +107,7 @@ export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onRe
     const [openCode, setOpenCode] = useState(orders[0]?.code || null);
 
     function remove(order) {
-        if (confirm(`Remove order ${order.code} from this device? This doesn't cancel the order.`)) {
+        if (confirm(t("Remove order {code} from this device? This doesn't cancel the order.", { code: order.code }))) {
             setOrders(list => list.filter(o => o.code !== order.code));
         }
     }
@@ -115,16 +116,16 @@ export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onRe
         <div className="overlay" onClick={e => e.target === e.currentTarget && onClose()}>
             <div className="cart-panel orders-panel" role="dialog" aria-labelledby="orders-title">
                 <div className="cart-heading">
-                    <h2 id="orders-title">MY ORDERS{orders.length ? ` (${orders.length})` : ""}</h2>
-                    <button onClick={onClose} aria-label="Close"><X /></button>
+                    <h2 id="orders-title">{t("MY ORDERS")}{orders.length ? ` (${orders.length})` : ""}</h2>
+                    <button onClick={onClose} aria-label={t("Close")}><X /></button>
                 </div>
 
                 {orders.length === 0 ? (
                     <div className="saved-empty">
                         <Package size={36} strokeWidth={1.3} />
-                        <p>No orders yet.</p>
-                        <p>When you place an order, it will be kept here with its order number, payment details and items.</p>
-                        <button className="checkout" onClick={onBrowse}>BROWSE THE COLLECTION</button>
+                        <p>{t("No orders yet.")}</p>
+                        <p>{t("When you place an order, it will be kept here with its order number, payment details and items.")}</p>
+                        <button className="checkout" onClick={onBrowse}>{t("BROWSE THE COLLECTION")}</button>
                     </div>
                 ) : (
                     <>
@@ -141,7 +142,7 @@ export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onRe
                                 />
                             ))}
                         </ul>
-                        <p className="orders-note">Your orders are saved on this device only.</p>
+                        <p className="orders-note">{t("Your orders are saved on this device only.")}</p>
                     </>
                 )}
             </div>

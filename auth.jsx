@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { X, Mail } from "lucide-react";
+import { t, getLang } from "./i18n.jsx";
 
 // Customer accounts, run by Firebase Authentication (free).
 // Turned on by the VITE_FIREBASE_* settings in Vercel → Settings → Environment Variables.
@@ -84,23 +85,23 @@ function squareJpeg(file, size = 320) {
             URL.revokeObjectURL(url);
             resolve(canvas.toDataURL("image/jpeg", 0.85));
         };
-        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("That file isn't a picture we can open. Try a JPG or PNG photo.")); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error(t("That file isn't a picture we can open. Try a JPG or PNG photo."))); };
         img.src = url;
     });
 }
 
 export async function uploadProfilePicture(file) {
-    if (!file?.type?.startsWith("image/")) throw new Error("Please choose a photo.");
+    if (!file?.type?.startsWith("image/")) throw new Error(t("Please choose a photo."));
     const image = await squareJpeg(file);
     const { auth, fb } = await loadFirebase();
     const user = auth.currentUser;
-    if (!user) throw new Error("Please sign in first.");
+    if (!user) throw new Error(t("Please sign in first."));
     const res = await fetch("/api/avatar", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.getIdToken()}` },
         body: JSON.stringify({ image })
     });
-    if (!res.ok) throw new Error("Couldn't save your picture. Please check your internet and try again.");
+    if (!res.ok) throw new Error(t("Couldn't save your picture. Please check your internet and try again."));
     const { url } = await res.json();
     await fb.updateProfile(user, { photoURL: location.origin + url });
     listeners.forEach(fn => fn());
@@ -152,6 +153,10 @@ export function useAccount() {
 // Friendly words for Firebase's error codes.
 function message(err) {
     const code = err?.code || "";
+    return t(englishMessage(code));
+}
+
+function englishMessage(code) {
     if (code.includes("popup-closed") || code.includes("cancelled-popup")) return "";
     if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) return "That email and password don't match. Try again, or reset your password.";
     if (code.includes("email-already-in-use")) return "There's already an account with this email. Sign in instead.";
@@ -204,6 +209,7 @@ export function SignInPanel({ reason, onClose, onSignedIn }) {
         setError(""); setBusy("google");
         try {
             const { auth, fb } = await loadFirebase();
+            auth.languageCode = getLang(); // Google's sign-in page in the shop's language
             const provider = new fb.GoogleAuthProvider();
             provider.setCustomParameters({ prompt: "select_account" });
             try {
@@ -224,15 +230,16 @@ export function SignInPanel({ reason, onClose, onSignedIn }) {
         e.preventDefault();
         setError(""); setNote("");
         const email = form.email.trim();
-        if (!/^\S+@\S+\.\S+$/.test(email)) return setError("Please enter a valid email address.");
-        if (mode === "signup" && !form.name.trim()) return setError("Please enter your name.");
-        if (mode !== "reset" && form.password.length < 6) return setError("Please use a password of at least 6 characters.");
+        if (!/^\S+@\S+\.\S+$/.test(email)) return setError(t("Please enter a valid email address."));
+        if (mode === "signup" && !form.name.trim()) return setError(t("Please enter your name."));
+        if (mode !== "reset" && form.password.length < 6) return setError(t("Please use a password of at least 6 characters."));
         setBusy("email");
         try {
             const { auth, fb } = await loadFirebase();
+            auth.languageCode = getLang(); // password-reset emails in the shop's language
             if (mode === "reset") {
                 await fb.sendPasswordResetEmail(auth, email);
-                setNote(`If there's an account for ${email}, we've sent a link to reset the password. Check your inbox (and spam).`);
+                setNote(t("If there's an account for {email}, we've sent a link to reset the password. Check your inbox (and spam).", { email }));
                 setMode("signin");
             } else if (mode === "signup") {
                 creating = true;
@@ -261,49 +268,49 @@ export function SignInPanel({ reason, onClose, onSignedIn }) {
         <div className="overlay auth-overlay" onClick={e => e.target === e.currentTarget && onClose()}>
             <div className="cart-panel auth-panel" role="dialog" aria-labelledby="auth-title">
                 <div className="cart-heading">
-                    <h2 id="auth-title">{mode === "signin" ? "SIGN IN" : mode === "reset" ? "RESET PASSWORD" : "CREATE ACCOUNT"}</h2>
-                    <button onClick={onClose} aria-label="Close"><X /></button>
+                    <h2 id="auth-title">{mode === "signin" ? t("SIGN IN") : mode === "reset" ? t("RESET PASSWORD") : t("CREATE ACCOUNT")}</h2>
+                    <button onClick={onClose} aria-label={t("Close")}><X /></button>
                 </div>
 
-                <p className="auth-reason">{reason || "Browse freely. An account lets you place orders and keeps your details ready for next time."}</p>
+                <p className="auth-reason">{reason || t("Browse freely. An account lets you place orders and keeps your details ready for next time.")}</p>
 
                 {mode !== "reset" && (
                     <>
                         <div className="auth-providers">
                             <button className="auth-provider" onClick={withGoogle} disabled={!!busy}>
-                                <GoogleMark /> {busy === "google" ? "Opening Google…" : "Continue with Google"}
+                                <GoogleMark /> {busy === "google" ? t("Opening Google…") : t("Continue with Google")}
                             </button>
                         </div>
-                        <p className="auth-or"><span>or use your email</span></p>
+                        <p className="auth-or"><span>{t("or use your email")}</span></p>
                     </>
                 )}
 
                 <form className="auth-form" onSubmit={submit} noValidate>
                     {mode === "signup" && (
-                        <label>Your name<input ref={first} value={form.name} onChange={update("name")} autoComplete="name" /></label>
+                        <label>{t("Your name")}<input ref={first} value={form.name} onChange={update("name")} autoComplete="name" /></label>
                     )}
-                    <label>Email<input ref={mode === "signup" ? null : first} type="email" value={form.email} onChange={update("email")} autoComplete="email" inputMode="email" /></label>
+                    <label>{t("Email")}<input ref={mode === "signup" ? null : first} type="email" value={form.email} onChange={update("email")} autoComplete="email" inputMode="email" /></label>
                     {mode !== "reset" && (
-                        <label>Password
+                        <label>{t("Password")}
                             <input type="password" value={form.password} onChange={update("password")}
-                                autoComplete={mode === "signup" ? "new-password" : "current-password"} placeholder={mode === "signup" ? "At least 6 characters" : ""} />
+                                autoComplete={mode === "signup" ? "new-password" : "current-password"} placeholder={mode === "signup" ? t("At least 6 characters") : ""} />
                         </label>
                     )}
                     {error && <p className="form-error" role="alert">{error}</p>}
                     {note && <p className="auth-note" role="status">{note}</p>}
                     <button className="checkout" type="submit" disabled={!!busy}>
                         <Mail size={16} />
-                        {busy === "email" ? "PLEASE WAIT…" : mode === "signup" ? "CREATE ACCOUNT" : mode === "signin" ? "SIGN IN" : "SEND RESET LINK"}
+                        {busy === "email" ? t("PLEASE WAIT…") : mode === "signup" ? t("CREATE ACCOUNT") : mode === "signin" ? t("SIGN IN") : t("SEND RESET LINK")}
                     </button>
                 </form>
 
                 <div className="auth-switch">
-                    {mode === "signup" && <>Already have an account? <button onClick={() => switchTo("signin")}>Sign in</button></>}
+                    {mode === "signup" && <>{t("Already have an account?")} <button onClick={() => switchTo("signin")}>{t("Sign in")}</button></>}
                     {mode === "signin" && <>
-                        New here? <button onClick={() => switchTo("signup")}>Create an account</button>
-                        <br /><button onClick={() => switchTo("reset")}>Forgot your password?</button>
+                        {t("New here?")} <button onClick={() => switchTo("signup")}>{t("Create an account")}</button>
+                        <br /><button onClick={() => switchTo("reset")}>{t("Forgot your password?")}</button>
                     </>}
-                    {mode === "reset" && <button onClick={() => switchTo("signin")}>Back to sign in</button>}
+                    {mode === "reset" && <button onClick={() => switchTo("signin")}>{t("Back to sign in")}</button>}
                 </div>
             </div>
         </div>

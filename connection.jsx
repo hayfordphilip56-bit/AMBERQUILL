@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { t } from "./i18n.jsx";
 
 /* Weak or no internet: never throw the person out. The shop stays open (a copy is saved on the phone),
    and a quill screen shows while we wait for the connection to come back. */
@@ -45,8 +46,8 @@ export default function ConnectionStatus() {
     // Hide the "up to date" message shortly after the refresh.
     useEffect(() => {
         if (backOnline !== "fresh") return;
-        const t = setTimeout(() => setBackOnline(false), 2500);
-        return () => clearTimeout(t);
+        const timer = setTimeout(() => setBackOnline(false), 2500);
+        return () => clearTimeout(timer);
     }, [backOnline]);
 
     useEffect(() => {
@@ -115,7 +116,7 @@ export default function ConnectionStatus() {
     if (backOnline) {
         return (
             <div className="net-pill net-back" role="status">
-                {backOnline === "fresh" ? "✓ Connection restored · you're up to date" : <><span className="net-spin" aria-hidden="true" /> Connection restored · refreshing…</>}
+                {backOnline === "fresh" ? t("✓ Connection restored · you're up to date") : <><span className="net-spin" aria-hidden="true" /> {t("Connection restored · refreshing…")}</>}
             </div>
         );
     }
@@ -125,25 +126,25 @@ export default function ConnectionStatus() {
         return (
             <button className="net-pill" onClick={() => setMinimised(false)} role="status">
                 <img src="/brand/quill-small.png" alt="" className="net-pill-quill" />
-                Weak connection · tap for details
+                {t("Weak connection · tap for details")}
             </button>
         );
     }
 
     return (
-        <div className="net-screen" role="alertdialog" aria-label="Weak internet connection">
+        <div className="net-screen" role="alertdialog" aria-label={t("Weak internet connection")}>
             <div className="net-card">
                 <div className="net-quill-wrap">
                     <img src="/brand/quill-small.png" alt="" className="net-quill" />
                     <span className="net-ink" />
                 </div>
-                <h2>Weak connection</h2>
-                <p>Your internet is slow or switched off. Don't worry, you're still in. We'll carry on as soon as it's back.</p>
+                <h2>{t("Weak connection")}</h2>
+                <p>{t("Your internet is slow or switched off. Don't worry, you're still in. We'll carry on as soon as it's back.")}</p>
                 <div className="net-dots" aria-hidden="true"><i /><i /><i /></div>
                 <button className="checkout net-retry" onClick={tryAgain} disabled={checking}>
-                    {checking ? "CHECKING…" : "TRY AGAIN"}
+                    {checking ? t("CHECKING…") : t("TRY AGAIN")}
                 </button>
-                <button className="text-button net-keep" onClick={() => setMinimised(true)}>KEEP BROWSING</button>
+                <button className="text-button net-keep" onClick={() => setMinimised(true)}>{t("KEEP BROWSING")}</button>
             </div>
         </div>
     );

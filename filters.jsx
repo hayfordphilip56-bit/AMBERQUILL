@@ -1,12 +1,13 @@
 import React from "react";
 import { SlidersHorizontal, X, Check } from "lucide-react";
+import { t } from "./i18n.jsx";
 
 // Price bands in Ghana cedis. A product with no price yet ("Price coming soon") never matches a band.
 export const PRICE_BANDS = [
-    { id: "u100", label: "Under GH₵100", test: p => p < 100 },
-    { id: "100-200", label: "GH₵100–200", test: p => p >= 100 && p <= 200 },
-    { id: "200-400", label: "GH₵200–400", test: p => p > 200 && p <= 400 },
-    { id: "400+", label: "Over GH₵400", test: p => p > 400 }
+    { id: "u100", label: () => t("Under GH₵100"), test: p => p < 100 },
+    { id: "100-200", label: () => "GH₵100–200", test: p => p >= 100 && p <= 200 },
+    { id: "200-400", label: () => "GH₵200–400", test: p => p > 200 && p <= 400 },
+    { id: "400+", label: () => t("Over GH₵400"), test: p => p > 400 }
 ];
 
 // Swatch colours for common colour names. Anything else shows as a neutral dot with its name.
@@ -38,7 +39,7 @@ export function FilterButton({ open, count, onClick }) {
     return (
         <button className={`filter-button ${open ? "open" : ""}`} onClick={onClick} aria-expanded={open} aria-controls="filter-panel">
             <SlidersHorizontal size={17} />
-            <span>FILTER</span>
+            <span>{t("FILTER")}</span>
             {count > 0 && <b>{count}</b>}
         </button>
     );
@@ -48,9 +49,9 @@ export function FilterButton({ open, count, onClick }) {
 export function FilterPanel({ filters, setFilters, allSizes, allColors, anyPrices, resultCount, onClose }) {
     const count = activeCount(filters);
     return (
-        <div id="filter-panel" className="filter-panel" role="region" aria-label="Filters">
+        <div id="filter-panel" className="filter-panel" role="region" aria-label={t("Filters")}>
             <div className="filter-group">
-                <p className="filter-label">SIZE</p>
+                <p className="filter-label">{t("SIZE")}</p>
                 <div className="filter-chips">
                     {allSizes.map(s => (
                         <button key={s} className={`chip ${filters.sizes.includes(s) ? "on" : ""}`} aria-pressed={filters.sizes.includes(s)}
@@ -60,7 +61,7 @@ export function FilterPanel({ filters, setFilters, allSizes, allColors, anyPrice
             </div>
 
             <div className="filter-group">
-                <p className="filter-label">COLOUR</p>
+                <p className="filter-label">{t("COLOUR")}</p>
                 {allColors.length ? (
                     <div className="filter-chips">
                         {allColors.map(c => (
@@ -71,25 +72,25 @@ export function FilterPanel({ filters, setFilters, allSizes, allColors, anyPrice
                         ))}
                     </div>
                 ) : (
-                    <p className="filter-note">Colours will show here once they're added to the products.</p>
+                    <p className="filter-note">{t("Colours will show here once they're added to the products.")}</p>
                 )}
             </div>
 
             <div className="filter-group">
-                <p className="filter-label">PRICE</p>
+                <p className="filter-label">{t("PRICE")}</p>
                 <div className="filter-chips">
                     {PRICE_BANDS.map(b => (
                         <button key={b.id} className={`chip ${filters.price === b.id ? "on" : ""}`} aria-pressed={filters.price === b.id}
-                            onClick={() => setFilters(f => ({ ...f, price: f.price === b.id ? "" : b.id }))}>{b.label}</button>
+                            onClick={() => setFilters(f => ({ ...f, price: f.price === b.id ? "" : b.id }))}>{b.label()}</button>
                     ))}
                 </div>
-                {!anyPrices && <p className="filter-note">Prices are coming soon, so price filters will start working once they're added.</p>}
+                {!anyPrices && <p className="filter-note">{t("Prices are coming soon, so price filters will start working once they're added.")}</p>}
             </div>
 
             <div className="filter-foot">
-                <button className="text-button" onClick={() => setFilters(emptyFilters)} disabled={!count}>CLEAR ALL</button>
+                <button className="text-button" onClick={() => setFilters(emptyFilters)} disabled={!count}>{t("CLEAR ALL")}</button>
                 <button className="checkout filter-done" onClick={onClose}>
-                    SHOW {resultCount} {resultCount === 1 ? "PIECE" : "PIECES"}
+                    {t(resultCount === 1 ? "SHOW {n} PIECE" : "SHOW {n} PIECES", { n: resultCount })}
                 </button>
             </div>
         </div>
@@ -101,16 +102,16 @@ export function ActiveFilters({ filters, setFilters }) {
     const band = PRICE_BANDS.find(b => b.id === filters.price);
     if (!activeCount(filters)) return null;
     return (
-        <div className="active-filters" aria-label="Filters on">
+        <div className="active-filters" aria-label={t("Filters on")}>
             {filters.sizes.map(s => (
-                <button key={`s-${s}`} onClick={() => setFilters(f => ({ ...f, sizes: f.sizes.filter(x => x !== s) }))} aria-label={`Remove size ${s}`}>Size {s} <X size={12} /></button>
+                <button key={`s-${s}`} onClick={() => setFilters(f => ({ ...f, sizes: f.sizes.filter(x => x !== s) }))} aria-label={t("Remove size {s}", { s })}>{t("Size {s}", { s })} <X size={12} /></button>
             ))}
             {filters.colors.map(c => (
-                <button key={`c-${c}`} onClick={() => setFilters(f => ({ ...f, colors: f.colors.filter(x => x !== c) }))} aria-label={`Remove colour ${c}`}>
+                <button key={`c-${c}`} onClick={() => setFilters(f => ({ ...f, colors: f.colors.filter(x => x !== c) }))} aria-label={t("Remove colour {c}", { c })}>
                     <span className="chip-dot" style={{ background: swatchFor(c) }} />{c} <X size={12} />
                 </button>
             ))}
-            {band && <button onClick={() => setFilters(f => ({ ...f, price: "" }))} aria-label="Remove price filter">{band.label} <X size={12} /></button>}
+            {band && <button onClick={() => setFilters(f => ({ ...f, price: "" }))} aria-label={t("Remove price filter")}>{band.label()} <X size={12} /></button>}
         </div>
     );
 }

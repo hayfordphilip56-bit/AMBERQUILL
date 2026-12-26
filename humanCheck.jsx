@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
+import { t } from "./i18n.jsx";
 
 const KEY = "amberquill-human";
 const REMEMBER_DAYS = 30;
@@ -86,8 +87,8 @@ export default function HumanCheck() {
             <div className="human-card">
                 <img src="/brand/quill-small.png" alt="" className="human-quill" />
                 <p className="human-brand">AMBERQUILL</p>
-                <h2 id="human-title">Quick check: are you human?</h2>
-                <p className="human-sub">This keeps the shop safe from bots and fake orders. You'll only be asked once.</p>
+                <h2 id="human-title">{t("Quick check: are you human?")}</h2>
+                <p className="human-sub">{t("This keeps the shop safe from bots and fake orders. You'll only be asked once.")}</p>
 
                 {stage === "hold" ? (
                     <button
@@ -103,7 +104,7 @@ export default function HumanCheck() {
                         onContextMenu={e => e.preventDefault()}
                     >
                         <span className="human-hold-fill" aria-hidden="true" />
-                        <span className="human-hold-text">{holding ? "Keep holding…" : "Press and hold"}</span>
+                        <span className="human-hold-text">{holding ? t("Keep holding…") : t("Press and hold")}</span>
                     </button>
                 ) : (
                     <button
@@ -117,11 +118,11 @@ export default function HumanCheck() {
                             {stage === "checking" && <span className="human-spin" />}
                             {stage === "passed" && <Check size={20} strokeWidth={3} />}
                         </span>
-                        <span>{stage === "passed" ? "Verified. Welcome in!" : stage === "checking" ? "Checking…" : "I'm human"}</span>
+                        <span>{stage === "passed" ? t("Verified. Welcome in!") : stage === "checking" ? t("Checking…") : t("I'm human")}</span>
                     </button>
                 )}
 
-                {stage === "hold" && <p className="human-hint">One more step: press and hold the button until it fills.</p>}
+                {stage === "hold" && <p className="human-hint">{t("One more step: press and hold the button until it fills.")}</p>}
             </div>
         </div>
     );

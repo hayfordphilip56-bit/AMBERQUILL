@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, Search, X, Clock, ChevronRight } from "lucide-react";
 import { priceLabel } from "./productPage.jsx";
 import { photo as pic } from "./images.js";
+import { t, plural } from "./i18n.jsx";
 
 const STORE = "amberquill-searches";
 const MAX_RECENT = 6;
@@ -15,9 +16,13 @@ function loadRecent() {
     }
 }
 
+const FR_CATEGORY = { Tops: "hauts haut t-shirt chemise", Hoodies: "sweats sweat capuche", Joggers: "joggings jogging pantalon" };
+
 // Every word typed must appear somewhere in the name, brand, category or description.
 export function matchesSearch(product, query) {
-    const haystack = `${product.name} ${product.brand} ${product.category} ${product.gender === "Unisex" ? "men women unisex" : product.gender} ${product.description}`.toLowerCase();
+    // French words count too (e.g. "hauts", "femme"), whichever language is on.
+    const gender = product.gender === "Unisex" ? "men women unisex homme femme" : `${product.gender} ${product.gender === "Men" ? "homme hommes" : "femme femmes"}`;
+    const haystack = `${product.name} ${product.brand} ${product.category} ${t(product.category)} ${FR_CATEGORY[product.category] || ""} ${gender} ${product.description}`.toLowerCase();
     return query.toLowerCase().split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
 }
 
@@ -41,10 +46,10 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
     }, [onClose]);
 
     function remember(term) {
-        const t = term.trim();
-        if (!t) return;
-        onSearched?.(t);
-        const next = [t, ...recent.filter(r => r.toLowerCase() !== t.toLowerCase())].slice(0, MAX_RECENT);
+        const word = term.trim();
+        if (!word) return;
+        onSearched?.(word);
+        const next = [word, ...recent.filter(r => r.toLowerCase() !== word.toLowerCase())].slice(0, MAX_RECENT);
         setRecent(next);
         try { localStorage.setItem(STORE, JSON.stringify(next)); } catch { /* ignore */ }
     }
@@ -61,9 +66,9 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
     }
 
     return (
-        <div className="search-page" role="dialog" aria-modal="true" aria-label="Search">
+        <div className="search-page" role="dialog" aria-modal="true" aria-label={t("Search")}>
             <form className="search-page-bar" role="search" onSubmit={e => { e.preventDefault(); remember(q); input.current?.blur(); }}>
-                <button type="button" className="search-page-back" onClick={onClose} aria-label="Close search">
+                <button type="button" className="search-page-back" onClick={onClose} aria-label={t("Close search")}>
                     <ArrowLeft size={22} />
                 </button>
                 <div className="search-page-field">
@@ -72,14 +77,14 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
                         ref={input}
                         type="search"
                         enterKeyHint="search"
-                        placeholder="Search shirts, brands, categories..."
+                        placeholder={t("Search shirts, brands, categories...")}
                         value={query}
                         onChange={e => setQuery(e.target.value)}
-                        aria-label="Search products"
+                        aria-label={t("Search products")}
                         autoComplete="off"
                     />
                     {query && (
-                        <button type="button" className="search-clear" onClick={() => { setQuery(""); input.current?.focus(); }} aria-label="Clear search">
+                        <button type="button" className="search-clear" onClick={() => { setQuery(""); input.current?.focus(); }} aria-label={t("Clear search")}>
                             <X size={16} />
                         </button>
                     )}
@@ -92,8 +97,8 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
                         {recent.length > 0 && (
                             <section className="search-section">
                                 <div className="search-section-head">
-                                    <h3>RECENT SEARCHES</h3>
-                                    <button onClick={() => forget()}>CLEAR</button>
+                                    <h3>{t("RECENT SEARCHES")}</h3>
+                                    <button onClick={() => forget()}>{t("CLEAR")}</button>
                                 </div>
                                 <ul className="search-recent">
                                     {recent.map(term => (
@@ -101,7 +106,7 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
                                             <button className="search-recent-term" onClick={() => setQuery(term)}>
                                                 <Clock size={15} /> {term}
                                             </button>
-                                            <button className="search-recent-remove" onClick={() => forget(term)} aria-label={`Remove ${term}`}>
+                                            <button className="search-recent-remove" onClick={() => forget(term)} aria-label={t("Remove {term}", { term })}>
                                                 <X size={14} />
                                             </button>
                                         </li>
@@ -111,18 +116,18 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
                         )}
 
                         <section className="search-section">
-                            <h3>BROWSE</h3>
+                            <h3>{t("BROWSE")}</h3>
                             <div className="search-browse">
                                 {categories.map(c => (
                                     <button key={c} onClick={() => onCategory(c)}>
-                                        {c} <ChevronRight size={16} />
+                                        {t(c)} <ChevronRight size={16} />
                                     </button>
                                 ))}
                             </div>
                         </section>
 
                         <section className="search-section">
-                            <h3>POPULAR</h3>
+                            <h3>{t("POPULAR")}</h3>
                             <div className="search-chips">
                                 {[...new Set(products.filter(p => !/placeholder/.test(p.image)).map(p => p.name))].slice(0, 6).map(term => (
                                     <button key={term} onClick={() => setQuery(term)}>{term}</button>
@@ -135,7 +140,7 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
                 {q && (
                     <section className="search-section">
                         <p className="search-count" aria-live="polite">
-                            {results.length} {results.length === 1 ? "result" : "results"} for “{q}”
+                            {plural(results.length, "{n} result", "{n} results")} {t("for")} “{q}”
                         </p>
                         {results.length > 0 ? (
                             <ul className="search-results-list">
@@ -145,7 +150,7 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
                                             <img {...pic(product.image, "thumb")} alt="" loading="lazy" />
                                             <span className="search-result-text">
                                                 <b>{product.name}</b>
-                                                <small>{product.category}{product.soldOut ? " · Sold out" : ""}</small>
+                                                <small>{t(product.category)}{product.soldOut ? ` · ${t("Sold out")}` : ""}</small>
                                             </span>
                                             <span className={`search-result-price ${product.comingSoon ? "soon" : ""}`}>{priceLabel(product)}</span>
                                         </button>
@@ -154,10 +159,10 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
                             </ul>
                         ) : (
                             <div className="search-none">
-                                <p>Nothing matches “{q}”. Try another word, or browse:</p>
+                                <p>{t("Nothing matches “{q}”. Try another word, or browse:", { q })}</p>
                                 <div className="search-browse">
                                     {categories.map(c => (
-                                        <button key={c} onClick={() => onCategory(c)}>{c} <ChevronRight size={16} /></button>
+                                        <button key={c} onClick={() => onCategory(c)}>{t(c)} <ChevronRight size={16} /></button>
                                     ))}
                                 </div>
                             </div>

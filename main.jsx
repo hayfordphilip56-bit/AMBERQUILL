@@ -42,6 +42,7 @@ import { useAccount, SignInPanel } from "./auth.jsx";
 import AccountPage from "./accountPage.jsx";
 import BackToTop from "./backToTop.jsx";
 import { track, trackVisit } from "./track.js";
+import { t, plural, LangRoot, LanguagePicker } from "./i18n.jsx";
 import CategoryHero, { categoryVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
@@ -414,7 +415,7 @@ function App() {
         setMenuOpen(false);
         const data = {
             title: "AMBERQUILL",
-            text: "Check out AMBERQUILL: tops and joggers from Accra, delivered across Ghana.",
+            text: t("Check out AMBERQUILL: tops and joggers from Accra, delivered across Ghana."),
             url: "https://amberquill.vercel.app/"
         };
         if (navigator.share) {
@@ -423,7 +424,7 @@ function App() {
         }
         try {
             await navigator.clipboard.writeText(data.url);
-            setShareNote("Link copied. Paste it anywhere to share AMBERQUILL.");
+            setShareNote(t("Link copied. Paste it anywhere to share AMBERQUILL."));
         } catch {
             window.open(`https://wa.me/?text=${encodeURIComponent(`${data.text} ${data.url}`)}`, "_blank", "noopener");
         }
@@ -522,7 +523,7 @@ function App() {
         setOrdersOpen(false);
         setCheckingOut(false);
         setCartOpen(true);
-        if (!added) setShareNote("Those pieces aren't available right now.");
+        if (!added) setShareNote(t("Those pieces aren't available right now."));
     }
 
     function openSaved(e) {
@@ -605,24 +606,24 @@ function App() {
     }
 
     function cardButtonText(product) {
-        if (product.soldOut) return "SOLD OUT";
-        if (product.comingSoon) return "COMING SOON";
-        return "CHOOSE SIZE";
+        if (product.soldOut) return t("SOLD OUT");
+        if (product.comingSoon) return t("COMING SOON");
+        return t("CHOOSE SIZE");
     }
 
     const navLinks = [
-        ["#home", "HOME"],
-        ["#shop", "SHOP"],
-        ["#search", "SEARCH"],
-        ["#orders", "MY ORDERS"],
-        ["#story", "OUR STORY"],
-        ["#contact", "CONTACT"],
-        ["#history", "HISTORY"],
-        ["#feedback", "FEEDBACK"],
-        ["#share", "SHARE"],
-        ["#help", "HELP"],
-        ["#privacy", "PRIVACY"],
-        ...(account.enabled ? [["#account", account.user ? "MY ACCOUNT" : "SIGN IN"]] : [])
+        ["#home", t("HOME")],
+        ["#shop", t("SHOP")],
+        ["#search", t("SEARCH")],
+        ["#orders", t("MY ORDERS")],
+        ["#story", t("OUR STORY")],
+        ["#contact", t("CONTACT")],
+        ["#history", t("HISTORY")],
+        ["#feedback", t("FEEDBACK")],
+        ["#share", t("SHARE")],
+        ["#help", t("HELP")],
+        ["#privacy", t("PRIVACY")],
+        ...(account.enabled ? [["#account", account.user ? t("MY ACCOUNT") : t("SIGN IN")]] : [])
     ];
     // Panels that open from the menu instead of scrolling the page.
     const panelOpeners = { "#story": openStory, "#help": openHelp, "#recent": openRecent, "#history": openRecent, "#orders": openOrders, "#account": openAccount, "#search": openSearchFromMenu, "#privacy": openPrivacy, "#feedback": openFeedback, "#contact": openContact, "#share": shareApp };
@@ -630,11 +631,11 @@ function App() {
     return (
         <div>
             <div className="announcement">
-                DELIVERY NATIONWIDE ACROSS GHANA • PAY WITH GHANAPAY
+                {t("DELIVERY NATIONWIDE ACROSS GHANA • PAY WITH GHANAPAY")}
             </div>
 
             <header className="header">
-                <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen}>
+                <button className="menu-button" onClick={() => setMenuOpen(!menuOpen)} aria-label={menuOpen ? t("Close menu") : t("Open menu")} aria-expanded={menuOpen}>
                     {menuOpen ? <X size={22} /> : <Menu size={22} />}
                 </button>
 
@@ -648,7 +649,7 @@ function App() {
 
                 <div className="header-actions">
                     <ThemeToggle mode={theme} onToggle={toggleTheme} />
-                    <button className="search-button header-cart" onClick={() => setCartOpen(true)} aria-label={`Cart, ${totalItems} ${totalItems === 1 ? "item" : "items"}`}>
+                    <button className="search-button header-cart" onClick={() => setCartOpen(true)} aria-label={`${t("Cart")}, ${plural(totalItems, "{n} item", "{n} items")}`}>
                         <ShoppingCart size={20} />
                         {totalItems > 0 && <b className="header-cart-badge" key={totalItems}>{totalItems}</b>}
                     </button>
@@ -663,8 +664,12 @@ function App() {
                                 {href === "#share" && <small>amberquill.vercel.app</small>}
                             </a>
                         ))}
-                        <a href="#saved" onClick={openSaved}>SAVED ({wishlist.length})</a>                        <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
+                        <a href="#saved" onClick={openSaved}>{t("SAVED")} ({wishlist.length})</a>                        <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
                         <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
+                        <div className="menu-lang">
+                            <span>{t("LANGUAGE")}</span>
+                            <LanguagePicker />
+                        </div>
                     </div>
                 )}
             </header>
@@ -675,13 +680,13 @@ function App() {
                     {account.enabled && account.ready && (
                         <button className="hero-account" onClick={openAccount}>
                             <UserRound size={15} />
-                            {account.user ? `HI, ${(account.user.name || "THERE").split(" ")[0].toUpperCase()}` : "SIGN IN / CREATE ACCOUNT"}
+                            {account.user ? t("HI, {name}", { name: (account.user.name || t("THERE")).split(" ")[0].toUpperCase() }) : t("SIGN IN / CREATE ACCOUNT")}
                         </button>
                     )}
-                    <p>ORIGINAL PIECES FROM ACCRA, GHANA</p>
-                    <h1>STYLE IS<br /><i>PERSONAL.</i></h1>
-                    <p>AMBERQUILL tops and joggers for everyday wear, delivered nationwide across Ghana.</p>
-                    <a href="#shop" className="hero-button">EXPLORE COLLECTION →</a>
+                    <p>{t("ORIGINAL PIECES FROM ACCRA, GHANA")}</p>
+                    <h1>{t("STYLE IS")}<br /><i>{t("PERSONAL.")}</i></h1>
+                    <p>{t("AMBERQUILL tops and joggers for everyday wear, delivered nationwide across Ghana.")}</p>
+                    <a href="#shop" className="hero-button">{t("EXPLORE COLLECTION →")}</a>
                 </div>
             </section>
             )}
@@ -690,22 +695,22 @@ function App() {
                 {page ? (
                     <div className={`category-head ${headVideo ? "with-video" : ""}`}>
                         {headVideo && <CategoryHero key={headVideo} video={headVideo} />}
-                        <a href="#shop" className="category-back">← ALL PIECES</a>
-                        <p className="eyebrow">AMBERQUILL {page.toUpperCase()}</p>
-                        <h2 className="category-title" aria-label={page}>
-                            {[...`${page.toUpperCase()}.`].map((ch, i) => (
+                        <a href="#shop" className="category-back">{t("← ALL PIECES")}</a>
+                        <p className="eyebrow">AMBERQUILL {t(page).toUpperCase()}</p>
+                        <h2 className="category-title" aria-label={t(page)}>
+                            {[...`${t(page).toUpperCase()}.`].map((ch, i) => (
                                 <span key={i} aria-hidden="true" style={{ "--i": i }}>{ch}</span>
                             ))}
                         </h2>
                         <span className="category-rule" />
                         <p className="category-count">
-                            {products.filter(p => inCategory(p, page)).length} pieces · Sizes M, L and XL · Delivered nationwide across Ghana
+                            {t("{n} pieces · Sizes M, L and XL · Delivered nationwide across Ghana", { n: products.filter(p => inCategory(p, page)).length })}
                         </p>
                         {showGenders && (
-                            <div className="sub-categories" role="group" aria-label={`${page} for`}>
+                            <div className="sub-categories" role="group" aria-label={t(page)}>
                                 {[null, ...GENDERS].map(g => (
                                     <button key={g || "all"} className={gender === g ? "on" : ""} aria-pressed={gender === g} onClick={() => setGender(g)}>
-                                        {g ? g : `All ${page.toLowerCase()}`}
+                                        {g ? t(g) : t("All {category}", { category: t(page).toLowerCase() })}
                                     </button>
                                 ))}
                             </div>
@@ -713,17 +718,17 @@ function App() {
                     </div>
                 ) : (
                     <>
-                        <p className="eyebrow reveal">CURATED FOR YOU</p>
-                        <h2 className="reveal">THE COLLECTION.</h2>
+                        <p className="eyebrow reveal">{t("CURATED FOR YOU")}</p>
+                        <h2 className="reveal">{t("THE COLLECTION.")}</h2>
                     </>
                 )}
 
                 <div className="shop-tools reveal">
-                    {!page && <p className="shop-showing">Showing <b>all pieces</b></p>}
+                    {!page && <p className="shop-showing">{t("Showing")} <b>{t("all pieces")}</b></p>}
 
-                    <button className="search search-open" onClick={goToSearch} aria-label="Search products">
+                    <button className="search search-open" onClick={goToSearch} aria-label={t("Search products")}>
                         <Search size={18} />
-                        <span>Search shirts, brands, categories...</span>
+                        <span>{t("Search shirts, brands, categories...")}</span>
                     </button>
                     <FilterButton open={filtersOpen} count={activeCount(filters)} onClick={() => setFiltersOpen(o => !o)} />
                 </div>
@@ -750,13 +755,13 @@ function App() {
                         >
                             <div className="product-image" onClick={() => showProduct(product)}>
                                 <img {...pic(product.image, "card")} alt={product.name} loading="lazy" />
-                                {product.soldOut && <span className="badge">SOLD OUT</span>}
-                                {!product.soldOut && product.comingSoon && <span className="badge light">COMING SOON</span>}
+                                {product.soldOut && <span className="badge">{t("SOLD OUT")}</span>}
+                                {!product.soldOut && product.comingSoon && <span className="badge light">{t("COMING SOON")}</span>}
 
                                 <button
                                     className={`wishlist ${wishlist.includes(product.id) ? "saved" : ""}`}
                                     onClick={e => { e.stopPropagation(); toggleWishlist(product.id); }}
-                                    aria-label={wishlist.includes(product.id) ? "Remove from saved" : "Save this item"}
+                                    aria-label={wishlist.includes(product.id) ? t("Remove from saved") : t("Save this item")}
                                     aria-pressed={wishlist.includes(product.id)}
                                 >
                                     <Heart size={20} fill={wishlist.includes(product.id) ? "currentColor" : "none"} />
@@ -778,20 +783,20 @@ function App() {
 
                 {filteredProducts.length === 0 && (
                     <div className="empty">
-                        <p>No products found{activeCount(filters) ? " with these filters" : ""}.</p>
-                        <button className="text-button" onClick={() => { setFilters(emptyFilters); if (page) window.location.hash = "shop"; }}>SHOW ALL PRODUCTS</button>
+                        <p>{activeCount(filters) ? t("No products found with these filters.") : t("No products found.")}</p>
+                        <button className="text-button" onClick={() => { setFilters(emptyFilters); if (page) window.location.hash = "shop"; }}>{t("SHOW ALL PRODUCTS")}</button>
                     </div>
                 )}
             </section>
 
             {recentProducts.length > 0 && (
-                <section className="recent" aria-label="Recently viewed">
+                <section className="recent" aria-label={t("Recently viewed")}>
                     <div className="recent-heading">
                         <div>
-                            <p className="eyebrow">PICK UP WHERE YOU LEFT OFF</p>
-                            <h2>RECENTLY <i>VIEWED.</i></h2>
+                            <p className="eyebrow">{t("PICK UP WHERE YOU LEFT OFF")}</p>
+                            <h2>{t("RECENTLY")} <i>{t("VIEWED.")}</i></h2>
                         </div>
-                        <button className="text-button" onClick={() => setRecent([])}>CLEAR</button>
+                        <button className="text-button" onClick={() => setRecent([])}>{t("CLEAR")}</button>
                     </div>
                     <div className="recent-row">
                         {recentProducts.map(product => (
@@ -802,7 +807,7 @@ function App() {
                                 </span>
                                 <span className="recent-name">{product.name}</span>
                                 <span className={`recent-price ${product.comingSoon ? "soon" : ""}`}>
-                                    {product.soldOut ? "Sold out" : priceLabel(product)}
+                                    {product.soldOut ? t("Sold out") : priceLabel(product)}
                                 </span>
                             </button>
                         ))}
@@ -812,49 +817,36 @@ function App() {
 
             <footer id="contact" className="reveal">
                 <h2>AMBERQUILL</h2>
-                <p>STYLE IS PERSONAL. FIND YOURS.</p>
+                <p>{t("STYLE IS PERSONAL. FIND YOURS.")}</p>
                 <div className={`contact-folder ${contactOpen ? "open" : ""}`}>
                     <button className="contact-folder-toggle" onClick={() => setContactOpen(o => !o)} aria-expanded={contactOpen} aria-controls="contact-folder-links">
                         {contactOpen ? <FolderOpen size={18} strokeWidth={1.6} /> : <Folder size={18} strokeWidth={1.6} />}
-                        <span>CONTACT US</span>
+                        <span>{t("CONTACT US")}</span>
                         <ChevronDown size={16} className="contact-chevron" />
                     </button>
                     <div id="contact-folder-links" className="contact-links" hidden={!contactOpen}>
                         <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer"><Instagram size={16} strokeWidth={1.6} /><span>INSTAGRAM<small>@{contact.instagram}</small></span></a>
-                        <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} strokeWidth={1.6} /><span>WHATSAPP<small>Chat or order with us</small></span></a>
-                        <a href={`mailto:${contact.email}`}><Mail size={16} strokeWidth={1.6} /><span>EMAIL US<small>{contact.email}</small></span></a>
+                        <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={16} strokeWidth={1.6} /><span>WHATSAPP<small>{t("Chat or order with us")}</small></span></a>
+                        <a href={`mailto:${contact.email}`}><Mail size={16} strokeWidth={1.6} /><span>{t("EMAIL US")}<small>{contact.email}</small></span></a>
                     </div>
                 </div>
-                <p>DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH GHANAPAY</p>
-                <p>© 2026 AMBERQUILL • ACCRA, GHANA • <a href="#privacy" className="footer-privacy" onClick={openPrivacy}>PRIVACY POLICY</a></p>
+                <p>{t("DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH GHANAPAY")}</p>
+                <p>© 2026 AMBERQUILL • ACCRA, GHANA • <a href="#privacy" className="footer-privacy" onClick={openPrivacy}>{t("PRIVACY POLICY")}</a></p>
+                <LanguagePicker className="footer-lang" />
                 <AppRatingBadge onRate={rateApp} />
-                <p className="site-credit">Website created by Philip Hayford</p>
+                <p className="site-credit">{t("Website created by Philip Hayford")}</p>
             </footer>
 
             {storyOpen && (
             <div className="overlay story-overlay" onClick={e => e.target === e.currentTarget && setStoryOpen(false)}>
-            <section className="story story-panel" role="dialog" aria-label="Our story">
-                <button className="product-close" onClick={() => setStoryOpen(false)} aria-label="Close"><X /></button>
-                <p className="eyebrow">OUR STORY</p>
-                <h2>FOUR FRIENDS.<br /><i>ONE DREAM.</i></h2>
-                <p>
-                    AMBERQUILL began with four friends and a shared desire
-                    to make something happen. No shortcuts, no guarantees.
-                    Just a vision, long nights, and a belief that style
-                    should feel personal.
-                </p>
-                <p>
-                    The road wasn't easy. There were setbacks, doubts, and
-                    moments when giving up seemed simpler. But through
-                    perseverance, and by the grace of God, what started as
-                    a conversation between friends became AMBERQUILL:
-                    a dream come true.
-                </p>
-                <p>
-                    Every piece we share carries that story. Thank you for
-                    being part of it.
-                </p>
-                <a href="#shop" onClick={() => setStoryOpen(false)}>DISCOVER THE COLLECTION →</a>
+            <section className="story story-panel" role="dialog" aria-label={t("Our story")}>
+                <button className="product-close" onClick={() => setStoryOpen(false)} aria-label={t("Close")}><X /></button>
+                <p className="eyebrow">{t("OUR STORY")}</p>
+                <h2>{t("FOUR FRIENDS.")}<br /><i>{t("ONE DREAM.")}</i></h2>
+                <p>{t("AMBERQUILL began with four friends and a shared desire to make something happen. No shortcuts, no guarantees. Just a vision, long nights, and a belief that style should feel personal.")}</p>
+                <p>{t("The road wasn't easy. There were setbacks, doubts, and moments when giving up seemed simpler. But through perseverance, and by the grace of God, what started as a conversation between friends became AMBERQUILL: a dream come true.")}</p>
+                <p>{t("Every piece we share carries that story. Thank you for being part of it.")}</p>
+                <a href="#shop" onClick={() => setStoryOpen(false)}>{t("DISCOVER THE COLLECTION →")}</a>
             </section>
             </div>
             )}
@@ -944,17 +936,17 @@ function App() {
                 <div className="overlay" onClick={e => e.target === e.currentTarget && setSavedOpen(false)}>
                     <div className="cart-panel saved-panel">
                         <div className="cart-heading">
-                            <h2>SAVED ({savedProducts.length})</h2>
-                            <button onClick={() => setSavedOpen(false)} aria-label="Close"><X /></button>
+                            <h2>{t("SAVED")} ({savedProducts.length})</h2>
+                            <button onClick={() => setSavedOpen(false)} aria-label={t("Close")}><X /></button>
                         </div>
 
                         {savedProducts.length === 0 ? (
                             <div className="saved-empty">
                                 <Heart size={36} strokeWidth={1.3} />
-                                <p>No saved items yet.</p>
-                                <p>Tap the ♡ on any product to save it for later.</p>
+                                <p>{t("No saved items yet.")}</p>
+                                <p>{t("Tap the ♡ on any product to save it for later.")}</p>
                                 <button className="checkout" onClick={() => { setSavedOpen(false); document.getElementById("shop")?.scrollIntoView({ behavior: "smooth" }); }}>
-                                    BROWSE THE COLLECTION
+                                    {t("BROWSE THE COLLECTION")}
                                 </button>
                             </div>
                         ) : (
@@ -963,10 +955,10 @@ function App() {
                                     <img {...pic(product.image, "thumb")} alt={product.name} />
                                     <div>
                                         <h3>{product.name}</h3>
-                                        <p className={product.comingSoon ? "soon" : ""}>{product.soldOut ? "Sold out" : priceLabel(product)}</p>
+                                        <p className={product.comingSoon ? "soon" : ""}>{product.soldOut ? t("Sold out") : priceLabel(product)}</p>
                                         <div className="saved-actions">
-                                            <button className="text-button" onClick={() => { setSavedOpen(false); showProduct(product); }}>VIEW</button>
-                                            <button className="text-button" onClick={() => toggleWishlist(product.id)}>REMOVE</button>
+                                            <button className="text-button" onClick={() => { setSavedOpen(false); showProduct(product); }}>{t("VIEW")}</button>
+                                            <button className="text-button" onClick={() => toggleWishlist(product.id)}>{t("REMOVE")}</button>
                                         </div>
                                     </div>
                                 </div>
@@ -996,10 +988,10 @@ function App() {
             {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !menuOpen && (
                 <a
                     className="whatsapp-float"
-                    href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a question.")}`}
+                    href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent(t("Hi AMBERQUILL, I have a question."))}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Chat with us on WhatsApp"
+                    aria-label={t("Chat with us on WhatsApp")}
                 >
                     <MessageCircle size={28} />
                 </a>
@@ -1034,12 +1026,12 @@ function App() {
                         ) : (
                             <>
                                 <div className="cart-heading">
-                                    <h2>YOUR CART ({totalItems})</h2>
-                                    <button onClick={closeCart} aria-label="Close"><X /></button>
+                                    <h2>{t("YOUR CART")} ({totalItems})</h2>
+                                    <button onClick={closeCart} aria-label={t("Close")}><X /></button>
                                 </div>
 
                                 {cart.length === 0 ? (
-                                    <p>Your cart is empty.</p>
+                                    <p>{t("Your cart is empty.")}</p>
                                 ) : (
                                     <>
                                         {cart.map(item => (
@@ -1047,19 +1039,19 @@ function App() {
                                                 <img {...pic(item.image, "thumb")} alt={item.name} />
                                                 <div>
                                                     <h3>{item.name}</h3>
-                                                    {item.size && <p className="cart-size">Size: {item.size}</p>}
+                                                    {item.size && <p className="cart-size">{t("Size")}: {item.size}</p>}
                                                     <p>{money(item.price)}</p>
                                                     <div className="quantity">
-                                                        <button onClick={() => changeQuantity(item.key, -1)} aria-label="Remove one"><Minus size={14} /></button>
+                                                        <button onClick={() => changeQuantity(item.key, -1)} aria-label={t("Remove one")}><Minus size={14} /></button>
                                                         {item.qty}
-                                                        <button onClick={() => changeQuantity(item.key, 1)} aria-label="Add one"><Plus size={14} /></button>
+                                                        <button onClick={() => changeQuantity(item.key, 1)} aria-label={t("Add one")}><Plus size={14} /></button>
                                                     </div>
                                                 </div>
                                             </div>
                                         ))}
 
                                         <section className="cart-summary" aria-labelledby="cart-summary-title">
-                                            <h3 id="cart-summary-title">CART SUMMARY</h3>
+                                            <h3 id="cart-summary-title">{t("CART SUMMARY")}</h3>
                                             <ul>
                                                 {cart.map(item => (
                                                     <li key={item.key}>
@@ -1068,15 +1060,15 @@ function App() {
                                                     </li>
                                                 ))}
                                             </ul>
-                                            <div className="cart-summary-row"><span>Items</span><span>{totalItems}</span></div>
-                                            <div className="cart-summary-row"><span>Subtotal</span><span>{money(totalPrice)}</span></div>
-                                            <div className="cart-summary-row"><span>Delivery</span><span>Confirmed on WhatsApp</span></div>
-                                            <div className="cart-summary-total"><span>TOTAL</span><span>{money(totalPrice)} <small>+ delivery</small></span></div>
-                                            <p className="cart-note">We deliver nationwide across Ghana. The delivery fee and time depend on your location, and we'll confirm both with you on WhatsApp.</p>
+                                            <div className="cart-summary-row"><span>{t("Items")}</span><span>{totalItems}</span></div>
+                                            <div className="cart-summary-row"><span>{t("Subtotal")}</span><span>{money(totalPrice)}</span></div>
+                                            <div className="cart-summary-row"><span>{t("Delivery")}</span><span>{t("Confirmed on WhatsApp")}</span></div>
+                                            <div className="cart-summary-total"><span>{t("TOTAL")}</span><span>{money(totalPrice)} <small>{t("+ delivery")}</small></span></div>
+                                            <p className="cart-note">{t("We deliver nationwide across Ghana. The delivery fee and time depend on your location, and we'll confirm both with you on WhatsApp.")}</p>
                                         </section>
 
-                                        <button className="checkout" onClick={() => requireAccount(() => { setCheckingOut(true); track("checkout", { total: totalPrice, items: totalItems }); }, "Please sign in or create a free account to place your order. Your cart is saved.")}>
-                                            PROCEED TO CHECKOUT
+                                        <button className="checkout" onClick={() => requireAccount(() => { setCheckingOut(true); track("checkout", { total: totalPrice, items: totalItems }); }, t("Please sign in or create a free account to place your order. Your cart is saved."))}>
+                                            {t("PROCEED TO CHECKOUT")}
                                         </button>
                                     </>
                                 )}
@@ -1091,10 +1083,12 @@ function App() {
 
 createRoot(document.getElementById("root")).render(
     <React.StrictMode>
-        <App />
-        <UpdatePrompt />
-        <ConnectionStatus />
-        <HumanCheck />
+        <LangRoot>
+            <App />
+            <UpdatePrompt />
+            <ConnectionStatus />
+            <HumanCheck />
+        </LangRoot>
         <AdminGate />
         <Analytics />
     </React.StrictMode>

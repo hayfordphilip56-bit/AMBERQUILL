@@ -1,10 +1,13 @@
 import React from "react";
 import { ArrowLeft } from "lucide-react";
+import { isFrench } from "./i18n.jsx";
 
 const UPDATED = "26 December 2026";
+const UPDATED_FR = "26 décembre 2026";
 
 // The shop's privacy policy (opened from the menu, the footer and the account page: #privacy).
 export default function PrivacyPage({ contact, onClose }) {
+    if (isFrench()) return <PrivacyFr contact={contact} onClose={onClose} />;
     return (
         <div className="acct-page privacy-page" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
             <div className="acct-bar">
@@ -38,7 +41,7 @@ export default function PrivacyPage({ contact, onClose }) {
                 </ul>
                 <h4>Kept only on your device</h4>
                 <ul>
-                    <li>Your cart, saved items, recently viewed pieces, browsing history, recent searches, light or dark mode and My orders are stored in your browser. You can clear them from History and My orders, or by clearing the site's data in your browser.</li>
+                    <li>Your cart, saved items, recently viewed pieces, browsing history, recent searches, light or dark mode, language and My orders are stored in your browser. You can clear them from History and My orders, or by clearing the site's data in your browser.</li>
                 </ul>
 
                 <h3>2. Why we use it</h3>
@@ -76,6 +79,86 @@ export default function PrivacyPage({ contact, onClose }) {
                 <ul className="privacy-contact">
                     <li>Email: <a href={`mailto:${contact.email}?subject=${encodeURIComponent("Privacy request")}`}>{contact.email}</a></li>
                     <li>WhatsApp: <a href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Hi AMBERQUILL, I have a privacy question.")}`} target="_blank" rel="noopener noreferrer">chat with us</a></li>
+                    <li>AMBERQUILL, Accra, Ghana</li>
+                </ul>
+            </div>
+        </div>
+    );
+}
+
+// The same policy in French.
+function PrivacyFr({ contact, onClose }) {
+    return (
+        <div className="acct-page privacy-page" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+            <div className="acct-bar">
+                <button className="acct-back" onClick={onClose} aria-label="Fermer la politique de confidentialité"><ArrowLeft size={22} /></button>
+                <h2 id="privacy-title">POLITIQUE DE CONFIDENTIALITÉ</h2>
+            </div>
+            <div className="acct-body privacy-body">
+                <p className="privacy-updated">Dernière mise à jour : {UPDATED_FR}</p>
+                <p className="privacy-lead">
+                    AMBERQUILL est une boutique de vêtements à Accra, au Ghana. Cette page explique quelles informations le site et
+                    l'application AMBERQUILL recueillent, pourquoi, et les choix dont vous disposez. Nous la gardons courte et simple.
+                </p>
+
+                <h3>1. Ce que nous recueillons</h3>
+                <h4>Si vous créez un compte</h4>
+                <ul>
+                    <li>Votre <b>nom</b> et votre <b>adresse e-mail</b>, et si vous vous êtes inscrit avec Google ou avec un e-mail et un mot de passe.</li>
+                    <li>Votre <b>photo de profil</b>, si vous en ajoutez une. Elle est réduite en un petit carré sur votre téléphone avant d'être envoyée. Si vous vous connectez avec Google, nous affichons votre photo Google jusqu'à ce que vous la changiez.</li>
+                    <li>Nous ne voyons et ne conservons jamais votre mot de passe. La connexion est gérée par Google Firebase.</li>
+                </ul>
+                <h4>Quand vous passez une commande</h4>
+                <ul>
+                    <li>Les informations de livraison saisies au paiement (nom, numéro de téléphone, adresse, quartier et remarques) sont placées dans un message WhatsApp que vous nous envoyez vous-même. Nous les utilisons uniquement pour confirmer, livrer et suivre votre commande.</li>
+                    <li>Une copie de votre commande est conservée <b>sur votre propre téléphone</b> dans Mes commandes, pour que vous puissiez la renvoyer ou commander à nouveau. Elle n'est pas enregistrée sur nos serveurs.</li>
+                    <li>Le paiement se fait en dehors de ce site, via GhanaPay ou le mobile money. Nous ne demandons et ne conservons jamais de code de carte ou de portefeuille.</li>
+                </ul>
+                <h4>Avis et commentaires</h4>
+                <ul>
+                    <li>Les <b>avis</b> affichent publiquement sur la page du produit le nom que vous saisissez, votre note et votre texte. Si vous êtes connecté, l'avis est aussi lié à votre compte pour que vous puissiez le retrouver ou le supprimer plus tard.</li>
+                    <li>Les <b>commentaires</b> (et les coordonnées que vous choisissez d'ajouter) ne sont vus que par l'équipe AMBERQUILL.</li>
+                </ul>
+                <h4>Conservé uniquement sur votre appareil</h4>
+                <ul>
+                    <li>Votre panier, vos favoris, les articles vus récemment, votre historique, vos recherches récentes, le mode clair ou sombre, la langue et Mes commandes sont enregistrés dans votre navigateur. Vous pouvez les effacer depuis Historique et Mes commandes, ou en effaçant les données du site dans votre navigateur.</li>
+                </ul>
+
+                <h3>2. Pourquoi nous les utilisons</h3>
+                <ul>
+                    <li>Pour vous permettre de vous connecter, de commander et de voir votre compte.</li>
+                    <li>Pour livrer vos commandes et répondre à vos messages.</li>
+                    <li>Pour montrer les avis aux autres clients.</li>
+                    <li>Pour voir quels articles plaisent, corriger les problèmes et améliorer la boutique.</li>
+                    <li>Pour protéger la boutique du spam, des robots et des fausses commandes.</li>
+                </ul>
+                <p>Nous ne vendons pas vos informations et ne les utilisons pas pour de la publicité.</p>
+
+                <h3>3. Combien de temps nous les gardons</h3>
+                <ul>
+                    <li>Informations du compte et photos de profil : jusqu'à ce que vous nous demandiez de supprimer votre compte.</li>
+                    <li>Avis : jusqu'à ce que vous les supprimiez (depuis votre compte) ou que vous nous le demandiez.</li>
+                    <li>Commentaires : tant qu'ils nous aident à nous améliorer, et vous pouvez nous demander de les supprimer.</li>
+                </ul>
+
+                <h3>4. Vos choix et vos droits</h3>
+                <ul>
+                    <li>Vous pouvez parcourir toute la boutique sans compte. Un compte n'est nécessaire que pour commander.</li>
+                    <li>Vous pouvez changer ou retirer votre photo de profil et supprimer vos avis depuis votre compte.</li>
+                    <li>Vous pouvez nous demander une copie des informations que nous détenons sur vous, ou nous demander de les corriger ou de les supprimer, y compris votre compte entier. Contactez-nous simplement ci-dessous.</li>
+                </ul>
+
+                <h3>5. Sécurité</h3>
+                <p>Le site utilise une connexion sécurisée (HTTPS). Seul le propriétaire d'AMBERQUILL peut ouvrir le tableau de bord, avec un code privé. Aucun système n'est parfait, mais nous prenons soin de protéger vos informations.</p>
+
+                <h3>6. Modifications</h3>
+                <p>Si nous modifions cette politique, nous la mettrons à jour ici et changerons la date en haut de la page.</p>
+
+                <h3>7. Nous contacter</h3>
+                <p>Pour toute question ou demande concernant vos informations :</p>
+                <ul className="privacy-contact">
+                    <li>E-mail : <a href={`mailto:${contact.email}?subject=${encodeURIComponent("Demande de confidentialité")}`}>{contact.email}</a></li>
+                    <li>WhatsApp : <a href={`https://wa.me/${contact.whatsapp}?text=${encodeURIComponent("Bonjour AMBERQUILL, j'ai une question sur la confidentialité.")}`} target="_blank" rel="noopener noreferrer">discutez avec nous</a></li>
                     <li>AMBERQUILL, Accra, Ghana</li>
                 </ul>
             </div>

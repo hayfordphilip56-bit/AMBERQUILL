@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Sun, Moon } from "lucide-react";
+import { t } from "./i18n.jsx";
 
 // Light / dark. Until a visitor taps the sun/moon beside AMBERQUILL, the site follows their
 // device's own light or dark setting. index.html applies the saved choice before the page is drawn.
@@ -50,8 +51,8 @@ export function ThemeToggle({ mode, onToggle }) {
         <button
             className={`theme-toggle ${dark ? "is-dark" : "is-light"}`}
             onClick={onToggle}
-            aria-label={dark ? "Dark mode is on. Switch to light mode" : "Light mode is on. Switch to dark mode"}
-            title={dark ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={dark ? t("Dark mode is on. Switch to light mode") : t("Light mode is on. Switch to dark mode")}
+            title={dark ? t("Switch to light mode") : t("Switch to dark mode")}
         >
             <span className="theme-icon sun" aria-hidden="true"><Sun size={15} strokeWidth={2.2} /></span>
             <span className="theme-icon moon" aria-hidden="true"><Moon size={14} strokeWidth={2.2} fill="currentColor" /></span>
