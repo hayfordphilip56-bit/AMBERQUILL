@@ -12,6 +12,7 @@ import UpdatePrompt from "./updatePrompt.jsx";
 import ConnectionStatus from "./connection.jsx";
 import HumanCheck from "./humanCheck.jsx";
 import { AppRatingBadge, RatePrompt } from "./appRating.jsx";
+import NotifyInvite from "./notifyInvite.jsx";
 
 /* global __BUILD_ID__ */
 // Save a copy of the shop on the device so the app keeps working on weak or no internet.
@@ -222,6 +223,7 @@ function App() {
     const [menuOpen, setMenuOpen] = useState(false);
     const [storyOpen, setStoryOpen] = useState(false);
     const [helpOpen, setHelpOpen] = useState(false);
+    const [justOrdered, setJustOrdered] = useState(false); // invites the customer to switch notifications on
     const [shareNote, setShareNote] = useState("");
     const [theme, toggleTheme] = useTheme();
     const [recentOpen, setRecentOpen] = useState(false);
@@ -882,6 +884,7 @@ function App() {
             {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !menuOpen && (
                 <RatePrompt ready={recent.length >= 3} onRate={rateApp} />
             )}
+            <NotifyInvite ordered={justOrdered} paused={cartOpen || Boolean(openProduct) || storyOpen || savedOpen || helpOpen || recentOpen || feedbackOpen || ordersOpen || menuOpen || Boolean(signIn)} />
 
             {signIn && (
                 <SignInPanel
@@ -1024,7 +1027,7 @@ function App() {
                                 whatsapp={contact.whatsapp}
                                 onBack={() => setCheckingOut(false)}
                                 onClose={closeCart}
-                                onComplete={order => { track("order", { code: order.code, total: order.total, items: order.items.reduce((s, i) => s + i.qty, 0) }); setCart([]); setOrders(list => [order, ...list.filter(o => o.code !== order.code)]); }}
+                                onComplete={order => { track("order", { code: order.code, total: order.total, items: order.items.reduce((s, i) => s + i.qty, 0) }); setCart([]); setOrders(list => [order, ...list.filter(o => o.code !== order.code)]); setJustOrdered(true); }}
                             />
                         ) : (
                             <>

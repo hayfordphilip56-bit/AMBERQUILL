@@ -36,9 +36,13 @@ export function RatePrompt({ ready, onRate }) {
     useEffect(() => {
         if (!ready) return;
         let skip = true;
-        try { skip = Boolean(localStorage.getItem(ASKED) || localStorage.getItem(RATED)); } catch { /* ignore */ }
+        // One invite card per visit (this or the notifications one), so customers aren't asked twice.
+        try { skip = Boolean(localStorage.getItem(ASKED) || localStorage.getItem(RATED) || sessionStorage.getItem("amberquill-prompted") === "1"); } catch { /* ignore */ }
         if (skip) return;
-        const timer = setTimeout(() => setShow(true), 2500);
+        const timer = setTimeout(() => {
+            try { if (sessionStorage.getItem("amberquill-prompted") === "1") return; sessionStorage.setItem("amberquill-prompted", "1"); } catch { /* ignore */ }
+            setShow(true);
+        }, 2500);
         return () => clearTimeout(timer);
     }, [ready]);
 
