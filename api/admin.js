@@ -1,35 +1,28 @@
-import { timingSafeEqual } from "node:crypto";
-import { configured, redis, readAll, clean, send } from "./_store.js";
+import { configured, redis, pipeline, readAll, clean, send, isAdmin } from "./_store.js";
 
 // Owner-only. Needs the ADMIN_KEY passcode (set in Vercel → Settings → Environment Variables)
 // sent in the "x-admin-key" header.
 //   GET    /api/admin                          → all reviews, feedback, customer sign-ups and shop activity
 //   DELETE /api/admin?type=review|feedback&id= → remove one
-function allowed(req) {
-    const expected = process.env.ADMIN_KEY || "";
-    const given = String(req.headers["x-admin-key"] || "");
-    if (!expected || given.length !== expected.length) return false;
-    return timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-}
-
 export default async function handler(req, res) {
     if (!configured()) return send(res, 503, { error: "not_configured" });
     if (!process.env.ADMIN_KEY) return send(res, 503, { error: "no_admin_key" });
-    if (!allowed(req)) {
+    if (!isAdmin(req)) {
         await new Promise(r => setTimeout(r, 800)); // slow down guessing
         return send(res, 401, { error: "wrong_key" });
     }
 
     try {
         if (req.method === "GET") {
-            // The last 30 days, newest first, for the activity charts.
-            const days = Array.from({ length: 30 }, (_, i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
-            const [reviews, feedback, users, events, ...perDay] = await Promise.all([
+            // The last 60 days, newest first, for the activity charts (30 shown, 30 more to compare with).
+            const days = Array.from({ length: 60 }, (_, i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
+            const [reviews, feedback, users, events, pushCount, pushSent, brandsFlat, modelsFlat, ...perDay] = await Promise.all([
                 readAll("reviews"), readAll("feedback"), readAll("users"),
                 redis("LRANGE", "activity", 0, -1),
-                ...days.map(d => redis("HGETALL", `daily:${d}`)),
-                ...days.map(d => redis("PFCOUNT", `visitors:${d}`))
-            ]);
+                redis("HLEN", "push"), redis("LRANGE", "push-sent", 0, 19),
+                redis("HGETALL", "brands"), redis("HGETALL", "models"),
+                pipeline([...days.map(d => ["HGETALL", `daily:${d}`]), ...days.map(d => ["PFCOUNT", `visitors:${d}`])])
+            ]).then(([a, b, c, d, e, f, g, h, perDayAll]) => [a, b, c, d, e, f, g, h, ...perDayAll]);
             const counts = perDay.slice(0, days.length);
             const visitors = perDay.slice(days.length);
             const daily = days.map((day, i) => {
@@ -39,7 +32,14 @@ export default async function handler(req, res) {
                 return row;
             });
             const activity = (events || []).map(e => { try { return JSON.parse(e); } catch { return null; } }).filter(Boolean);
-            return send(res, 200, { reviews, feedback, users, activity, daily, accounts: Boolean(process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID) });
+            const pairs = flat => { const out = []; for (let j = 0; j < (flat || []).length; j += 2) out.push([flat[j], Number(flat[j + 1]) || 0]); return out.sort((a, b) => b[1] - a[1]); };
+            const devices = {
+                brands: pairs(brandsFlat).map(([brand, count]) => ({ brand, count })),
+                models: pairs(modelsFlat).slice(0, 30).map(([key, count]) => { const [brand, model] = key.split("|"); return { brand, model, count }; })
+            };
+            const sent = (pushSent || []).map(e => { try { return JSON.parse(e); } catch { return null; } }).filter(Boolean);
+            const push = { ready: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY), subscribers: Number(pushCount) || 0, sent };
+            return send(res, 200, { reviews, feedback, users, activity, daily, push, devices, accounts: Boolean(process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID) });
         }
         if (req.method === "DELETE") {
             const params = new URL(req.url, "http://x").searchParams;

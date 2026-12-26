@@ -1,4 +1,5 @@
 import { configured, redis, clean, tooMany, readBody, send } from "./_store.js";
+import { deviceOf } from "./_device.js";
 
 // Shop activity for the owner dashboard: visits, product views, add to cart, saves, searches,
 // checkouts and orders. Anonymous: a random visitor number from the browser, the kind of device,
@@ -26,7 +27,7 @@ export default async function handler(req, res) {
             type,
             at: Date.now(),
             visitor: clean(body.visitor, 24),
-            device: /iPad|Tablet/i.test(ua) ? "Tablet" : /Mobi|Android|iPhone/i.test(ua) ? "Phone" : "Computer",
+            device: deviceOf(ua).kind,
             place: [city, country].filter(Boolean).join(", ")
         };
         if (body.product != null) event.product = clean(body.product, 40);
@@ -38,13 +39,27 @@ export default async function handler(req, res) {
         if (Number.isFinite(Number(body.total))) event.total = Math.max(0, Math.round(Number(body.total)));
         if (Number.isFinite(Number(body.items))) event.items = Math.max(0, Math.round(Number(body.items)));
 
+        // The make of phone, counted once per visitor (all time) for the dashboard's "Phones" chart.
+        let newDevice = null;
+        if (type === "visit") {
+            const d = deviceOf(ua, clean(body.model, 40));
+            event.brand = d.brand;
+            if (d.model) event.model = d.model;
+            event.os = d.os;
+            if (event.visitor) newDevice = d;
+        }
+
         const day = new Date(event.at + 0).toISOString().slice(0, 10); // Ghana is on GMT, so UTC days match
         const dayKey = `daily:${day}`;
         await Promise.all([
             redis("LPUSH", "activity", JSON.stringify(event)).then(() => redis("LTRIM", "activity", 0, KEEP - 1)),
             redis("HINCRBY", dayKey, type, 1),
             event.visitor && type === "visit" ? redis("PFADD", `visitors:${day}`, event.visitor) : null,
-            type === "order" && event.total ? redis("HINCRBY", dayKey, "sales", event.total) : null
+            type === "order" && event.total ? redis("HINCRBY", dayKey, "sales", event.total) : null,
+            newDevice ? redis("SADD", "device-visitors", event.visitor).then(added => added ? Promise.all([
+                redis("HINCRBY", "brands", newDevice.brand, 1),
+                newDevice.model ? redis("HINCRBY", "models", `${newDevice.brand}|${newDevice.model}`, 1) : null
+            ]) : null) : null
         ]);
         await Promise.all([redis("EXPIRE", dayKey, DAY_TTL), type === "visit" ? redis("EXPIRE", `visitors:${day}`, DAY_TTL) : null]);
         return send(res, 204, {});

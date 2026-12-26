@@ -1,4 +1,6 @@
-// Shared helpers for the review, feedback and owner-dashboard functions.
+import { timingSafeEqual } from "node:crypto";
+
+// Shared helpers for the review, feedback, notification and owner-dashboard functions.
 // Data is kept in an Upstash Redis database connected to the Vercel project
 // (Vercel → Storage → Upstash Redis). Files starting with "_" are not public URLs.
 
@@ -16,6 +18,19 @@ export async function redis(...command) {
     const data = await res.json();
     if (!res.ok || data.error) throw new Error(data.error || `Redis error ${res.status}`);
     return data.result;
+}
+
+// Many commands in one request (Upstash "pipeline"); returns each command's result in order.
+export async function pipeline(commands) {
+    if (!commands.length) return [];
+    const res = await fetch(`${URL_}/pipeline`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+        body: JSON.stringify(commands)
+    });
+    const data = await res.json();
+    if (!res.ok || !Array.isArray(data)) throw new Error(data?.error || `Redis error ${res.status}`);
+    return data.map(d => (d.error ? null : d.result));
 }
 
 // All entries of a hash, newest first.
@@ -51,6 +66,14 @@ export async function readBody(req) {
     if (req.body && typeof req.body === "object") return req.body;
     if (typeof req.body === "string") { try { return JSON.parse(req.body); } catch { return {}; } }
     return {};
+}
+
+// True when the request carries the owner's ADMIN_KEY passcode in the "x-admin-key" header.
+export function isAdmin(req) {
+    const expected = process.env.ADMIN_KEY || "";
+    const given = String(req.headers["x-admin-key"] || "");
+    if (!expected || given.length !== expected.length) return false;
+    return timingSafeEqual(Buffer.from(given), Buffer.from(expected));
 }
 
 export function send(res, status, data) {

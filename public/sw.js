@@ -4,7 +4,8 @@
    - Images, styles and scripts: use the saved copy, refresh it in the background.
    - Product photos (from Unsplash): saved on the phone the first time they're seen, then shown instantly
      from the saved copy. The shop also saves every product photo ahead of time when the phone is idle.
-   - version.json: always from the internet (used by the "New update available" prompt). */
+   - version.json: always from the internet (used by the "New update available" prompt).
+   - Notifications: shows the shop's push messages, and opens the shop when one is tapped. */
 
 const CACHE = "amberquill-v4";
 const PHOTOS = "amberquill-photos-v1";   // kept across updates, so photos never need downloading again
@@ -124,4 +125,33 @@ self.addEventListener("fetch", event => {
     } else if (/\.(js|css|png|jpe?g|svg|webp|gif|woff2?|json|webmanifest)$/.test(url.pathname)) {
         event.respondWith(fileRequest(request));
     }
+});
+
+// A notification from the shop (sent from the owner dashboard).
+self.addEventListener("push", event => {
+    let data = {};
+    try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() }; }
+    const title = data.title || "AMBERQUILL";
+    event.waitUntil(self.registration.showNotification(title, {
+        body: data.body || "",
+        icon: "/icons/icon-192.png",
+        badge: "/brand/quill-small.png",
+        tag: data.tag || undefined,
+        data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/" }
+    }));
+});
+
+// Tapping a notification opens the shop (or brings it to the front) at the right page.
+self.addEventListener("notificationclick", event => {
+    event.notification.close();
+    const url = new URL(event.notification.data?.url || "/", self.location.origin).href;
+    event.waitUntil((async () => {
+        const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+        const shop = open.find(c => new URL(c.url).origin === self.location.origin);
+        if (shop) {
+            await shop.focus();
+            return shop.navigate ? shop.navigate(url).catch(() => {}) : undefined;
+        }
+        return self.clients.openWindow(url);
+    })());
 });

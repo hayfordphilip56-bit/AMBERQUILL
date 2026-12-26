@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut, UserPlus } from "lucide-react";
+import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut, UserPlus, Search, Smartphone } from "lucide-react";
 import { Stars } from "./reviews.jsx";
 import ActivityView from "./adminActivity.jsx";
+import { PhonesView, NotifyView, CountUp } from "./adminViews.jsx";
+import productList from "./products.json";
 
 const KEY_STORE = "amberquill-admin-key";
 const SEEN_STORE = "amberquill-admin-seen";
@@ -30,6 +32,8 @@ export default function AdminDashboard() {
     const [data, setData] = useState({ reviews: [], feedback: [], users: [], activity: [], daily: [] });
     const [lastSeen, setLastSeen] = useState(0);
     const [tab, setTab] = useState("activity");
+    const [query, setQuery] = useState("");
+    const [updatedAt, setUpdatedAt] = useState(0);
 
     useEffect(() => {
         const onHash = () => setOpen(location.hash === "#admin");
@@ -56,6 +60,7 @@ export default function AdminDashboard() {
             try { previous = Number(localStorage.getItem(SEEN_STORE)) || 0; localStorage.setItem(SEEN_STORE, String(Date.now())); } catch { /* ignore */ }
             setLastSeen(l => l || previous);
             setData({ users: [], activity: [], daily: [], ...body });
+            setUpdatedAt(Date.now());
             setStatus("ready");
         } catch {
             setStatus("error");
@@ -63,6 +68,13 @@ export default function AdminDashboard() {
     }, []);
 
     useEffect(() => { if (open && key) load(key); }, [open, key, load]);
+
+    // Live: refresh every minute while the dashboard is open and on screen.
+    useEffect(() => {
+        if (!open || !key || status !== "ready") return;
+        const timer = setInterval(() => { if (document.visibilityState === "visible") load(key); }, 60000);
+        return () => clearInterval(timer);
+    }, [open, key, status, load]);
 
     function signIn(e) {
         e.preventDefault();
@@ -111,6 +123,12 @@ export default function AdminDashboard() {
         return data.users.filter(u => u.at >= from).length;
     };
     const fbRatings = data.feedback.map(f => f.rating).filter(Boolean);
+    // The search box on the feedback, reviews and sign-ups tabs: any word in any field.
+    const matching = list => {
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        if (!words.length) return list;
+        return list.filter(item => { const text = JSON.stringify(item).toLowerCase(); return words.every(w => text.includes(w)); });
+    };
 
     return (
         <div className="admin" role="dialog" aria-modal="true" aria-labelledby="admin-title">
@@ -119,6 +137,7 @@ export default function AdminDashboard() {
                     <div>
                         <p className="eyebrow">AMBERQUILL · PRIVATE</p>
                         <h1 id="admin-title">Owner dashboard</h1>
+                        {status === "ready" && updatedAt > 0 && <p className="adm-live"><i /> LIVE · updated {new Date(updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</p>}
                     </div>
                     <div className="admin-tools">
                         {signedIn && <button onClick={() => load(key)} aria-label="Refresh"><RefreshCw size={18} className={status === "loading" ? "spinning" : ""} /></button>}
@@ -165,7 +184,7 @@ export default function AdminDashboard() {
                         <div className="admin-signups">
                             <UserPlus size={20} />
                             <div>
-                                <b>{data.users.length}</b>
+                                <b><CountUp value={data.users.length} /></b>
                                 <span>{data.users.length === 1 ? "person has" : "people have"} signed up</span>
                             </div>
                             <ul>
@@ -184,7 +203,13 @@ export default function AdminDashboard() {
 
                         <div className="admin-tabs" role="tablist">
                             <button role="tab" aria-selected={tab === "activity"} className={tab === "activity" ? "on" : ""} onClick={() => setTab("activity")}>
-                                ACTIVITY
+                                OVERVIEW
+                            </button>
+                            <button role="tab" aria-selected={tab === "phones"} className={tab === "phones" ? "on" : ""} onClick={() => setTab("phones")}>
+                                PHONES
+                            </button>
+                            <button role="tab" aria-selected={tab === "notify"} className={tab === "notify" ? "on" : ""} onClick={() => setTab("notify")}>
+                                NOTIFY{data.push?.subscribers ? ` (${data.push.subscribers})` : ""}
                             </button>
                             <button role="tab" aria-selected={tab === "feedback"} className={tab === "feedback" ? "on" : ""} onClick={() => setTab("feedback")}>
                                 FEEDBACK ({data.feedback.length}){newFeedback > 0 && <i>{newFeedback} new</i>}
@@ -197,12 +222,21 @@ export default function AdminDashboard() {
                             </button>
                         </div>
 
-                        {tab === "activity" && <ActivityView data={data} />}
+                        {["feedback", "reviews", "users"].includes(tab) && (
+                            <label className="adm-search">
+                                <Search size={15} />
+                                <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={`Search ${tab === "users" ? "sign-ups" : tab}…`} aria-label="Search" />
+                            </label>
+                        )}
+
+                        {tab === "activity" && <ActivityView data={data} onPhones={() => setTab("phones")} />}
+                        {tab === "phones" && <PhonesView devices={data.devices} users={data.users} activity={data.activity} />}
+                        {tab === "notify" && <NotifyView push={data.push} products={productList} adminKey={key} onSent={() => load(key)} />}
 
                         {tab === "feedback" && (
                             data.feedback.length === 0 ? <p className="admin-empty">No feedback yet. It will appear here as soon as a customer sends some.</p> : (
                                 <ul className="admin-list">
-                                    {data.feedback.map(f => {
+                                    {matching(data.feedback).map(f => {
                                         const reply = replyLink(f.contact);
                                         return (
                                             <li key={f.id} className={f.at > lastSeen ? "new" : ""}>
@@ -233,7 +267,7 @@ export default function AdminDashboard() {
                                 </p>
                             ) : (
                                 <ul className="admin-list">
-                                    {data.users.map(u => (
+                                    {matching(data.users).map(u => (
                                         <li key={u.id} className={u.at > lastSeen ? "new" : ""}>
                                             <div className="admin-item-top">
                                                 <span className="admin-mood">{u.name || "No name"}</span>
@@ -241,6 +275,7 @@ export default function AdminDashboard() {
                                                 <span className="admin-date">{when(u.at)}</span>
                                             </div>
                                             <p className="admin-meta">{u.email || "No email shared"} · signed up with {u.provider}</p>
+                                            {u.devices?.length > 0 && <p className="admin-meta adm-devices"><Smartphone size={12} /> {u.devices.map(d => d.model ? `${d.brand} ${d.model}` : d.brand).join(" · ")}</p>}
                                             {u.email && <div className="admin-actions"><a href={`mailto:${u.email}`}>Email</a></div>}
                                         </li>
                                     ))}
@@ -251,7 +286,7 @@ export default function AdminDashboard() {
                         {tab === "reviews" && (
                             data.reviews.length === 0 ? <p className="admin-empty">No reviews yet. They'll appear here and on the product pages.</p> : (
                                 <ul className="admin-list">
-                                    {data.reviews.map(r => (
+                                    {matching(data.reviews).map(r => (
                                         <li key={r.id} className={r.at > lastSeen ? "new" : ""}>
                                             <div className="admin-item-top">
                                                 <Stars value={r.rating} size={14} />

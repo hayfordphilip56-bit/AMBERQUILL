@@ -43,6 +43,7 @@ import AccountPage from "./accountPage.jsx";
 import BackToTop from "./backToTop.jsx";
 import { track, trackVisit } from "./track.js";
 import { t, plural, LangRoot, LanguagePicker } from "./i18n.jsx";
+import { NotificationSwitch } from "./notify.jsx";
 import CategoryHero, { categoryVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
@@ -666,6 +667,7 @@ function App() {
                         ))}
                         <a href="#saved" onClick={openSaved}>{t("SAVED")} ({wishlist.length})</a>                        <a href={`https://instagram.com/${contact.instagram}`} target="_blank" rel="noopener noreferrer">INSTAGRAM</a>
                         <a href={`https://wa.me/${contact.whatsapp}`} target="_blank" rel="noopener noreferrer">WHATSAPP</a>
+                        <NotificationSwitch variant="menu" />
                         <div className="menu-lang">
                             <span>{t("LANGUAGE")}</span>
                             <LanguagePicker />
@@ -901,6 +903,7 @@ function App() {
                     onHistory={() => setRecentOpen(true)}
                     onProduct={showProduct}
                     onPrivacy={openPrivacy}
+                    onHelp={e => { e.preventDefault(); setHelpOpen(true); }}
                 />
             )}
 

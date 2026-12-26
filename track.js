@@ -27,11 +27,23 @@ export function track(type, details = {}) {
     }
 }
 
+// The phone's model code, e.g. "SM-A155F" (Android Chrome tells pages this when asked; iPhones
+// and other browsers don't, and the dashboard then goes by the browser's description).
+let modelCode;
+export async function deviceModel() {
+    if (modelCode !== undefined) return modelCode;
+    try {
+        const hints = await navigator.userAgentData?.getHighEntropyValues?.(["model"]);
+        modelCode = String(hints?.model || "").slice(0, 40);
+    } catch { modelCode = ""; }
+    return modelCode;
+}
+
 // One "visit" per browser tab session.
-export function trackVisit() {
+export async function trackVisit() {
     try {
         if (sessionStorage.getItem("amberquill-visit")) return;
         sessionStorage.setItem("amberquill-visit", "1");
     } catch { /* still count it */ }
-    track("visit", { page: location.hash.replace("#", "") || "home" });
+    track("visit", { page: location.hash.replace("#", "") || "home", model: await deviceModel() });
 }

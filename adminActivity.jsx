@@ -2,6 +2,11 @@ import React, { useMemo, useState } from "react";
 import {
     Users, Eye, ShoppingCart, CreditCard, PackageCheck, Search, Heart, Share2, LayoutGrid, UserPlus, Star, MessageSquare, Smartphone, MapPin
 } from "lucide-react";
+import { CountUp, Delta, Sparkline, TrendChart, Funnel } from "./adminViews.jsx";
+import productList from "./products.json";
+import { photo } from "./images.js";
+
+const PHOTO = Object.fromEntries(productList.map(p => [p.name, p.image]));
 
 const money = n => `GH₵${Number(n || 0).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const PERIODS = [["1", "Today"], ["7", "7 days"], ["30", "30 days"]];
@@ -63,7 +68,7 @@ function TopList({ title, rows, empty }) {
     );
 }
 
-export default function ActivityView({ data }) {
+export default function ActivityView({ data, onPhones }) {
     const [period, setPeriod] = useState("7");
     const [filter, setFilter] = useState("all");
     const [shown, setShown] = useState(40);
@@ -77,11 +82,16 @@ export default function ActivityView({ data }) {
     // Daily counts (kept on the server for a long time) for the totals.
     const daily = data.daily || [];
     const inPeriod = daily.slice(0, days);
-    const sum = key => inPeriod.reduce((s, d) => s + (d[key] || 0), 0);
-    const totals = {
+    const before = daily.slice(days, days * 2);
+    const sumOf = rows => key => rows.reduce((s, d) => s + (d[key] || 0), 0);
+    const pack = sum => ({
         visitors: sum("visitors"), visits: sum("visit"), views: sum("view"), adds: sum("add"),
         checkouts: sum("checkout"), orders: sum("order"), sales: sum("sales"), searches: sum("search"), saves: sum("save")
-    };
+    });
+    const totals = pack(sumOf(inPeriod));
+    const prev = before.length === days ? pack(sumOf(before)) : null;
+    // Each tile's last 14 days, oldest first, for its little line.
+    const spark = key => daily.slice(0, 14).map(d => d[key] || 0).reverse();
     const ordered = totals.visitors ? Math.round((totals.orders / totals.visitors) * 1000) / 10 : 0;
 
     // Every event, the shop's own records included, newest first.
@@ -97,19 +107,24 @@ export default function ActivityView({ data }) {
     const periodEvents = events.filter(e => e.at >= from);
     const filtered = filter === "all" ? feed : feed.filter(e => e.type === filter);
 
-    const chart = [...daily].reverse(); // oldest → newest
-    const chartMax = Math.max(1, ...chart.map(d => d.visitors || 0));
-
+    // [icon, key in totals, daily key, label, note, format]
     const tiles = [
-        [Users, totals.visitors, "Visitors", `${totals.visits} visits`],
-        [Eye, totals.views, "Product views", ""],
-        [ShoppingCart, totals.adds, "Added to cart", ""],
-        [CreditCard, totals.checkouts, "Checkouts started", ""],
-        [PackageCheck, totals.orders, "Orders placed", totals.visitors ? `${ordered}% of visitors` : ""],
-        [null, money(totals.sales), "Order value", "before delivery"],
-        [Search, totals.searches, "Searches", ""],
-        [Heart, totals.saves, "Saved items", ""]
+        [Users, "visitors", "visitors", "Visitors", `${totals.visits} visits`],
+        [Eye, "views", "view", "Product views", ""],
+        [ShoppingCart, "adds", "add", "Added to cart", ""],
+        [CreditCard, "checkouts", "checkout", "Checkouts started", ""],
+        [PackageCheck, "orders", "order", "Orders placed", totals.visitors ? `${ordered}% of visitors` : ""],
+        [null, "sales", "sales", "Order value", "before delivery", money],
+        [Search, "searches", "search", "Searches", ""],
+        [Heart, "saves", "save", "Saved items", ""]
     ];
+    const chartMetrics = [
+        ["visitors", "Visitors", n => n.toLocaleString("en-GB")],
+        ["view", "Views", n => n.toLocaleString("en-GB")],
+        ["order", "Orders", n => n.toLocaleString("en-GB")],
+        ["sales", "Sales", money]
+    ];
+    const topViewed = top(periodEvents.filter(e => e.type === "view"), e => e.productName, 6);
 
     return (
         <div className="act">
@@ -123,35 +138,49 @@ export default function ActivityView({ data }) {
             </div>
 
             <div className="act-tiles">
-                {tiles.map(([Icon, value, label, note]) => (
+                {tiles.map(([Icon, key, dayKey, label, note, format]) => (
                     <div className="act-tile" key={label}>
                         <span className="act-tile-label">{Icon && <Icon size={14} />}{label}</span>
-                        <b>{value}</b>
-                        {note && <small>{note}</small>}
+                        <b><CountUp value={totals[key]} format={format} /></b>
+                        <span className="act-tile-foot">
+                            {prev ? <Delta now={totals[key]} before={prev[key]} /> : <span />}
+                            {note && <small>{note}</small>}
+                        </span>
+                        <Sparkline values={spark(dayKey)} />
                     </div>
                 ))}
             </div>
+            {prev && <p className="act-muted act-compare">▲▼ compared with the {days === 1 ? "day" : `${days} days`} before</p>}
 
-            <div className="act-chart" aria-label="Visitors per day, last 30 days">
-                <h3>VISITORS PER DAY · LAST 30 DAYS</h3>
-                <div className="act-bars">
-                    {chart.map(d => (
-                        <div key={d.day} className="act-bar" title={`${new Date(d.day).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}: ${d.visitors || 0} visitors, ${d.order || 0} orders`}>
-                            <i style={{ height: `${((d.visitors || 0) / chartMax) * 100}%` }} />
-                            {d.order > 0 && <em />}
-                        </div>
-                    ))}
-                </div>
-                <div className="act-chart-axis"><span>30 days ago</span><span>Today</span></div>
-                <p className="act-muted act-legend"><i className="dot-visitors" /> visitors <i className="dot-orders" /> a day with orders</p>
+            <div className="adm-split">
+                <TrendChart daily={daily.slice(0, 30)} metrics={chartMetrics} />
+                <Funnel steps={[["Visitors", totals.visitors], ["Product views", totals.views], ["Added to cart", totals.adds], ["Started checkout", totals.checkouts], ["Ordered", totals.orders]]} />
             </div>
+
+            {topViewed.length > 0 && (
+                <section className="adm-showcase">
+                    <p className="adm-label">MOST WANTED · {PERIODS.find(p => p[0] === period)[1].toUpperCase()}</p>
+                    <div className="adm-products">
+                        {topViewed.map(([name, count], i) => (
+                            <a key={name} className="adm-product" href={productList.find(p => p.name === name) ? `#product-${productList.find(p => p.name === name).id}` : undefined}>
+                                <span className="adm-rank">{String(i + 1).padStart(2, "0")}</span>
+                                {PHOTO[name] ? <img {...photo(PHOTO[name], "thumb")} alt="" loading="lazy" /> : <span className="adm-noimg" />}
+                                <span className="adm-product-name">{name}</span>
+                                <small>{count} {count === 1 ? "view" : "views"}</small>
+                            </a>
+                        ))}
+                    </div>
+                </section>
+            )}
 
             <div className="act-tops">
                 <TopList title="MOST VIEWED" rows={top(periodEvents.filter(e => e.type === "view"), e => e.productName)} empty="No product views yet." />
                 <TopList title="MOST ADDED TO CART" rows={top(periodEvents.filter(e => e.type === "add"), e => e.productName)} empty="Nothing added to a cart yet." />
                 <TopList title="TOP SEARCHES" rows={top(periodEvents.filter(e => e.type === "search"), e => e.term)} empty="No searches yet." />
                 <TopList title="WHERE VISITORS ARE" rows={top(periodEvents.filter(e => e.type === "visit"), e => e.place || "Unknown")} empty="No visits yet." />
-                <TopList title="DEVICES" rows={top(periodEvents.filter(e => e.type === "visit"), e => e.device)} empty="No visits yet." />
+                <div className="act-top-link" onClick={onPhones} role="button" tabIndex={0} onKeyDown={e => e.key === "Enter" && onPhones?.()}>
+                    <TopList title="PHONES →" rows={top(periodEvents.filter(e => e.type === "visit"), e => e.brand || e.device)} empty="No visits yet." />
+                </div>
                 <TopList title="CATEGORIES BROWSED" rows={top(periodEvents.filter(e => e.type === "category"), e => e.page)} empty="No category visits yet." />
             </div>
 
@@ -178,7 +207,7 @@ export default function ActivityView({ data }) {
                                         <p>{kind.text(e)}</p>
                                         <small>
                                             {ago(e.at)}
-                                            {e.device && <> · <Smartphone size={11} /> {e.device}</>}
+                                            {(e.brand || e.device) && <> · <Smartphone size={11} /> {e.brand || e.device}{e.model ? ` ${e.model}` : ""}</>}
                                             {e.place && <> · <MapPin size={11} /> {e.place}</>}
                                             {e.visitor && <> · visitor {e.visitor.slice(0, 4).toUpperCase()}</>}
                                         </small>

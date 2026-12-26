@@ -6,6 +6,7 @@ import { accountToken, uploadProfilePicture, removeProfilePicture } from "./auth
 import { Stars } from "./reviews.jsx";
 import { photo as pic } from "./images.js";
 import { t, plural, locale, LanguagePicker } from "./i18n.jsx";
+import { NotificationSwitch } from "./notify.jsx";
 
 const day = at => new Date(at).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 const initials = name => (name || "").trim().split(/\s+/).slice(0, 2).map(w => w[0]?.toUpperCase()).join("") || "";
@@ -155,7 +156,7 @@ function ReviewsView({ orders, products, onProduct }) {
     );
 }
 
-export default function AccountPage({ account, orders, products, historyCount, contact, onClose, onSignIn, onOrders, onHistory, onProduct, onPrivacy }) {
+export default function AccountPage({ account, orders, products, historyCount, contact, onClose, onSignIn, onOrders, onHistory, onProduct, onPrivacy, onHelp }) {
     const [view, setView] = useState("home"); // home | reviews
     const [contactOpen, setContactOpen] = useState(false);
     const [confirmOut, setConfirmOut] = useState(false);
@@ -209,6 +210,7 @@ export default function AccountPage({ account, orders, products, historyCount, c
                                     </a>
                                 </div>
                             </Row>
+                            <NotificationSwitch onHelp={onHelp} />
                             <li className="acct-row acct-lang">
                                 <div className="acct-lang-inner">
                                     <span className="acct-row-text"><b>{t("Language")}</b><small>English · Français</small></span>

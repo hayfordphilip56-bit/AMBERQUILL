@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { X, Mail } from "lucide-react";
 import { t, getLang } from "./i18n.jsx";
+import { deviceModel } from "./track.js";
 
 // Customer accounts, run by Firebase Authentication (free).
 // Turned on by the VITE_FIREBASE_* settings in Vercel → Settings → Environment Variables.
@@ -37,12 +38,17 @@ const toUser = u => (u ? {
     ownPhoto: /\/api\/avatar\?/.test(u.photoURL || "")
 } : null);
 
-// Tell the shop's database about the account once per device, so the owner dashboard can count sign-ups.
+// Tell the shop's database about the account once per device, so the owner dashboard can count sign-ups
+// and see which phones customers sign in on.
 async function recordSignup(user, fresh = false) {
     try {
         if (localStorage.getItem(SENT) === user.uid) return;
         const token = await user.getIdToken(fresh);
-        const res = await fetch("/api/signup", { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+        const res = await fetch("/api/signup", {
+            method: "POST",
+            headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ model: await deviceModel() })
+        });
         if (res.ok) localStorage.setItem(SENT, user.uid);
     } catch {
         // Offline or not set up yet: it will try again next visit.
