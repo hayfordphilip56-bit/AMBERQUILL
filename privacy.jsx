@@ -63,19 +63,15 @@ export default function PrivacyPage({ contact, onClose }) {
                     <li>You can browse the whole shop without an account. An account is only needed to place an order.</li>
                     <li>You can change or remove your profile picture and delete your reviews on your account page.</li>
                     <li>You can ask us for a copy of the information we hold about you, or ask us to correct or delete it, including your whole account. Just contact us below.</li>
-                    <li>You have rights under Ghana's Data Protection Act, 2012 (Act 843). If you're unhappy with how we handle your information, you can also contact Ghana's Data Protection Commission.</li>
                 </ul>
 
-                <h3>5. Children</h3>
-                <p>The shop is meant for people aged 13 and over. If you're younger, please ask a parent or guardian to order for you.</p>
-
-                <h3>6. Keeping it safe</h3>
+                <h3>5. Keeping it safe</h3>
                 <p>The website uses a secure connection (HTTPS). Only the AMBERQUILL owner can open the dashboard, using a private passcode. No system is perfect, but we take care to protect your information.</p>
 
-                <h3>7. Changes</h3>
+                <h3>6. Changes</h3>
                 <p>If we change this policy, we'll update it here and change the date at the top.</p>
 
-                <h3>8. Contact us</h3>
+                <h3>7. Contact us</h3>
                 <p>For any question or request about your information:</p>
                 <ul className="privacy-contact">
                     <li>Email: <a href={`mailto:${contact.email}?subject=${encodeURIComponent("Privacy request")}`}>{contact.email}</a></li>
