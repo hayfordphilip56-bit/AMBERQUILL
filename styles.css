@@ -3651,3 +3651,23 @@ html.theme-fade, html.theme-fade * { transition: background-color .3s ease, colo
 .acct-reviews p { font-size: 13px; line-height: 1.6; }
 .acct-review-actions { display: flex; gap: 18px; }
 .acct-review-actions .text-button { display: inline-flex; align-items: center; gap: 5px; }
+
+/* ---------- Back to top (sits just above the WhatsApp button) ---------- */
+.back-to-top {
+  position: fixed; right: 27px; bottom: 92px; z-index: 15;
+  width: 44px; height: 44px; border-radius: 50%; padding: 0;
+  display: grid; place-items: center;
+  border: 1px solid var(--cream-line, #e5dccb);
+  background: color-mix(in srgb, var(--cream-light, #fbf7ee) 82%, transparent);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--ink); box-shadow: 0 6px 18px rgba(0, 0, 0, .14);
+  opacity: 0; transform: translateY(12px) scale(.85); pointer-events: none;
+  transition: opacity .25s, transform .3s cubic-bezier(.2, 1.3, .4, 1), background .2s;
+}
+.back-to-top.show { opacity: 1; transform: none; pointer-events: auto; }
+.back-to-top:hover { background: var(--solid); color: var(--on-solid); }
+.back-to-top:active { transform: scale(.92); }
+@media (max-width: 900px) {
+  .back-to-top { right: 20px; bottom: calc(max(18px, env(safe-area-inset-bottom)) + 146px); }
+}
+@media (prefers-reduced-motion: reduce) { .back-to-top { transition: opacity .2s; transform: none; } }

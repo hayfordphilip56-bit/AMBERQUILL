@@ -40,6 +40,7 @@ import { photo as pic, cardUrls } from "./images.js";
 import SearchPage from "./search.jsx";
 import { useAccount, SignInPanel } from "./auth.jsx";
 import AccountPage from "./accountPage.jsx";
+import BackToTop from "./backToTop.jsx";
 import CategoryHero, { categoryVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
@@ -943,6 +944,10 @@ function App() {
                     onSaved={openSaved}
                     onAccount={openAccount}
                 />
+            )}
+
+            {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !menuOpen && !searchOpen && !accountPage && (
+                <BackToTop />
             )}
 
             {!cartOpen && !openProduct && !storyOpen && !savedOpen && !helpOpen && !recentOpen && !feedbackOpen && !ordersOpen && !menuOpen && (
