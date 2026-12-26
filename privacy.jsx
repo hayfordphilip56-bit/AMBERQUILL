@@ -36,13 +36,6 @@ export default function PrivacyPage({ contact, onClose }) {
                     <li><b>Reviews</b> show the name you type, your star rating and your words publicly on the product page. If you're signed in, the review is also linked to your account so you can find or delete it later.</li>
                     <li><b>Feedback</b> (and any contact details you choose to add) is seen only by the AMBERQUILL team.</li>
                 </ul>
-                <h4>How the shop is used</h4>
-                <ul>
-                    <li>To understand what people like and improve the shop, we record <b>anonymous activity</b>: visits, which pieces and categories are viewed, items added to the cart or saved, searches, checkouts started and orders placed (order number, number of items and total).</li>
-                    <li>Each browser gets a <b>random visitor number</b>. We also note the kind of device (phone, tablet or computer) and the rough city and country your internet connection comes from. We don't record your name, email, phone number or exact location with this activity.</li>
-                    <li>We use Vercel Web Analytics, which counts page visits without cookies.</li>
-                    <li>If your browser sends a "Do Not Track" signal, this activity isn't recorded.</li>
-                </ul>
                 <h4>Kept only on your device</h4>
                 <ul>
                     <li>Your cart, saved items, recently viewed pieces, browsing history, recent searches, light or dark mode and My orders are stored in your browser. You can clear them from History and My orders, or by clearing the site's data in your browser.</li>
@@ -58,26 +51,14 @@ export default function PrivacyPage({ contact, onClose }) {
                 </ul>
                 <p>We don't sell your information, and we don't use it for advertising.</p>
 
-                <h3>3. Who helps us</h3>
-                <p>We use a few trusted services to run the shop. They store or process information for us and only as needed:</p>
-                <ul>
-                    <li><b>Google Firebase</b>: accounts and sign-in.</li>
-                    <li><b>Vercel</b>: hosts the website and counts visits (Vercel Web Analytics).</li>
-                    <li><b>Upstash</b>: our database for accounts, profile pictures, reviews, feedback and shop activity.</li>
-                    <li><b>WhatsApp</b> (Meta): when you choose to message us or send an order.</li>
-                    <li><b>Pexels</b>: some background videos and pictures load from Pexels, which can see your internet address like any website.</li>
-                </ul>
-                <p>Some of these services store data outside Ghana.</p>
-
-                <h3>4. How long we keep it</h3>
+                <h3>3. How long we keep it</h3>
                 <ul>
                     <li>Account details and profile pictures: until you ask us to delete your account.</li>
                     <li>Reviews: until you delete them (from your account page) or ask us to.</li>
                     <li>Feedback: as long as it helps us improve, and you can ask us to delete it.</li>
-                    <li>Shop activity: the most recent few thousand events, plus daily totals for about a year.</li>
                 </ul>
 
-                <h3>5. Your choices and rights</h3>
+                <h3>4. Your choices and rights</h3>
                 <ul>
                     <li>You can browse the whole shop without an account. An account is only needed to place an order.</li>
                     <li>You can change or remove your profile picture and delete your reviews on your account page.</li>
@@ -85,16 +66,16 @@ export default function PrivacyPage({ contact, onClose }) {
                     <li>You have rights under Ghana's Data Protection Act, 2012 (Act 843). If you're unhappy with how we handle your information, you can also contact Ghana's Data Protection Commission.</li>
                 </ul>
 
-                <h3>6. Children</h3>
+                <h3>5. Children</h3>
                 <p>The shop is meant for people aged 13 and over. If you're younger, please ask a parent or guardian to order for you.</p>
 
-                <h3>7. Keeping it safe</h3>
+                <h3>6. Keeping it safe</h3>
                 <p>The website uses a secure connection (HTTPS). Only the AMBERQUILL owner can open the dashboard, using a private passcode. No system is perfect, but we take care to protect your information.</p>
 
-                <h3>8. Changes</h3>
+                <h3>7. Changes</h3>
                 <p>If we change this policy, we'll update it here and change the date at the top.</p>
 
-                <h3>9. Contact us</h3>
+                <h3>8. Contact us</h3>
                 <p>For any question or request about your information:</p>
                 <ul className="privacy-contact">
                     <li>Email: <a href={`mailto:${contact.email}?subject=${encodeURIComponent("Privacy request")}`}>{contact.email}</a></li>
