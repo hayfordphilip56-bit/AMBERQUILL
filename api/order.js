@@ -70,12 +70,13 @@ export default async function handler(req, res) {
         const cart = priceCart(data.items);
         const name = clean(data.name, 80);
         const phone = clean(data.phone, 20);
-        if (!cart || !name || phone.replace(/\D/g, "").length < 9 || !METHODS[data.method]) return send(res, 400, { error: "invalid" });
+        const area = clean(data.area, 80);
+        if (!cart || !name || phone.replace(/\D/g, "").length < 9 || area.length < 2 || !METHODS[data.method]) return send(res, 400, { error: "invalid" });
         if (await tooMany(req, "order", 10)) return send(res, 429, { error: "too_many" });
 
         const order = {
             code, at: Date.now(), total: cart.total, items: cart.lines,
-            name, phone, area: clean(data.area, 80), notes: cleanMultiline(data.notes, 300),
+            name, phone, area, notes: cleanMultiline(data.notes, 300),
             method: data.method, sent: false, done: false, paid: false
         };
         // The customer's phone, if they switched the shop's notifications on, to tell them when payment is confirmed.

@@ -226,6 +226,7 @@ export default {
     "Pieces, searches and pages you visit": "Articles, recherches et pages visitées",
     "Placed. We confirm your payment here once it arrives. Your order details on WhatsApp are only so we can clarify your size, delivery fee and delivery time.": "Passée. Nous confirmons votre paiement ici dès sa réception. Les détails sur WhatsApp servent seulement à clarifier la taille, les frais et le délai de livraison.",
     "Please add your name and a few words.": "Ajoutez votre nom et quelques mots.",
+    "Please enter your area or city, so we know where to deliver.": "Indiquez votre quartier ou votre ville, pour que nous sachions où livrer.",
     "Please check your email address.": "Vérifiez votre adresse e-mail.",
     "Please choose a photo.": "Veuillez choisir une photo.",
     "Please choose a size.": "Veuillez choisir une taille.",

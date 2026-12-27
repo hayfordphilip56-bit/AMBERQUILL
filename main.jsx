@@ -1077,9 +1077,9 @@ function App() {
                                             </ul>
                                             <div className="cart-summary-row"><span>{t("Items")}</span><span>{totalItems}</span></div>
                                             <div className="cart-summary-row"><span>{t("Subtotal")}</span><span>{money(totalPrice)}</span></div>
-                                            <div className="cart-summary-row"><span>{t("Delivery")}</span><span>{t("Confirmed on WhatsApp")}</span></div>
+                                            <div className="cart-summary-row"><span>{t("Delivery")}</span><span>{t("Clarified on WhatsApp")}</span></div>
                                             <div className="cart-summary-total"><span>{t("TOTAL")}</span><span>{money(totalPrice)} <small>{t("+ delivery")}</small></span></div>
-                                            <p className="cart-note">{t("We deliver nationwide across Ghana. The delivery fee and time depend on your location, and we'll confirm both with you on WhatsApp.")}</p>
+                                            <p className="cart-note">{t("We deliver nationwide across Ghana. The delivery fee and time depend on your location, and we'll clarify both with you on WhatsApp.")}</p>
                                         </section>
 
                                         <button className="checkout" onClick={() => requireAccount(() => { setCheckingOut(true); track("checkout", { total: totalPrice, items: totalItems }); }, t("Please sign in or create a free account to place your order. Your cart is saved."))}>
