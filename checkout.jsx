@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X, CheckCircle, Copy, MessageCircle } from "lucide-react";
 import { t, isFrench } from "./i18n.jsx";
+import { isKnust } from "./delivery.js";
 
 // The shop's own Mobile Money numbers, for customers who send the payment themselves.
 export const SEND = {
@@ -37,7 +38,7 @@ function orderMessage({ code, form, cart, subtotal, method }) {
         ...cart.map(i => `- ${i.qty} x ${i.name}${i.size ? ` (Size ${i.size})` : ""} = ${money(i.price * i.qty)}`),
         "",
         `Items total: ${money(subtotal)}`,
-        "Delivery: fee and time to clarify based on location",
+        isKnust(form.area) ? "Delivery: FREE (KNUST campus)" : "Delivery: fee and time to clarify based on location",
         ...(form.notes ? ["", `Notes: ${form.notes}`] : []),
         "",
         "Forwarding my order details in case anything needs clarifying."
@@ -178,7 +179,7 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
                 <label>{t("Full name")}<input value={form.name} onChange={update("name")} autoComplete="name" /></label>
                 <label>{t("Phone number")}<input value={form.phone} onChange={update("phone")} type="tel" autoComplete="tel" placeholder={t("e.g. 024 123 4567")} /></label>
                 <label>{t("Email")} <span>{t("(optional)")}</span><input value={form.email} onChange={update("email")} type="email" autoComplete="email" /></label>
-                <label>{t("Area / City")}<input value={form.area} onChange={update("area")} placeholder={t("e.g. East Legon, Accra")} autoComplete="address-level2" required aria-required="true" /></label>
+                <label>{t("Area / City")}<input value={form.area} onChange={update("area")} placeholder={t("e.g. KNUST campus, or East Legon, Accra")} autoComplete="address-level2" required aria-required="true" /></label>
                 <label>{t("Order notes")} <span>{t("(optional)")}</span><textarea value={form.notes} onChange={update("notes")} rows={2} placeholder={t("Sizes, colours, delivery time...")} /></label>
             </fieldset>
 
@@ -202,8 +203,9 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
                 {cart.map(item => (
                     <div key={item.key}><span>{item.qty} × {item.name}{item.size ? ` (${item.size})` : ""}</span><span>{money(item.price * item.qty)}</span></div>
                 ))}
-                <div><span>{t("Delivery")}</span><span>{t("Based on location")}</span></div>
-                <div className="summary-total"><span>{t("TOTAL")}</span><span>{money(subtotal)} {t("+ delivery")}</span></div>
+                <div><span>{t("Delivery")}</span>{isKnust(form.area) ? <span className="free-delivery">{t("FREE · KNUST campus")}</span> : <span>{t("Based on location")}</span>}</div>
+                <div className="summary-total"><span>{t("TOTAL")}</span><span>{money(subtotal)}{isKnust(form.area) ? "" : ` ${t("+ delivery")}`}</span></div>
+                <p className="free-delivery-note"><span><b>{t("Delivery to KNUST campus is free.")}</b> {t("Just put KNUST as your area.")}</span></p>
                 <p className="summary-note">{t("We deliver nationwide across Ghana. Delivery fee and delivery time vary based on your location, and we'll clarify both with you on WhatsApp.")}</p>
             </div>
 

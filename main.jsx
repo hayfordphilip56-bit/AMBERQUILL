@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
-    ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle, Clock, Folder, FolderOpen, ChevronDown, Instagram, Mail, UserRound, ShoppingCart
+    ShoppingBag, Search, Heart, Plus, Minus, X, Menu, MessageCircle, Clock, Folder, FolderOpen, ChevronDown, Instagram, Mail, UserRound, ShoppingCart, Truck
 } from "lucide-react";
 import "./styles.css";
 import productData from "./products.json";
@@ -640,7 +640,7 @@ function App() {
     return (
         <div>
             <div className="announcement">
-                {t("DELIVERY NATIONWIDE ACROSS GHANA • PAY WITH MTN MOMO OR TELECEL CASH")}
+                <b className="announcement-free">{t("FREE DELIVERY TO KNUST CAMPUS")}</b> • {t("DELIVERY NATIONWIDE ACROSS GHANA • PAY WITH MTN MOMO OR TELECEL CASH")}
             </div>
 
             <header className="header">
@@ -840,7 +840,7 @@ function App() {
                         <a href={`mailto:${contact.email}`}><Mail size={16} strokeWidth={1.6} /><span>{t("EMAIL US")}<small>{contact.email}</small></span></a>
                     </div>
                 </div>
-                <p>{t("DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH MTN MOMO OR TELECEL CASH")}</p>
+                <p><b className="footer-free">{t("FREE DELIVERY TO KNUST CAMPUS")}</b> • {t("DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH MTN MOMO OR TELECEL CASH")}</p>
                 <p>© 2026 AMBERQUILL • ACCRA, GHANA • <a href="#privacy" className="footer-privacy" onClick={openPrivacy}>{t("PRIVACY POLICY")}</a></p>
                 <LanguagePicker className="footer-lang" />
                 <AppRatingBadge onRate={rateApp} />
@@ -1079,6 +1079,7 @@ function App() {
                                             <div className="cart-summary-row"><span>{t("Subtotal")}</span><span>{money(totalPrice)}</span></div>
                                             <div className="cart-summary-row"><span>{t("Delivery")}</span><span>{t("Clarified on WhatsApp")}</span></div>
                                             <div className="cart-summary-total"><span>{t("TOTAL")}</span><span>{money(totalPrice)} <small>{t("+ delivery")}</small></span></div>
+                                            <p className="free-delivery-note"><Truck size={15} /> <span><b>{t("Delivery to KNUST campus is free.")}</b> {t("Just put KNUST as your area at checkout.")}</span></p>
                                             <p className="cart-note">{t("We deliver nationwide across Ghana. The delivery fee and time depend on your location, and we'll clarify both with you on WhatsApp.")}</p>
                                         </section>
 

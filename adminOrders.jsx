@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw, BadgeCheck } from "lucide-react";
 import { keyBytes, getPublicKey, isIos, isApp, supported } from "./notify.jsx";
 import { sendTo } from "./checkout.jsx";
+import { isKnust } from "./delivery.js";
 
 // The ORDERS tab of the owner dashboard: every order placed in the shop, new-order alerts on this
 // phone, and installing the dashboard as its own app.
@@ -212,7 +213,7 @@ function OrderItem({ order, isNew, onStage, onPaid, onRemove }) {
             </div>
             <div className="ord-body">
                 <div>
-                    <p className="ord-total">{money(order.total)} <small>+ delivery · {count} item{count === 1 ? "" : "s"}</small></p>
+                    <p className="ord-total">{money(order.total)} <small>{isKnust(order.area) ? "free delivery (KNUST)" : "+ delivery"} · {count} item{count === 1 ? "" : "s"}</small></p>
                     <ul className="ord-lines">
                         {order.items.map((i, n) => <li key={n}>{i.qty} × {i.name}{i.size ? ` (${i.size})` : ""} <span>{money(i.price * i.qty)}</span></li>)}
                     </ul>

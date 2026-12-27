@@ -4085,3 +4085,10 @@ button.admin-stat { font: inherit; text-align: left; cursor: pointer; }
 .usr-device .usr-hint { font-size: 11px; opacity: .85; }
 .usr-lookup { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--cream-line); color: var(--ink); }
 .usr-item .admin-actions a { display: inline-flex; align-items: center; gap: 5px; }
+
+/* Free delivery to KNUST campus */
+.announcement-free { color: #f0c870; font-weight: 700; }
+.footer-free { color: #c8a764; font-weight: 700; }
+.free-delivery-note { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 6px; padding: 10px 12px; border-radius: 8px; background: #e3f3e8; color: #1d5c3b; font-size: 12px; line-height: 1.5; }
+.free-delivery-note svg { flex: none; margin-top: 2px; }
+.free-delivery { color: #24734a; font-weight: 700; }

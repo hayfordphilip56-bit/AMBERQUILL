@@ -200,7 +200,8 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
 
                     <ul className="product-notes">
                         <li>{t("Pay with MTN MoMo (0599645349) or Telecel Cash (0506308033).")}</li>
-                        <li>{t("We deliver nationwide across Ghana. Delivery fee and time vary based on your location, and we confirm both on WhatsApp.")}</li>
+                        <li><b>{t("Delivery to KNUST campus is free.")}</b></li>
+                        <li>{t("We deliver nationwide across Ghana. Delivery fee and time vary based on your location, and we'll clarify both with you on WhatsApp.")}</li>
                     </ul>
 
                     <a className="ask-link" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(askText)}`} target="_blank" rel="noopener noreferrer">

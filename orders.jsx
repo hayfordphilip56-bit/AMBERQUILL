@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2, CheckCircle2, Check } from "lucide-react";
 import { sendTo } from "./checkout.jsx";
+import { isKnust } from "./delivery.js";
 import { reportSent, fetchStatuses } from "./orderSync.js";
 import { photo as pic } from "./images.js";
 import { t, plural, locale } from "./i18n.jsx";
@@ -70,7 +71,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
                 <span className="order-main">
                     <b>{order.code}{order.paid ? <em className="order-paid-tag">{t("PAID")}</em> : order.sent === false && <em className="order-unsent-tag">{t("NOT FORWARDED")}</em>}</b>
                     <small>{when(order.at)} · {plural(count, "{n} item", "{n} items")}</small>
-                    <small className="order-total">{money(order.total)} {t("+ delivery")}</small>
+                    <small className="order-total">{money(order.total)} {isKnust(order.delivery?.area) ? t("· free delivery") : t("+ delivery")}</small>
                     <small className={`order-stage-line stage-${stageOf(order)}`}>{t(STAGES.find(([k]) => k === stageOf(order))[1])}</small>
                 </span>
                 <ChevronDown size={18} className="order-chevron" />
