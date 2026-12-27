@@ -1,10 +1,13 @@
 import { readFileSync } from "node:fs";
 import { configured, redis, clean, cleanMultiline, tooMany, readBody, send } from "./_store.js";
-import { sendToAll } from "./_push.js";
+import { sendToAll, idOf } from "./_push.js";
 
 // New orders, so the owner sees them in the dashboard and gets a notification on their phone.
 //   POST /api/order { action: "place", code, method, items: [{ id, size, qty }], name, phone, area, notes }
 //   POST /api/order { action: "sent", code }   → the customer opened WhatsApp with the order
+//   GET  /api/order?codes=AQ-XXXXX,AQ-YYYYY    → whether each order's payment is confirmed (for "My orders")
+// The owner confirms payment in the dashboard (PUT /api/admin?type=order); if the customer has the
+// shop's notifications on, their phone (saved as pushId with the order) is told straight away.
 // Prices always come from products.json here, never from the phone. Orders live in the Redis hash
 // "orders" (keyed by order code); the dashboard removes them after 6 months.
 
@@ -28,9 +31,25 @@ function priceCart(items) {
 }
 
 export default async function handler(req, res) {
-    if (req.method !== "POST") { res.setHeader("Allow", "POST"); return send(res, 405, { error: "method" }); }
+    if (req.method !== "POST" && req.method !== "GET") { res.setHeader("Allow", "GET, POST"); return send(res, 405, { error: "method" }); }
     if (!configured()) return send(res, 503, { error: "not_configured" });
     try {
+        if (req.method === "GET") {
+            const codes = [...new Set(String(new URL(req.url, "http://x").searchParams.get("codes") || "").split(","))].filter(c => CODE.test(c)).slice(0, 20);
+            if (!codes.length) return send(res, 400, { error: "invalid" });
+            if (await tooMany(req, "order-status", 120)) return send(res, 429, { error: "too_many" });
+            const saved = await redis("HMGET", "orders", ...codes);
+            const statuses = {};
+            codes.forEach((code, i) => {
+                if (!saved?.[i]) return;
+                let o; try { o = JSON.parse(saved[i]); } catch { return; }
+                // Only the status: nothing personal comes back from here.
+                statuses[code] = { paid: Boolean(o.paid), paidAt: o.paid ? o.paidAt || null : null, done: Boolean(o.done) };
+            });
+            res.setHeader("Cache-Control", "no-store");
+            return send(res, 200, { statuses });
+        }
+
         const data = await readBody(req);
         const code = String(data.code || "");
         if (!CODE.test(code)) return send(res, 400, { error: "invalid" });
@@ -57,8 +76,13 @@ export default async function handler(req, res) {
         const order = {
             code, at: Date.now(), total: cart.total, items: cart.lines,
             name, phone, area: clean(data.area, 80), notes: cleanMultiline(data.notes, 300),
-            method: data.method, sent: false, done: false
+            method: data.method, sent: false, done: false, paid: false
         };
+        // The customer's phone, if they switched the shop's notifications on, to tell them when payment is confirmed.
+        if (typeof data.push === "string" && data.push.length < 1000) {
+            const pushId = idOf(data.push);
+            if (await redis("HEXISTS", "push", pushId)) order.pushId = pushId;
+        }
         // The same order sent twice (a retry) is only saved and announced once.
         const isNew = await redis("HSETNX", "orders", code, JSON.stringify(order));
         if (!isNew) return send(res, 200, { ok: true });

@@ -4017,6 +4017,15 @@ button.admin-stat { font: inherit; text-align: left; cursor: pointer; }
 .ord-tag.sent { background: #e3f3e8; color: #24734a; }
 .ord-tag.unsent { background: #fbeed3; color: #8a5a12; }
 .ord-tag.done { background: var(--cream-line); color: var(--dm-muted, #6b665c); }
+.ord-tag.paid { background: #24734a; color: #fff; }
+.ord-tag.unpaid { background: #fbeed3; color: #8a5a12; }
+.ord-pay.is-paid { color: #24734a; font-weight: 600; }
+.ord-confirm { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 12px 0 2px; padding: 12px; border: 0; border-radius: 8px; background: #24734a; color: #fff; font: inherit; font-size: 12px; font-weight: 600; letter-spacing: 1.2px; cursor: pointer; }
+.ord-confirm:active { transform: scale(.98); }
+.order-paid-tag { font-style: normal; font-size: 9px; letter-spacing: 1px; margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: #24734a; color: #fff; vertical-align: middle; }
+.order-status-paid { padding: 10px 12px; background: #e3f3e8; border-radius: 8px; color: #1d5c3b; }
+.order-paid-icon { flex: none; margin-top: 2px; color: #24734a; }
+.order-paid-line { display: flex; align-items: center; gap: 6px; color: #24734a; font-weight: 600; }
 .ord-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; margin: 10px 0 4px; }
 .ord-total { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--ink); }
 .ord-total small { font-family: inherit; font-size: 12px; color: var(--dm-muted, #6b665c); }

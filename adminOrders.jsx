@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw } from "lucide-react";
+import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw, BadgeCheck } from "lucide-react";
 import { keyBytes, getPublicKey, isIos, isApp, supported } from "./notify.jsx";
 import { sendTo } from "./checkout.jsx";
 
@@ -172,7 +172,7 @@ function PhoneSetup({ adminKey, ownerPhones }) {
     );
 }
 
-function OrderItem({ order, isNew, onDone, onRemove }) {
+function OrderItem({ order, isNew, onDone, onPaid, onRemove }) {
     const pay = sendTo(order.method);
     const count = order.items.reduce((s, i) => s + i.qty, 0);
     return (
@@ -180,7 +180,8 @@ function OrderItem({ order, isNew, onDone, onRemove }) {
             <div className="admin-item-top">
                 <span className="ord-code">{order.code}</span>
                 {isNew && <span className="admin-new">NEW</span>}
-                {order.done ? <span className="ord-tag done">DONE</span> : order.sent ? <span className="ord-tag sent">ON WHATSAPP</span> : <span className="ord-tag unsent">NOT SENT ON WHATSAPP</span>}
+                {order.paid ? <span className="ord-tag paid">PAID</span> : <span className="ord-tag unpaid">AWAITING PAYMENT</span>}
+                {order.done ? <span className="ord-tag done">DONE</span> : order.sent ? <span className="ord-tag sent">DETAILS ON WHATSAPP</span> : <span className="ord-tag unsent">DETAILS NOT FORWARDED</span>}
                 <span className="admin-date">{when(order.at)}</span>
             </div>
             <div className="ord-body">
@@ -194,11 +195,18 @@ function OrderItem({ order, isNew, onDone, onRemove }) {
                     <b>{order.name}</b>
                     <span>{order.phone}</span>
                     {order.area && <span>{order.area}</span>}
-                    <span className="ord-pay">Pays by {pay.name} to {pay.number}</span>
+                    {order.paid
+                        ? <span className="ord-pay is-paid">Paid by {pay.name}{order.paidAt ? ` · confirmed ${when(order.paidAt)}` : ""}</span>
+                        : <span className="ord-pay">Pays by {pay.name} to {pay.number}</span>}
                     {order.notes && <span className="ord-notes">“{order.notes}”</span>}
                 </div>
             </div>
+            {!order.paid && !order.done && (
+                <button type="button" className="ord-confirm" onClick={() => onPaid(order, true)}><BadgeCheck size={16} /> CONFIRM PAYMENT RECEIVED</button>
+            )}
             <div className="admin-actions">
+                {order.paid && <button onClick={() => onPaid(order, false)}><RotateCcw size={14} /> Not paid</button>}
+                {!order.paid && order.done && <button onClick={() => onPaid(order, true)}><BadgeCheck size={14} /> Paid</button>}
                 <a href={waLink(order.phone, order.code)} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> WhatsApp</a>
                 <a href={`tel:${String(order.phone).replace(/[^\d+]/g, "")}`}><Phone size={14} /> Call</a>
                 <button onClick={() => onDone(order, !order.done)}>{order.done ? <><RotateCcw size={14} /> Not done</> : <><Check size={14} /> Mark done</>}</button>
@@ -214,7 +222,8 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
     const today = orders.filter(o => o.at >= startToday.getTime());
     const week = orders.filter(o => o.at >= Date.now() - 7 * 864e5);
     const open = orders.filter(o => !o.done);
-    const list = matching(show === "open" ? open : show === "done" ? orders.filter(o => o.done) : orders);
+    const unpaid = orders.filter(o => !o.paid && !o.done);
+    const list = matching(show === "open" ? open : show === "unpaid" ? unpaid : show === "done" ? orders.filter(o => o.done) : orders);
     const sum = l => l.reduce((s, o) => s + Number(o.total || 0), 0);
 
     async function setDone(order, done) {
@@ -223,6 +232,22 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
         });
         if (res.ok) onChange(orders.map(o => (o.code === order.code ? { ...o, done } : o)));
         else window.alert("Couldn't update the order. Please try again.");
+    }
+
+    async function setPaid(order, paid) {
+        const question = paid
+            ? `Confirm you received ${money(order.total)} from ${order.name} by ${sendTo(order.method).name} for ${order.code}?\n\nCheck your ${sendTo(order.method).short} messages first. The customer will see "Payment confirmed".`
+            : `Mark ${order.code} as NOT paid?`;
+        if (!window.confirm(question)) return;
+        const res = await fetch(`/api/admin?type=order&id=${encodeURIComponent(order.code)}`, {
+            method: "PUT", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ paid })
+        });
+        if (!res.ok) { window.alert("Couldn't update the order. Please try again."); return; }
+        const result = await res.json().catch(() => ({}));
+        onChange(orders.map(o => (o.code === order.code ? { ...o, paid, paidAt: result.paidAt ?? (paid ? Date.now() : null) } : o)));
+        if (paid) window.alert(result.notified
+            ? `Payment confirmed. ${order.name}'s phone got a notification.`
+            : `Payment confirmed. ${order.name} will see it in My orders. They don't have notifications on, so you may want to tell them on WhatsApp too.`);
     }
 
     async function remove(order) {
@@ -239,11 +264,11 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
             <div className="ord-stats">
                 <div className="adm-card"><p className="adm-label">TODAY</p><p className="adm-big">{today.length}</p><p className="adm-sub">{money(sum(today))}</p></div>
                 <div className="adm-card"><p className="adm-label">LAST 7 DAYS</p><p className="adm-big">{week.length}</p><p className="adm-sub">{money(sum(week))}</p></div>
-                <div className="adm-card"><p className="adm-label">TO HANDLE</p><p className="adm-big">{open.length}</p><p className="adm-sub">not marked done</p></div>
+                <div className="adm-card"><p className="adm-label">TO HANDLE</p><p className="adm-big">{open.length}</p><p className="adm-sub">{unpaid.length} awaiting payment</p></div>
             </div>
 
             <div className="adm-seg ord-filter">
-                {[["open", `To handle (${open.length})`], ["done", "Done"], ["all", `All (${orders.length})`]].map(([k, label]) => (
+                {[["open", `To handle (${open.length})`], ["unpaid", `Unpaid (${unpaid.length})`], ["done", "Done"], ["all", `All (${orders.length})`]].map(([k, label]) => (
                     <button key={k} className={show === k ? "on" : ""} onClick={() => setShow(k)}>{label}</button>
                 ))}
             </div>
@@ -251,10 +276,10 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
             {orders.length === 0 ? (
                 <p className="admin-empty">No orders yet. Each order placed in the shop appears here, and on your phone if alerts are on.</p>
             ) : list.length === 0 ? (
-                <p className="admin-empty">{show === "open" ? "All orders are handled." : "Nothing here."}</p>
+                <p className="admin-empty">{show === "open" ? "All orders are handled." : show === "unpaid" ? "Every order is paid." : "Nothing here."}</p>
             ) : (
                 <ul className="admin-list">
-                    {list.map(o => <OrderItem key={o.code} order={o} isNew={o.at > lastSeen} onDone={setDone} onRemove={remove} />)}
+                    {list.map(o => <OrderItem key={o.code} order={o} isNew={o.at > lastSeen} onDone={setDone} onPaid={setPaid} onRemove={remove} />)}
                 </ul>
             )}
             <p className="adm-muted ord-foot">Orders placed before this update, and orders from phones that were offline, are only in your WhatsApp. Orders are kept here for 6 months.</p>

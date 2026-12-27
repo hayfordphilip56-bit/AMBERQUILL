@@ -22,7 +22,7 @@ function makeOrderCode() {
 
 function orderMessage({ code, form, cart, subtotal, method }) {
     return [
-        `NEW AMBERQUILL ORDER ${code}`,
+        `AMBERQUILL ORDER DETAILS ${code}`,
         // The message stays in English for the shop; this tells you to reply in French.
         isFrench() ? "Customer's language: French" : null,
         "",
@@ -37,29 +37,30 @@ function orderMessage({ code, form, cart, subtotal, method }) {
         ...cart.map(i => `- ${i.qty} x ${i.name}${i.size ? ` (Size ${i.size})` : ""} = ${money(i.price * i.qty)}`),
         "",
         `Items total: ${money(subtotal)}`,
-        "Delivery: fee and time to be confirmed based on location",
+        "Delivery: fee and time to clarify based on location",
         ...(form.notes ? ["", `Notes: ${form.notes}`] : []),
         "",
-        "I will send my payment screenshot here."
+        "Forwarding my order details in case anything needs clarifying."
     ].filter(l => l !== null).join("\n");
 }
 
-// The last step of every order: it isn't finished until the customer sends it to us on WhatsApp.
+// The last step of every order: the customer forwards the order details to us on WhatsApp, so we can clarify
+// anything (size, delivery). Payment is confirmed in the app (My orders), not on WhatsApp.
 // Until they tap the button, the order screen can't be closed.
 function SendOnWhatsApp({ link, sent, onSent, onClose, nudge }) {
     if (!sent) {
         return (
             <div className={`send-gate ${nudge ? "nudge" : ""}`} key={nudge}>
-                <p className="send-gate-note"><b>{t("One last step:")}</b> {t("your order isn't complete until you send it to us on WhatsApp.")}</p>
+                <p className="send-gate-note"><b>{t("One last step:")}</b> {t("forward your order details to us on WhatsApp, so we can clarify anything we need to.")}</p>
                 <a className="checkout send-gate-btn" href={link} target="_blank" rel="noopener noreferrer" onClick={onSent}>
-                    <MessageCircle size={17} /> {t("SEND ORDER ON WHATSAPP")}
+                    <MessageCircle size={17} /> {t("FORWARD ORDER DETAILS TO WHATSAPP")}
                 </a>
             </div>
         );
     }
     return (
         <div className="send-gate done">
-            <p className="send-gate-ok"><CheckCircle size={15} /> {t("WhatsApp opened with your order. Make sure you tap send there.")}</p>
+            <p className="send-gate-ok"><CheckCircle size={15} /> {t("WhatsApp opened with your order details. Make sure you tap send there.")}</p>
             <a className="text-button" href={link} target="_blank" rel="noopener noreferrer">{t("OPEN WHATSAPP AGAIN")}</a>
             <button className="checkout" onClick={onClose}>{t("CONTINUE SHOPPING")}</button>
         </div>
@@ -154,7 +155,7 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
                         </button>
                     </li>
                     <li>{t("Use")} <strong>{done.code}</strong> {t("as the payment reference.")}</li>
-                    <li>{t("Send us your order and a screenshot of the payment on WhatsApp. We'll confirm your delivery fee and delivery time there, based on your location.")}</li>
+                    <li>{t("Forward your order details to us on WhatsApp, so we can clarify your size, delivery fee and delivery time. We confirm your payment here in the app, under My orders.")}</li>
                 </ol>
 
                 <SendOnWhatsApp link={whatsappLink(done.message)} sent={sent} onSent={markSent} onClose={onClose} nudge={nudge} />
@@ -188,7 +189,7 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
                             <span className={`momo-badge momo-${s.badge}`}>{s.short}</span>
                             <div>
                                 <strong>{t("Send to {method} number {number}", { method: s.name, number: s.number })}</strong>
-                                <small>{t("After you place your order, send the total to this number and share the screenshot with us on WhatsApp.")}</small>
+                                <small>{t("After you place your order, send the total to this number. We confirm your payment in the app, under My orders.")}</small>
                             </div>
                         </label>
                     ))}
@@ -201,7 +202,7 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
                 ))}
                 <div><span>{t("Delivery")}</span><span>{t("Based on location")}</span></div>
                 <div className="summary-total"><span>{t("TOTAL")}</span><span>{money(subtotal)} {t("+ delivery")}</span></div>
-                <p className="summary-note">{t("We deliver nationwide across Ghana. Delivery fee and delivery time vary based on your location, and we'll confirm both on WhatsApp.")}</p>
+                <p className="summary-note">{t("We deliver nationwide across Ghana. Delivery fee and delivery time vary based on your location, and we'll clarify both with you on WhatsApp.")}</p>
             </div>
 
             {error && <p className="form-error" role="alert">{error}</p>}

@@ -1,10 +1,11 @@
 import { configured, redis, pipeline, readAll, clean, readBody, send, isAdmin } from "./_store.js";
+import { sendToOne, langOf } from "./_push.js";
 
 // Owner-only. Needs the ADMIN_KEY passcode (set in Vercel → Settings → Environment Variables)
 // sent in the "x-admin-key" header.
 //   GET    /api/admin                          → orders, reviews, feedback, customer sign-ups and shop activity
 //   DELETE /api/admin?type=review|feedback|order&id= → remove one
-//   PUT    /api/admin?type=order&id=           → mark an order done or not done   { done }
+//   PUT    /api/admin?type=order&id=           → mark an order done, or its payment confirmed   { done } / { paid }
 export default async function handler(req, res) {
     if (!configured()) return send(res, 503, { error: "not_configured" });
     if (!process.env.ADMIN_KEY) return send(res, 503, { error: "no_admin_key" });
@@ -59,9 +60,28 @@ export default async function handler(req, res) {
             const saved = await redis("HGET", "orders", id);
             if (!saved) return send(res, 404, { error: "not_found" });
             const data = await readBody(req);
-            const order = { ...JSON.parse(saved), done: Boolean(data.done) };
+            const order = JSON.parse(saved);
+            if ("done" in data) order.done = Boolean(data.done);
+            let newlyPaid = false;
+            if ("paid" in data) {
+                newlyPaid = Boolean(data.paid) && !order.paid;
+                order.paid = Boolean(data.paid);
+                order.paidAt = order.paid ? (newlyPaid ? Date.now() : order.paidAt || Date.now()) : null;
+            }
             await redis("HSET", "orders", id, JSON.stringify(order));
-            return send(res, 200, { ok: true });
+            let notified = false;
+            if (newlyPaid && order.pushId) {
+                const fr = (await langOf("push", order.pushId)) === "fr";
+                const amount = `GH₵${Number(order.total || 0).toFixed(2)}`;
+                notified = await sendToOne("push", order.pushId, {
+                    title: fr ? `Paiement reçu · ${order.code}` : `Payment received · ${order.code}`,
+                    body: fr ? `Nous avons bien reçu vos ${amount}. Nous préparons votre commande.`
+                        : `We've received your ${amount}. We're getting your order ready.`,
+                    url: "/#orders",
+                    tag: `paid-${order.code}`
+                }, { urgency: "high" }).catch(() => false);
+            }
+            return send(res, 200, { ok: true, paid: Boolean(order.paid), paidAt: order.paidAt || null, notified });
         }
         res.setHeader("Allow", "GET, PUT, DELETE");
         return send(res, 405, { error: "method" });

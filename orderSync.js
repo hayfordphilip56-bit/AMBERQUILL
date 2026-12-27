@@ -6,7 +6,21 @@ function post(body) {
     } catch { /* offline: WhatsApp still has the order */ }
 }
 
-export function reportOrder(order) {
+// This phone's notification address, if the customer switched the shop's notifications on,
+// so they can be told when their payment is confirmed.
+async function pushEndpoint() {
+    try {
+        if (!("serviceWorker" in navigator) || Notification.permission !== "granted") return "";
+        const reg = await navigator.serviceWorker.getRegistration();
+        const sub = reg && await reg.pushManager.getSubscription();
+        return sub?.endpoint || "";
+    } catch {
+        return "";
+    }
+}
+
+export async function reportOrder(order) {
+    const push = await Promise.race([pushEndpoint(), new Promise(r => setTimeout(() => r(""), 1500))]);
     post({
         action: "place",
         code: order.code,
@@ -15,10 +29,25 @@ export function reportOrder(order) {
         name: order.delivery.name,
         phone: order.delivery.phone,
         area: order.delivery.area,
-        notes: order.delivery.notes
+        notes: order.delivery.notes,
+        ...(push ? { push } : {})
     });
 }
 
 export function reportSent(code) {
     post({ action: "sent", code });
+}
+
+// Whether the shop has confirmed payment for these orders: { "AQ-XXXXX": { paid, paidAt, done } }.
+export async function fetchStatuses(codes) {
+    const list = codes.filter(Boolean).slice(0, 20);
+    if (!list.length) return {};
+    try {
+        const res = await fetch(`/api/order?codes=${encodeURIComponent(list.join(","))}`, { cache: "no-store" });
+        if (!res.ok) return {};
+        const data = await res.json();
+        return data && typeof data.statuses === "object" ? data.statuses : {};
+    } catch {
+        return {};
+    }
 }

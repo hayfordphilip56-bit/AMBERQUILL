@@ -48,3 +48,24 @@ export async function sendToAll(hash, message, { urgency = "normal" } = {}) {
     await Promise.all(jobs);
     return { sent, failed, removed };
 }
+
+// Send one message to one saved phone (for example, the customer who placed an order).
+export async function sendToOne(hash, id, message, { urgency = "normal" } = {}) {
+    if (!pushReady() || !id) return false;
+    const saved = await redis("HGET", hash, id);
+    if (!saved) return false;
+    let entry; try { entry = JSON.parse(saved); } catch { return false; }
+    webpush.setVapidDetails(process.env.VAPID_SUBJECT || SITE, PUBLIC, PRIVATE);
+    try {
+        await webpush.sendNotification(entry.subscription, JSON.stringify(message), { TTL: 60 * 60 * 24 * 3, urgency });
+        return true;
+    } catch (err) {
+        if (err.statusCode === 404 || err.statusCode === 410) await redis("HDEL", hash, id);
+        return false;
+    }
+}
+
+// The language a customer's phone chose when switching notifications on ("en" or "fr").
+export async function langOf(hash, id) {
+    try { return JSON.parse((await redis("HGET", hash, id)) || "{}").lang === "fr" ? "fr" : "en"; } catch { return "en"; }
+}

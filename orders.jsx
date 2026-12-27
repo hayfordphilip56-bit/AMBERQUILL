@@ -1,7 +1,7 @@
-import React, { useState } from "react";
-import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2 } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2, CheckCircle2 } from "lucide-react";
 import { sendTo } from "./checkout.jsx";
-import { reportSent } from "./orderSync.js";
+import { reportSent, fetchStatuses } from "./orderSync.js";
 import { photo as pic } from "./images.js";
 import { t, plural, locale } from "./i18n.jsx";
 
@@ -45,7 +45,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
                     {order.items.slice(0, 3).map((i, n) => <img key={n} {...pic(i.image, "thumb")} alt="" loading="lazy" />)}
                 </span>
                 <span className="order-main">
-                    <b>{order.code}{order.sent === false && <em className="order-unsent-tag">{t("NOT SENT")}</em>}</b>
+                    <b>{order.code}{order.paid ? <em className="order-paid-tag">{t("PAID")}</em> : order.sent === false && <em className="order-unsent-tag">{t("NOT FORWARDED")}</em>}</b>
                     <small>{when(order.at)} · {plural(count, "{n} item", "{n} items")}</small>
                     <small className="order-total">{money(order.total)} {t("+ delivery")}</small>
                 </span>
@@ -54,12 +54,19 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
 
             {open && (
                 <div className="order-details">
-                    {order.sent === false && (
-                        <p className="order-unsent" role="alert">{t("Not sent to us yet. Tap Send order on WhatsApp below so we can process it.")}</p>
+                    {order.sent === false && !order.paid && (
+                        <p className="order-unsent" role="alert">{t("Order details not forwarded yet. Tap Forward order details to WhatsApp below, so we can clarify anything we need to.")}</p>
                     )}
-                    <p className="order-status">
-                        <span className="order-dot" /> {t("Placed. We confirm payment, delivery fee and delivery time with you on WhatsApp.")}
-                    </p>
+                    {order.paid ? (
+                        <p className="order-status order-status-paid">
+                            <CheckCircle2 size={16} className="order-paid-icon" />
+                            <span><b>{t("Payment confirmed")}</b>{order.paidAt ? ` · ${when(order.paidAt)}` : ""}. {order.done ? t("This order is complete. Thank you!") : t("We're getting your order ready, and we'll contact you on WhatsApp if anything needs clarifying.")}</span>
+                        </p>
+                    ) : (
+                        <p className="order-status">
+                            <span className="order-dot" /> {t("Placed. We confirm your payment here once it arrives. Your order details on WhatsApp are only so we can clarify your size, delivery fee and delivery time.")}
+                        </p>
+                    )}
 
                     <ul className="order-items">
                         {order.items.map((i, n) => (
@@ -73,10 +80,13 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
 
                     <div className="order-block">
                         <h4>{t("PAYMENT")}</h4>
-                        <p>{t("Send")} <b>{money(order.total)}</b> {t("with {method} to", { method: sendTo(order.payment?.method).name })}</p>
-                        <button type="button" className="pay-number" onClick={() => copy(sendTo(order.payment?.method).number, "number")}>
-                            {sendTo(order.payment?.method).number} <Copy size={14} /> <span>{copied === "number" ? t("Copied") : t("Copy")}</span>
-                        </button>
+                        {order.paid && <p className="order-paid-line"><CheckCircle2 size={14} /> {t("Received by AMBERQUILL")}</p>}
+                        <p>{order.paid ? t("Paid") : t("Send")} <b>{money(order.total)}</b> {t("with {method} to", { method: sendTo(order.payment?.method).name })}</p>
+                        {order.paid ? <p><b>{sendTo(order.payment?.method).number}</b></p> : (
+                            <button type="button" className="pay-number" onClick={() => copy(sendTo(order.payment?.method).number, "number")}>
+                                {sendTo(order.payment?.method).number} <Copy size={14} /> <span>{copied === "number" ? t("Copied") : t("Copy")}</span>
+                            </button>
+                        )}
                         <p>{t("Reference")}: <b>{order.code}</b>{" "}
                             <button type="button" className="order-copy" onClick={() => copy(order.code, "code")}>{copied === "code" ? t("Copied") : t("Copy")}</button>
                         </p>
@@ -93,7 +103,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
 
                     <div className="order-actions">
                         <a className="checkout" href={wa(order.message)} target="_blank" rel="noopener noreferrer" onClick={onSent}>
-                            <MessageCircle size={16} /> {t("SEND ORDER ON WHATSAPP")}
+                            <MessageCircle size={16} /> {t("FORWARD ORDER DETAILS TO WHATSAPP")}
                         </a>
                         <a className="text-button" href={wa(t("Hi AMBERQUILL, I have a question about my order {code}.", { code: order.code }))} target="_blank" rel="noopener noreferrer">
                             {t("ASK ABOUT THIS ORDER")}
@@ -109,6 +119,21 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
 
 export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onReorder, onBrowse }) {
     const [openCode, setOpenCode] = useState(orders[0]?.code || null);
+
+    // Ask the shop whether payment has been confirmed for the orders on this device.
+    useEffect(() => {
+        let live = true;
+        const codes = orders.filter(o => !o.done).map(o => o.code);
+        fetchStatuses(codes).then(statuses => {
+            if (!live || !Object.keys(statuses).length) return;
+            setOrders(list => list.map(o => {
+                const s = statuses[o.code];
+                return s && (Boolean(o.paid) !== s.paid || Boolean(o.done) !== s.done || o.paidAt !== s.paidAt) ? { ...o, paid: s.paid, paidAt: s.paidAt, done: s.done } : o;
+            }));
+        });
+        return () => { live = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     function remove(order) {
         if (confirm(t("Remove order {code} from this device? This doesn't cancel the order.", { code: order.code }))) {
