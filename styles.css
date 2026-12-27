@@ -4142,3 +4142,42 @@ button.admin-stat { font: inherit; text-align: left; cursor: pointer; }
 .ord-phase.sent:not(.on) small { color: #24734a; opacity: 1; font-weight: 600; }
 .ord-phase:disabled { opacity: .4; cursor: not-allowed; }
 .ord-ticket-subject { margin: 0 0 10px; font-size: 11.5px; font-style: italic; opacity: .85; }
+/* Dashboard orders: one clear card per order, coloured by what it needs. */
+.ord-alert { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0 0 14px; padding: 12px 14px; border: 0; border-radius: 10px; background: #2f6fd6; color: #fff; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.ord-alert svg { flex: none; }
+.ord-hint { margin: 2px 0 10px; font-size: 11.5px; }
+.ord-day { margin-bottom: 18px; }
+.ord-day-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--cream-line); font-family: inherit; font-size: 11px; font-weight: 700; letter-spacing: 1.8px; text-transform: uppercase; color: var(--gold, #c8a764); }
+.ord-day-head small { font-size: 11px; font-weight: 500; letter-spacing: .3px; text-transform: none; color: var(--dm-muted, #6b665c); }
+.ord-setup-head { margin-top: 22px; }
+.ord-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ord-list .ord-item { --tone: #c8a764; border: 1px solid var(--cream-line); border-left: 5px solid var(--tone); border-radius: 10px; padding: 0; overflow: hidden; }
+.ord-item.tone-unpaid { --tone: #d9952b; }
+.ord-item.tone-claimed { --tone: #2f6fd6; }
+.ord-item.tone-paid { --tone: #c8a764; }
+.ord-item.tone-done { --tone: #24734a; }
+.ord-list .ord-item.is-done, .ord-list .ord-item.tone-done:not(.open) { opacity: .7; }
+.ord-list .ord-item.new { box-shadow: 0 0 0 2px rgba(200, 167, 100, .55); }
+.ord-sum { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 12px 12px 10px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ord-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--tone); color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .5px; }
+.ord-item.tone-paid .ord-avatar { color: #1b1a17; }
+.ord-sum-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.ord-name { display: flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 700; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ord-name .admin-new { flex: none; }
+.ord-sum-meta { font-size: 12px; color: var(--dm-muted, #6b665c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ord-sum-meta .ord-code { color: var(--ink); letter-spacing: .8px; }
+.ord-sum-status { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; font-size: 11.5px; color: var(--dm-muted, #6b665c); }
+.ord-sum-status b { color: var(--tone); }
+.ord-item.tone-paid .ord-sum-status b { color: var(--gold, #c8a764); }
+.ord-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); }
+.ord-item.tone-claimed .ord-dot, .ord-item.tone-unpaid .ord-dot { animation: ordPulse 1.6s ease-in-out infinite; }
+@keyframes ordPulse { 50% { opacity: .3; } }
+.ord-sum-side { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+.ord-sum-total { font-family: 'Playfair Display', serif; font-size: 17px; color: var(--ink); white-space: nowrap; }
+.ord-sum-side small { font-size: 10.5px; color: var(--dm-muted, #6b665c); white-space: nowrap; }
+.ord-chev { color: var(--dm-muted, #6b665c); transition: transform .2s; }
+.ord-item.open .ord-chev { transform: rotate(180deg); }
+.ord-details { padding: 0 14px 14px; border-top: 1px solid var(--cream-line); }
+.ord-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ord-details .ord-customer b { font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .ord-dot { animation: none !important; } }

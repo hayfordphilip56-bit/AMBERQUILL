@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw, BadgeCheck, Ticket } from "lucide-react";
+import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw, BadgeCheck, Ticket, ChevronDown, MapPin } from "lucide-react";
 import { TicketPanel, ticketsSent } from "./adminTicket.jsx";
 import { keyBytes, getPublicKey, isIos, isApp, supported } from "./notify.jsx";
 import { sendTo } from "./checkout.jsx";
@@ -200,18 +200,42 @@ function StageButtons({ order, onStage }) {
     );
 }
 
+// One status per order, with what the owner should do next: the card's colour and its summary line.
+function statusOf(order) {
+    const stage = stageOf(order);
+    const i = STAGES.findIndex(([k]) => k === stage);
+    if (stage === "delivered") return { tone: "done", label: "Delivered", next: order.paid ? "" : "Payment not confirmed" };
+    if (!order.paid && order.customerPaidAt) return { tone: "claimed", label: "Says paid", next: `check ${sendTo(order.method).short} & confirm` };
+    if (!order.paid) return { tone: "unpaid", label: "Awaiting payment", next: "" };
+    return { tone: "paid", label: `Paid · ${STAGES[i][1]}`, next: `next: ${STAGES[i + 1][1]}` };
+}
+const initials = name => String(name || "?").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase() || "?";
+
 function OrderItem({ order, isNew, onStage, onPaid, onRemove, onEmailed }) {
+    const [open, setOpen] = useState(false);
     const [ticket, setTicket] = useState(false);
     const pay = sendTo(order.method);
     const count = order.items.reduce((s, i) => s + i.qty, 0);
+    const status = statusOf(order);
     return (
-        <li className={`ord-item ${order.done ? "is-done" : ""} ${isNew ? "new" : ""}`}>
-            <div className="admin-item-top">
-                <span className="ord-code">{order.code}</span>
-                {isNew && <span className="admin-new">NEW</span>}
-                {order.paid ? <span className="ord-tag paid">PAID</span> : order.customerPaidAt ? <span className="ord-tag claimed">CUSTOMER SAYS PAID</span> : <span className="ord-tag unpaid">AWAITING PAYMENT</span>}
-                {order.done ? <span className="ord-tag done">DELIVERED</span> : order.sent ? <span className="ord-tag sent">DETAILS ON WHATSAPP</span> : <span className="ord-tag unsent">DETAILS NOT FORWARDED</span>}
-                <span className="admin-date">{when(order.at)}</span>
+        <li className={`ord-item tone-${status.tone} ${open ? "open" : ""} ${isNew ? "new" : ""}`}>
+            <button type="button" className="ord-sum" onClick={() => setOpen(v => !v)} aria-expanded={open}>
+                <span className="ord-avatar" aria-hidden="true">{initials(order.name)}</span>
+                <span className="ord-sum-main">
+                    <span className="ord-name">{order.name || "No name"}{isNew && <span className="admin-new">NEW</span>}</span>
+                    <span className="ord-sum-meta"><b className="ord-code">{order.code}</b> · {count} item{count === 1 ? "" : "s"}{order.area ? <> · <MapPin size={11} className="ord-inline" /> {order.area}</> : null}</span>
+                    <span className="ord-sum-status"><i className="ord-dot" aria-hidden="true" /><b>{status.label}</b>{status.next && <span> · {status.next}</span>}</span>
+                </span>
+                <span className="ord-sum-side">
+                    <b className="ord-sum-total">{money(order.total)}</b>
+                    <small>{when(order.at)}</small>
+                    <ChevronDown size={16} className="ord-chev" aria-hidden="true" />
+                </span>
+            </button>
+            {open && <div className="ord-details">
+            <div className="ord-flags">
+                {order.sent ? <span className="ord-tag sent">DETAILS ON WHATSAPP</span> : <span className="ord-tag unsent">DETAILS NOT FORWARDED</span>}
+                {Object.keys(ticketsSent(order)).length > 0 && <span className="ord-tag done">TICKETS EMAILED ✓{Object.keys(ticketsSent(order)).length}</span>}
             </div>
             <div className="ord-body">
                 <div>
@@ -244,6 +268,7 @@ function OrderItem({ order, isNew, onStage, onPaid, onRemove, onEmailed }) {
                 <button onClick={() => onRemove(order)}><Trash2 size={14} /> Delete</button>
             </div>
             {ticket && <TicketPanel order={order} onEmailed={onEmailed} />}
+            </div>}
         </li>
     );
 }
@@ -257,6 +282,19 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
     const unpaid = orders.filter(o => !o.paid && !o.done);
     const list = matching(show === "open" ? open : show === "unpaid" ? unpaid : show === "done" ? orders.filter(o => o.done) : orders);
     const sum = l => l.reduce((s, o) => s + Number(o.total || 0), 0);
+    // Newest first, grouped by day ("Today", "Yesterday", "24 Dec").
+    const dayName = at => {
+        const d = new Date(at); d.setHours(0, 0, 0, 0);
+        const diff = Math.round((startToday - d) / 864e5);
+        return diff === 0 ? "Today" : diff === 1 ? "Yesterday" : d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+    };
+    const groups = [];
+    [...list].sort((a, b) => b.at - a.at).forEach(o => {
+        const name = dayName(o.at);
+        const g = groups[groups.length - 1];
+        if (g && g.name === name) g.orders.push(o); else groups.push({ name, orders: [o] });
+    });
+    const needCheck = orders.filter(o => !o.paid && o.customerPaidAt && !o.done).length;
 
     async function setStage(order, stage) {
         const label = STAGES.find(([k]) => k === stage)[1];
@@ -307,8 +345,11 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
 
     return (
         <div className="ord-view">
-            <PhoneSetup adminKey={adminKey} ownerPhones={ownerPhones} />
-
+            {needCheck > 0 && (
+                <button type="button" className="ord-alert" onClick={() => setShow("unpaid")}>
+                    <BadgeCheck size={18} /> <span><b>{needCheck} customer{needCheck === 1 ? " says they've" : "s say they've"} paid.</b> Check your MoMo messages and confirm.</span>
+                </button>
+            )}
             <div className="ord-stats">
                 <div className="adm-card"><p className="adm-label">TODAY</p><p className="adm-big">{today.length}</p><p className="adm-sub">{money(sum(today))}</p></div>
                 <div className="adm-card"><p className="adm-label">LAST 7 DAYS</p><p className="adm-big">{week.length}</p><p className="adm-sub">{money(sum(week))}</p></div>
@@ -326,10 +367,20 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
             ) : list.length === 0 ? (
                 <p className="admin-empty">{show === "open" ? "All orders are handled." : show === "unpaid" ? "Every order is paid." : "Nothing here."}</p>
             ) : (
-                <ul className="admin-list">
-                    {list.map(o => <OrderItem key={o.code} order={o} isNew={o.at > lastSeen} onStage={setStage} onPaid={setPaid} onEmailed={ticketEmailed} onRemove={remove} />)}
-                </ul>
+                <>
+                    <p className="adm-muted ord-hint">Tap an order to see its items, contact and steps.</p>
+                    {groups.map(g => (
+                        <section key={g.name} className="ord-day">
+                            <h3 className="ord-day-head"><span>{g.name}</span><small>{g.orders.length} order{g.orders.length === 1 ? "" : "s"} · {money(sum(g.orders))}</small></h3>
+                            <ul className="ord-list">
+                                {g.orders.map(o => <OrderItem key={o.code} order={o} isNew={o.at > lastSeen} onStage={setStage} onPaid={setPaid} onEmailed={ticketEmailed} onRemove={remove} />)}
+                            </ul>
+                        </section>
+                    ))}
+                </>
             )}
+            <h3 className="ord-day-head ord-setup-head"><span>This phone</span></h3>
+            <PhoneSetup adminKey={adminKey} ownerPhones={ownerPhones} />
             <p className="adm-muted ord-foot">Orders placed before this update, and orders from phones that were offline, are only in your WhatsApp. Orders are kept here for 6 months.</p>
         </div>
     );
