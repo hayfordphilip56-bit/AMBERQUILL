@@ -36,7 +36,7 @@
   "rewrites": [
     {
       "source": "/owner",
-      "destination": "/index.html"
+      "destination": "/owner.html"
     }
   ]
 }

@@ -7,7 +7,7 @@
    - version.json: always from the internet (used by the "New update available" prompt).
    - Notifications: shows the shop's push messages, and opens the shop when one is tapped. */
 
-const CACHE = "amberquill-v4";
+const CACHE = "amberquill-v5";
 const PHOTOS = "amberquill-photos-v1";   // kept across updates, so photos never need downloading again
 const MAX_PHOTOS = 250;
 const SHELL = [
@@ -38,16 +38,21 @@ function timeout(ms) {
     return new Promise((_, reject) => setTimeout(() => reject(new Error("timeout")), ms));
 }
 
+// The shop and the owner dashboard (/owner) are two different pages, each with its own saved copy,
+// so the dashboard app never opens a saved copy of the shop (or the other way round).
+const pageKey = url => (new URL(url).pathname === "/owner" ? "/owner" : "/");
+
 async function pageRequest(request) {
     const cache = await caches.open(CACHE);
+    const key = pageKey(request.url);
     const network = fetch(request).then(response => {
-        if (response.ok) cache.put("/", response.clone());
+        if (response.ok) cache.put(key, response.clone());
         return response;
     });
     try {
         return await Promise.race([network, timeout(PAGE_TIMEOUT)]);
     } catch {
-        const saved = await cache.match("/");
+        const saved = await cache.match(key);
         if (saved) {
             network.catch(() => {}); // let the slow download finish in the background for next time
             return saved;
