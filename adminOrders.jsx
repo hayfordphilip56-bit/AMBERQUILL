@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw, BadgeCheck, Ticket } from "lucide-react";
-import { TicketPanel } from "./adminTicket.jsx";
+import { TicketPanel, ticketsSent } from "./adminTicket.jsx";
 import { keyBytes, getPublicKey, isIos, isApp, supported } from "./notify.jsx";
 import { sendTo } from "./checkout.jsx";
 import { isKnust } from "./delivery.js";
@@ -238,7 +238,7 @@ function OrderItem({ order, isNew, onStage, onPaid, onRemove, onEmailed }) {
             <div className="admin-actions">
                 {order.paid && <button onClick={() => onPaid(order, false)}><RotateCcw size={14} /> Not paid</button>}
                 {!order.paid && order.done && <button onClick={() => onPaid(order, true)}><BadgeCheck size={14} /> Paid</button>}
-                <button className={ticket ? "on" : ""} onClick={() => setTicket(v => !v)} aria-expanded={ticket}><Ticket size={14} /> Ticket{order.ticketSentAt ? " ✓" : ""}</button>
+                <button className={ticket ? "on" : ""} onClick={() => setTicket(v => !v)} aria-expanded={ticket}><Ticket size={14} /> Tickets{Object.keys(ticketsSent(order)).length ? ` ✓${Object.keys(ticketsSent(order)).length}` : ""}</button>
                 <a href={waLink(order.phone, order.code)} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> WhatsApp</a>
                 <a href={`tel:${String(order.phone).replace(/[^\d+]/g, "")}`}><Phone size={14} /> Call</a>
                 <button onClick={() => onRemove(order)}><Trash2 size={14} /> Delete</button>
@@ -290,12 +290,12 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
     }
 
     // Remember that the ticket was emailed (the email itself is sent from the owner's email app).
-    async function ticketEmailed(order) {
+    async function ticketEmailed(order, phase) {
         const res = await fetch(`/api/admin?type=order&id=${encodeURIComponent(order.code)}`, {
-            method: "PUT", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ ticketSent: true })
+            method: "PUT", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ ticketSent: phase })
         }).catch(() => null);
         const r = res?.ok ? await res.json().catch(() => ({})) : {};
-        onChange(orders.map(o => (o.code === order.code ? { ...o, ticketSentAt: r.ticketSentAt || Date.now() } : o)));
+        onChange(orders.map(o => (o.code === order.code ? { ...o, ticketsSent: r.ticketsSent || { ...ticketsSent(o), [phase]: Date.now() } } : o)));
     }
 
     async function remove(order) {

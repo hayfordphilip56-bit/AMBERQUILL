@@ -4134,3 +4134,11 @@ button.admin-stat { font: inherit; text-align: left; cursor: pointer; }
 .order-confirming-tag { font-style: normal; font-size: 9px; letter-spacing: 1px; margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: #b08a3e; color: #fff; vertical-align: middle; }
 .ord-tag.claimed { background: #2f6fb0; color: #fff; }
 .ord-claimed { color: #2f6fb0; font-weight: 600; }
+.ord-ticket-pick { margin: 0 0 6px; }
+.ord-ticket-phases { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+.ord-phase { display: flex; flex-direction: column; gap: 3px; align-items: center; padding: 8px 4px; border: 1px solid rgba(200, 167, 100, .45); border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer; text-align: center; }
+.ord-phase small { font-size: 9px; font-weight: 500; opacity: .75; line-height: 1.2; }
+.ord-phase.on { background: #c8a764; border-color: #c8a764; color: #1b1a17; }
+.ord-phase.sent:not(.on) small { color: #24734a; opacity: 1; font-weight: 600; }
+.ord-phase:disabled { opacity: .4; cursor: not-allowed; }
+.ord-ticket-subject { margin: 0 0 10px; font-size: 11.5px; font-style: italic; opacity: .85; }
