@@ -69,7 +69,7 @@ export default async function handler(req, res) {
         await sendToAll("push-owner", {
             title: `New order ${code} · ${money(cart.total)}`,
             body: `${what}\n${name}${order.area ? `, ${order.area}` : ""} · ${count} item${count === 1 ? "" : "s"} · pays by ${METHODS[data.method]}`,
-            url: "/#admin",
+            url: "/owner",
             tag: `order-${code}`
         }, { urgency: "high" }).catch(err => console.error(err));
         return send(res, 201, { ok: true });

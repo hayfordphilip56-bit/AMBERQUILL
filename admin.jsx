@@ -23,9 +23,9 @@ function replyLink(contact) {
     return { href: `https://wa.me/${digits}`, label: "Reply on WhatsApp" };
 }
 
-// Private owner page at amberquill.vercel.app/#admin — see all feedback and reviews.
+// Private owner page at amberquill.vercel.app/owner (also the AQ Owner app on the home screen).
 export default function AdminDashboard() {
-    const [open, setOpen] = useState(() => location.hash === "#admin");
+    const [open, setOpen] = useState(() => location.pathname === "/owner");
     const [key, setKey] = useState(() => { try { return localStorage.getItem(KEY_STORE) || ""; } catch { return ""; } });
     const [typed, setTyped] = useState("");
     const [status, setStatus] = useState("idle"); // idle | loading | ready | wrong | setup | error
@@ -36,11 +36,6 @@ export default function AdminDashboard() {
     const [query, setQuery] = useState("");
     const [updatedAt, setUpdatedAt] = useState(0);
 
-    useEffect(() => {
-        const onHash = () => setOpen(location.hash === "#admin");
-        window.addEventListener("hashchange", onHash);
-        return () => window.removeEventListener("hashchange", onHash);
-    }, []);
 
     useEffect(() => {
         if (!open) return;
@@ -121,8 +116,7 @@ export default function AdminDashboard() {
     }
 
     function close() {
-        history.replaceState(null, "", location.pathname + location.search);
-        setOpen(false);
+        location.href = "/"; // back to the shop
     }
 
     if (!open) return null;
@@ -318,7 +312,7 @@ export default function AdminDashboard() {
                                             <p className="admin-text">{r.text}</p>
                                             <p className="admin-meta">{r.name}</p>
                                             <div className="admin-actions">
-                                                <a href={`#product-${r.productId}`} onClick={close}>View product</a>
+                                                <a href={`/#product-${r.productId}`}>View product</a>
                                                 <button onClick={() => remove("review", r)}><Trash2 size={14} /> Delete review</button>
                                             </div>
                                         </li>

@@ -32,5 +32,11 @@
     "api/order.js": {
       "includeFiles": "products.json"
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/owner",
+      "destination": "/index.html"
+    }
+  ]
 }

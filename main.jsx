@@ -69,11 +69,11 @@ const PrivacyPage = lazyScreen(() => import("./privacy.jsx"));
 
 setTimeout(() => sessionStorage.removeItem("amberquill-chunk-reload"), 10000);
 
-// Loads the owner dashboard only when someone goes to /#admin.
+// Loads the owner dashboard only at /owner (the AQ Owner app). /#admin moves there.
 function AdminGate() {
-    const [isAdmin, setIsAdmin] = useState(() => location.hash === "#admin");
+    const [isAdmin] = useState(() => location.pathname === "/owner");
     useEffect(() => {
-        const onHash = () => { if (location.hash === "#admin") setIsAdmin(true); };
+        const onHash = () => { if (location.hash === "#admin") location.replace("/owner"); };
         window.addEventListener("hashchange", onHash);
         return () => window.removeEventListener("hashchange", onHash);
     }, []);

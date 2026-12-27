@@ -15,7 +15,7 @@ function visitorId() {
     }
 }
 
-const off = () => location.hash === "#admin" || navigator.doNotTrack === "1" || /^(localhost|127\.)/.test(location.hostname);
+const off = () => location.pathname === "/owner" || navigator.doNotTrack === "1" || /^(localhost|127\.)/.test(location.hostname);
 
 export function track(type, details = {}) {
     if (off()) return;

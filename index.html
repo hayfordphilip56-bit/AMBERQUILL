@@ -78,8 +78,10 @@
   <meta name="application-name" content="Amberquill">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <script>
-    // The owner dashboard (/#admin) installs as its own app, "AQ Owner", that opens straight on the dashboard.
-    if (location.hash === '#admin') {
+    // The owner dashboard lives at /owner (old links to /#admin move there), so that saving it to the
+    // home screen makes its own app, "AQ Owner", that always opens straight on the dashboard.
+    if (location.hash === '#admin' && location.pathname !== '/owner') location.replace('/owner');
+    if (location.pathname === '/owner') {
       document.querySelector('link[rel="manifest"]').href = '/owner.webmanifest';
       document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'AQ Owner';
     }

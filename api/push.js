@@ -34,7 +34,7 @@ export default async function handler(req, res) {
             if (!pushReady()) return send(res, 503, { error: "no_vapid_keys" });
             const data = await readBody(req);
             if (req.method === "POST" && params.get("test")) {
-                const result = await sendToAll("push-owner", { title: "Order alerts are on", body: "You'll get a notification like this for every new AMBERQUILL order.", url: "/#admin", tag: "owner-test" }, { urgency: "high" });
+                const result = await sendToAll("push-owner", { title: "Order alerts are on", body: "You'll get a notification like this for every new AMBERQUILL order.", url: "/owner", tag: "owner-test" }, { urgency: "high" });
                 return send(res, 200, result);
             }
             if (req.method === "POST") {

@@ -3,7 +3,7 @@ import { Bell, BellOff } from "lucide-react";
 import { t, getLang } from "./i18n.jsx";
 
 // Lets a customer switch the shop's notifications (new drops, restocks, offers) on or off on this phone.
-// The phone's browser gives us a "subscription" that we keep in /api/push; the owner sends from #admin.
+// The phone's browser gives us a "subscription" that we keep in /api/push; the owner sends from /owner.
 
 export const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 export const isApp = () => window.navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches;

@@ -148,7 +148,10 @@ self.addEventListener("notificationclick", event => {
     const url = new URL(event.notification.data?.url || "/", self.location.origin).href;
     event.waitUntil((async () => {
         const open = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-        const shop = open.find(c => new URL(c.url).origin === self.location.origin);
+        const ours = open.filter(c => new URL(c.url).origin === self.location.origin);
+        // Owner alerts go to the dashboard app (/owner); shop messages to the shop.
+        const wantOwner = new URL(url).pathname === "/owner";
+        const shop = ours.find(c => (new URL(c.url).pathname === "/owner") === wantOwner);
         if (shop) {
             await shop.focus();
             return shop.navigate ? shop.navigate(url).catch(() => {}) : undefined;
