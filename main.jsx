@@ -47,7 +47,7 @@ import { t, plural, LangRoot, LanguagePicker } from "./i18n.jsx";
 import { NotificationSwitch } from "./notify.jsx";
 import CategoryHero, { categoryVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
-import { reportOrder, reportSent } from "./orderSync.js";
+import { reportOrder, reportSent, reportPaid } from "./orderSync.js";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
 import { useTheme, ThemeToggle } from "./theme.jsx";
 import { FilterButton, FilterPanel, ActiveFilters, matchesFilters, activeCount, emptyFilters } from "./filters.jsx";
@@ -1036,6 +1036,7 @@ function App() {
                                 onLock={lockOrder}
                                 nudge={sendNudge}
                                 onSent={code => { reportSent(code); setOrders(list => list.map(o => (o.code === code ? { ...o, sent: true } : o))); }}
+                                onPaid={code => { reportPaid(code); setOrders(list => list.map(o => (o.code === code ? { ...o, paymentSent: true, paymentSentAt: Date.now() } : o))); }}
                                 onComplete={order => { track("order", { code: order.code, total: order.total, items: order.items.reduce((s, i) => s + i.qty, 0) }); reportOrder(order); setCart([]); setOrders(list => [{ ...order, sent: false }, ...list.filter(o => o.code !== order.code)]); setJustOrdered(true); }}
                             />
                         ) : (

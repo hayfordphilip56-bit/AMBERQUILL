@@ -37,6 +37,11 @@ export async function reportOrder(order) {
     });
 }
 
+// The customer says they've sent the payment: the owner's phone is told to check and confirm it.
+export function reportPaid(code) {
+    post({ action: "paid", code });
+}
+
 export function reportSent(code) {
     post({ action: "sent", code });
 }

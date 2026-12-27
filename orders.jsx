@@ -2,7 +2,8 @@ import React, { useEffect, useState } from "react";
 import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2, CheckCircle2, Check } from "lucide-react";
 import { sendTo } from "./checkout.jsx";
 import { isKnust } from "./delivery.js";
-import { reportSent, fetchStatuses } from "./orderSync.js";
+import { reportSent, reportPaid, fetchStatuses } from "./orderSync.js";
+import PayStatus, { awaitingConfirmation } from "./payStatus.jsx";
 import { photo as pic } from "./images.js";
 import { t, plural, locale } from "./i18n.jsx";
 
@@ -49,7 +50,7 @@ function StageChain({ order }) {
     );
 }
 
-function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSent }) {
+function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSent, onPaidSent }) {
     const [copied, setCopied] = useState("");
     const count = order.items.reduce((s, i) => s + i.qty, 0);
     const wa = text => `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`;
@@ -69,7 +70,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
                     {order.items.slice(0, 3).map((i, n) => <img key={n} {...pic(i.image, "thumb")} alt="" loading="lazy" />)}
                 </span>
                 <span className="order-main">
-                    <b>{order.code}{order.paid ? <em className="order-paid-tag">{t("PAID")}</em> : order.sent === false && <em className="order-unsent-tag">{t("NOT FORWARDED")}</em>}</b>
+                    <b>{order.code}{order.paid ? <em className="order-paid-tag">{t("PAID")}</em> : awaitingConfirmation(order) ? <em className="order-confirming-tag"><span className="pay-spinner small" aria-hidden="true" />{t("CONFIRMING")}</em> : order.sent === false && <em className="order-unsent-tag">{t("NOT FORWARDED")}</em>}</b>
                     <small>{when(order.at)} · {plural(count, "{n} item", "{n} items")}</small>
                     <small className="order-total">{money(order.total)} {isKnust(order.delivery?.area) ? t("· free delivery") : t("+ delivery")}</small>
                     <small className={`order-stage-line stage-${stageOf(order)}`}>{t(STAGES.find(([k]) => k === stageOf(order))[1])}</small>
@@ -89,9 +90,12 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
                             <span><b>{t("Payment confirmed")}</b>{order.paidAt ? ` · ${when(order.paidAt)}` : ""}. {stageOf(order) === "delivered" ? t("This order is complete. Thank you!") : stageOf(order) === "delivery" ? t("Your order is on its way to you.") : t("We're getting your order ready, and we'll contact you on WhatsApp if anything needs clarifying.")}</span>
                         </p>
                     ) : (
-                        <p className="order-status">
-                            <span className="order-dot" /> {t("Placed. We confirm your payment here once it arrives. Your order details on WhatsApp are only so we can clarify your size, delivery fee and delivery time.")}
-                        </p>
+                        <>
+                            <p className="order-status">
+                                <span className="order-dot" /> {t("Placed. We confirm your payment here once it arrives. Your order details on WhatsApp are only so we can clarify your size, delivery fee and delivery time.")}
+                            </p>
+                            <PayStatus order={order} amount={money(order.total)} number={sendTo(order.payment?.method).number} onPaidSent={onPaidSent} />
+                        </>
                     )}
 
                     <ul className="order-items">
@@ -146,7 +150,15 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
 export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onReorder, onBrowse }) {
     const [openCode, setOpenCode] = useState(orders[0]?.code || null);
 
-    // Ask the shop whether payment has been confirmed for the orders on this device.
+    // Ask the shop whether payment has been confirmed for the orders on this device: once when the
+    // list opens, then every 15 seconds while a payment is waiting to be confirmed.
+    const waiting = orders.some(awaitingConfirmation);
+    const [tick, setTick] = useState(0);
+    useEffect(() => {
+        if (!waiting) return;
+        const timer = setInterval(() => setTick(n => n + 1), 15000);
+        return () => clearInterval(timer);
+    }, [waiting]);
     useEffect(() => {
         let live = true;
         const codes = orders.filter(o => !o.done).map(o => o.code);
@@ -155,14 +167,14 @@ export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onRe
             setOrders(list => list.map(o => {
                 const s = statuses[o.code];
                 if (!s) return o;
-                const next = { ...o, paid: s.paid, paidAt: s.paidAt, done: s.done, stage: s.stage || (s.done ? "delivered" : "received"), stageAt: s.stageAt || {} };
-                const keys = ["paid", "paidAt", "done", "stage", "stageAt"];
+                const next = { ...o, paid: s.paid, paidAt: s.paidAt, done: s.done, stage: s.stage || (s.done ? "delivered" : "received"), stageAt: s.stageAt || {}, customerPaid: Boolean(s.customerPaid) };
+                const keys = ["paid", "paidAt", "done", "stage", "stageAt", "customerPaid"];
                 return keys.some(k => JSON.stringify(o[k] ?? null) !== JSON.stringify(next[k] ?? null)) ? next : o;
             }));
         });
         return () => { live = false; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    }, [tick]);
 
     function remove(order) {
         if (confirm(t("Remove order {code} from this device? This doesn't cancel the order.", { code: order.code }))) {
@@ -197,6 +209,7 @@ export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onRe
                                     onToggle={() => setOpenCode(c => (c === order.code ? null : order.code))}
                                     onReorder={() => onReorder(order)}
                                     onRemove={() => remove(order)}
+                                    onPaidSent={() => { reportPaid(order.code); setOrders(list => list.map(o => (o.code === order.code ? { ...o, paymentSent: true, paymentSentAt: Date.now() } : o))); }}
                                     onSent={() => { if (!order.sent) reportSent(order.code); setOrders(list => list.map(o => (o.code === order.code ? { ...o, sent: true } : o))); }}
                                 />
                             ))}

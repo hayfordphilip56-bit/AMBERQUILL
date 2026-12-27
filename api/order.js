@@ -5,6 +5,7 @@ import { sendToAll, idOf } from "./_push.js";
 // New orders, so the owner sees them in the dashboard and gets a notification on their phone.
 //   POST /api/order { action: "place", code, method, items: [{ id, size, qty }], name, phone, email, area, notes, lang }
 //   POST /api/order { action: "sent", code }   → the customer opened WhatsApp with the order
+//   POST /api/order { action: "paid", code }   → the customer says they've sent the payment (owner is alerted)
 //   GET  /api/order?codes=AQ-XXXXX,AQ-YYYYY    → whether each order's payment is confirmed (for "My orders")
 // The owner confirms payment in the dashboard (PUT /api/admin?type=order); if the customer has the
 // shop's notifications on, their phone (saved as pushId with the order) is told straight away.
@@ -45,7 +46,7 @@ export default async function handler(req, res) {
                 let o; try { o = JSON.parse(saved[i]); } catch { return; }
                 // Only the status: nothing personal comes back from here.
                 const stage = ["received", "processing", "delivery", "delivered"].includes(o.stage) ? o.stage : o.done ? "delivered" : "received";
-                statuses[code] = { paid: Boolean(o.paid), paidAt: o.paid ? o.paidAt || null : null, done: Boolean(o.done), stage, stageAt: o.stageAt || {} };
+                statuses[code] = { paid: Boolean(o.paid), paidAt: o.paid ? o.paidAt || null : null, done: Boolean(o.done), stage, stageAt: o.stageAt || {}, customerPaid: Boolean(o.customerPaidAt) };
             });
             res.setHeader("Cache-Control", "no-store");
             return send(res, 200, { statuses });
@@ -54,6 +55,25 @@ export default async function handler(req, res) {
         const data = await readBody(req);
         const code = String(data.code || "");
         if (!CODE.test(code)) return send(res, 400, { error: "invalid" });
+
+        if (data.action === "paid") {
+            const saved = await redis("HGET", "orders", code);
+            if (!saved) return send(res, 404, { error: "not_found" });
+            const order = JSON.parse(saved);
+            if (!order.paid && !order.customerPaidAt) {
+                if (await tooMany(req, "order-paid", 20)) return send(res, 429, { error: "too_many" });
+                order.customerPaidAt = Date.now();
+                await redis("HSET", "orders", code, JSON.stringify(order));
+                const via = METHODS[order.method] || "Mobile Money";
+                await sendToAll("push-owner", {
+                    title: `Payment sent? ${code} · ${money(Number(order.total || 0))}`,
+                    body: `${order.name} says they sent ${money(Number(order.total || 0))} by ${via}. Check your ${via} messages, then tap Confirm payment in the dashboard.`,
+                    url: "/owner",
+                    tag: `order-${code}`
+                }, { urgency: "high" }).catch(err => console.error(err));
+            }
+            return send(res, 200, { ok: true });
+        }
 
         if (data.action === "sent") {
             const saved = await redis("HGET", "orders", code);

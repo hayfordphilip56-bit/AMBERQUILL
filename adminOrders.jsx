@@ -209,7 +209,7 @@ function OrderItem({ order, isNew, onStage, onPaid, onRemove, onEmailed }) {
             <div className="admin-item-top">
                 <span className="ord-code">{order.code}</span>
                 {isNew && <span className="admin-new">NEW</span>}
-                {order.paid ? <span className="ord-tag paid">PAID</span> : <span className="ord-tag unpaid">AWAITING PAYMENT</span>}
+                {order.paid ? <span className="ord-tag paid">PAID</span> : order.customerPaidAt ? <span className="ord-tag claimed">CUSTOMER SAYS PAID</span> : <span className="ord-tag unpaid">AWAITING PAYMENT</span>}
                 {order.done ? <span className="ord-tag done">DELIVERED</span> : order.sent ? <span className="ord-tag sent">DETAILS ON WHATSAPP</span> : <span className="ord-tag unsent">DETAILS NOT FORWARDED</span>}
                 <span className="admin-date">{when(order.at)}</span>
             </div>
@@ -227,7 +227,7 @@ function OrderItem({ order, isNew, onStage, onPaid, onRemove, onEmailed }) {
                     {order.area && <span>{order.area}</span>}
                     {order.paid
                         ? <span className="ord-pay is-paid">Paid by {pay.name}{order.paidAt ? ` · confirmed ${when(order.paidAt)}` : ""}</span>
-                        : <span className="ord-pay">Pays by {pay.name} to {pay.number}</span>}
+                        : <span className="ord-pay">Pays by {pay.name} to {pay.number}{order.customerPaidAt ? <b className="ord-claimed"> · says sent {when(order.customerPaidAt)}. Check your {pay.short} messages, then confirm.</b> : ""}</span>}
                     {order.notes && <span className="ord-notes">“{order.notes}”</span>}
                 </div>
             </div>

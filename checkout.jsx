@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X, CheckCircle, Copy, MessageCircle } from "lucide-react";
 import { t, isFrench } from "./i18n.jsx";
 import { isKnust } from "./delivery.js";
+import PayStatus from "./payStatus.jsx";
 
 // The shop's own Mobile Money numbers, for customers who send the payment themselves.
 export const SEND = {
@@ -68,7 +69,8 @@ function SendOnWhatsApp({ link, sent, onSent, onClose, nudge }) {
     );
 }
 
-export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, onClose, onComplete, onSent, onLock, nudge }) {
+export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, onClose, onComplete, onSent, onPaid, onLock, nudge }) {
+    const [paidSent, setPaidSent] = useState(false);
     // Signed-in customers get their name and email filled in.
     const [form, setForm] = useState({ name: customer?.name || "", phone: "", email: customer?.email || "", area: "", notes: "" });
     // The name can arrive a moment after sign-up: fill it in if the field is still empty.
@@ -161,6 +163,9 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
                     <li>{t("Use")} <strong>{done.code}</strong> {t("as the payment reference.")}</li>
                     <li>{t("Forward your order details to us on WhatsApp, so we can clarify your size, delivery fee and delivery time. We confirm your payment here in the app, under My orders.")}</li>
                 </ol>
+
+                <PayStatus order={{ paid: false, paymentSent: paidSent }} amount={money(done.total)} number={sendTo(done.method).number}
+                    onPaidSent={() => { setPaidSent(true); onPaid?.(done.code); }} />
 
                 <SendOnWhatsApp link={whatsappLink(done.message)} sent={sent} onSent={markSent} onClose={onClose} nudge={nudge} />
             </div>
