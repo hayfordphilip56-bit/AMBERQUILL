@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
-import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw, BadgeCheck } from "lucide-react";
+import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw, BadgeCheck, Ticket } from "lucide-react";
+import { TicketPanel } from "./adminTicket.jsx";
 import { keyBytes, getPublicKey, isIos, isApp, supported } from "./notify.jsx";
 import { sendTo } from "./checkout.jsx";
 import { isKnust } from "./delivery.js";
@@ -199,7 +200,8 @@ function StageButtons({ order, onStage }) {
     );
 }
 
-function OrderItem({ order, isNew, onStage, onPaid, onRemove }) {
+function OrderItem({ order, isNew, onStage, onPaid, onRemove, onEmailed }) {
+    const [ticket, setTicket] = useState(false);
     const pay = sendTo(order.method);
     const count = order.items.reduce((s, i) => s + i.qty, 0);
     return (
@@ -221,6 +223,7 @@ function OrderItem({ order, isNew, onStage, onPaid, onRemove }) {
                 <div className="ord-customer">
                     <b>{order.name}</b>
                     <span>{order.phone}</span>
+                    {order.email && <span>{order.email}</span>}
                     {order.area && <span>{order.area}</span>}
                     {order.paid
                         ? <span className="ord-pay is-paid">Paid by {pay.name}{order.paidAt ? ` · confirmed ${when(order.paidAt)}` : ""}</span>
@@ -235,10 +238,12 @@ function OrderItem({ order, isNew, onStage, onPaid, onRemove }) {
             <div className="admin-actions">
                 {order.paid && <button onClick={() => onPaid(order, false)}><RotateCcw size={14} /> Not paid</button>}
                 {!order.paid && order.done && <button onClick={() => onPaid(order, true)}><BadgeCheck size={14} /> Paid</button>}
+                <button className={ticket ? "on" : ""} onClick={() => setTicket(v => !v)} aria-expanded={ticket}><Ticket size={14} /> Ticket{order.ticketSentAt ? " ✓" : ""}</button>
                 <a href={waLink(order.phone, order.code)} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> WhatsApp</a>
                 <a href={`tel:${String(order.phone).replace(/[^\d+]/g, "")}`}><Phone size={14} /> Call</a>
                 <button onClick={() => onRemove(order)}><Trash2 size={14} /> Delete</button>
             </div>
+            {ticket && <TicketPanel order={order} onEmailed={onEmailed} />}
         </li>
     );
 }
@@ -284,6 +289,15 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
             : `Payment confirmed. ${order.name} will see it in My orders. They don't have notifications on, so you may want to tell them on WhatsApp too.`);
     }
 
+    // Remember that the ticket was emailed (the email itself is sent from the owner's email app).
+    async function ticketEmailed(order) {
+        const res = await fetch(`/api/admin?type=order&id=${encodeURIComponent(order.code)}`, {
+            method: "PUT", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ ticketSent: true })
+        }).catch(() => null);
+        const r = res?.ok ? await res.json().catch(() => ({})) : {};
+        onChange(orders.map(o => (o.code === order.code ? { ...o, ticketSentAt: r.ticketSentAt || Date.now() } : o)));
+    }
+
     async function remove(order) {
         if (!window.confirm(`Delete order ${order.code} from the dashboard? This can't be undone.`)) return;
         const res = await fetch(`/api/admin?type=order&id=${encodeURIComponent(order.code)}`, { method: "DELETE", headers: { "x-admin-key": adminKey } });
@@ -313,7 +327,7 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
                 <p className="admin-empty">{show === "open" ? "All orders are handled." : show === "unpaid" ? "Every order is paid." : "Nothing here."}</p>
             ) : (
                 <ul className="admin-list">
-                    {list.map(o => <OrderItem key={o.code} order={o} isNew={o.at > lastSeen} onStage={setStage} onPaid={setPaid} onRemove={remove} />)}
+                    {list.map(o => <OrderItem key={o.code} order={o} isNew={o.at > lastSeen} onStage={setStage} onPaid={setPaid} onEmailed={ticketEmailed} onRemove={remove} />)}
                 </ul>
             )}
             <p className="adm-muted ord-foot">Orders placed before this update, and orders from phones that were offline, are only in your WhatsApp. Orders are kept here for 6 months.</p>

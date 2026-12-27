@@ -77,6 +77,8 @@ export default async function handler(req, res) {
             if (!saved) return send(res, 404, { error: "not_found" });
             const data = await readBody(req);
             const order = JSON.parse(saved);
+            // The owner emailed the order ticket to the customer (from their own email app).
+            if (data.ticketSent) order.ticketSentAt = Date.now();
             // Where the order is: received → processing → on delivery → delivered (each with the time it was confirmed).
             const before = stageOf(order);
             let stage = STAGES.includes(data.stage) ? data.stage : "done" in data ? (data.done ? "delivered" : "received") : null;
@@ -118,7 +120,7 @@ export default async function handler(req, res) {
                 const m = STAGE_MESSAGES[movedOn](order, fr);
                 notified = await sendToOne("push", order.pushId, { ...m, url: "/#orders", tag: `stage-${order.code}` }, { urgency: "high" }).catch(() => false);
             }
-            return send(res, 200, { ok: true, paid: Boolean(order.paid), paidAt: order.paidAt || null, stage: stageOf(order), stageAt: order.stageAt || {}, done: Boolean(order.done), notified });
+            return send(res, 200, { ok: true, ticketSentAt: order.ticketSentAt || null, paid: Boolean(order.paid), paidAt: order.paidAt || null, stage: stageOf(order), stageAt: order.stageAt || {}, done: Boolean(order.done), notified });
         }
         res.setHeader("Allow", "GET, PUT, DELETE");
         return send(res, 405, { error: "method" });

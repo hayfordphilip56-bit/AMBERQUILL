@@ -3,7 +3,7 @@ import { configured, redis, clean, cleanMultiline, tooMany, readBody, send } fro
 import { sendToAll, idOf } from "./_push.js";
 
 // New orders, so the owner sees them in the dashboard and gets a notification on their phone.
-//   POST /api/order { action: "place", code, method, items: [{ id, size, qty }], name, phone, area, notes }
+//   POST /api/order { action: "place", code, method, items: [{ id, size, qty }], name, phone, email, area, notes, lang }
 //   POST /api/order { action: "sent", code }   → the customer opened WhatsApp with the order
 //   GET  /api/order?codes=AQ-XXXXX,AQ-YYYYY    → whether each order's payment is confirmed (for "My orders")
 // The owner confirms payment in the dashboard (PUT /api/admin?type=order); if the customer has the
@@ -72,13 +72,14 @@ export default async function handler(req, res) {
         const name = clean(data.name, 80);
         const phone = clean(data.phone, 20);
         const area = clean(data.area, 80);
-        if (!cart || !name || phone.replace(/\D/g, "").length < 9 || area.length < 2 || !METHODS[data.method]) return send(res, 400, { error: "invalid" });
+        const email = clean(data.email, 120).toLowerCase();
+        if (!cart || !name || phone.replace(/\D/g, "").length < 9 || area.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !METHODS[data.method]) return send(res, 400, { error: "invalid" });
         if (await tooMany(req, "order", 10)) return send(res, 429, { error: "too_many" });
 
         const order = {
             code, at: Date.now(), total: cart.total, items: cart.lines,
-            name, phone, area, notes: cleanMultiline(data.notes, 300),
-            method: data.method, sent: false, done: false, paid: false, stage: "received", stageAt: {}
+            name, phone, email, area, notes: cleanMultiline(data.notes, 300),
+            method: data.method, lang: data.lang === "fr" ? "fr" : "en", sent: false, done: false, paid: false, stage: "received", stageAt: {}
         };
         // The customer's phone, if they switched the shop's notifications on, to tell them when payment is confirmed.
         if (typeof data.push === "string" && data.push.length < 1000) {

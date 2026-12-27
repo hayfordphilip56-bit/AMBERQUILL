@@ -94,7 +94,8 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
     function validate() {
         if (!form.name.trim()) return t("Please enter your full name.");
         if (form.phone.replace(/\D/g, "").length < 9) return t("Please enter a valid phone number.");
-        if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) return t("Please check your email address.");
+        if (!form.email.trim()) return t("Please enter your email address, so we can send you your order ticket.");
+        if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return t("Please check your email address.");
         // The area is needed to know where to deliver, and to work out the delivery fee.
         if (form.area.trim().length < 2) return t("Please enter your area or city, so we know where to deliver.");
         return "";
@@ -115,7 +116,7 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
             at: Date.now(),
             total: subtotal,
             items: cart.map(i => ({ id: i.id, name: i.name, size: i.size || "", qty: i.qty, price: i.price, image: i.image })),
-            delivery: { name: form.name.trim(), phone: form.phone.trim(), area: form.area.trim(), notes: form.notes.trim() },
+            delivery: { name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(), area: form.area.trim(), notes: form.notes.trim() },
             payment: { method },
             message
         });
@@ -178,7 +179,7 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
                 <legend>{t("DELIVERY DETAILS")}</legend>
                 <label>{t("Full name")}<input value={form.name} onChange={update("name")} autoComplete="name" /></label>
                 <label>{t("Phone number")}<input value={form.phone} onChange={update("phone")} type="tel" autoComplete="tel" placeholder={t("e.g. 024 123 4567")} /></label>
-                <label>{t("Email")} <span>{t("(optional)")}</span><input value={form.email} onChange={update("email")} type="email" autoComplete="email" /></label>
+                <label>{t("Email")}<input value={form.email} onChange={update("email")} type="email" autoComplete="email" inputMode="email" placeholder={t("e.g. ama@gmail.com")} required aria-required="true" /></label>
                 <label>{t("Area / City")}<input value={form.area} onChange={update("area")} placeholder={t("e.g. KNUST campus, or East Legon, Accra")} autoComplete="address-level2" required aria-required="true" /></label>
                 <label>{t("Order notes")} <span>{t("(optional)")}</span><textarea value={form.notes} onChange={update("notes")} rows={2} placeholder={t("Sizes, colours, delivery time...")} /></label>
             </fieldset>
@@ -205,7 +206,7 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
                 ))}
                 <div><span>{t("Delivery")}</span>{isKnust(form.area) ? <span className="free-delivery">{t("FREE · KNUST campus")}</span> : <span>{t("Based on location")}</span>}</div>
                 <div className="summary-total"><span>{t("TOTAL")}</span><span>{money(subtotal)}{isKnust(form.area) ? "" : ` ${t("+ delivery")}`}</span></div>
-                <p className="free-delivery-note"><span><b>{t("Delivery to KNUST campus is free.")}</b> {t("Just put KNUST as your area.")}</span></p>
+                <p className="free-delivery-note"><span><b>{t("Delivery to KNUST campus is free.")}</b></span></p>
                 <p className="summary-note">{t("We deliver nationwide across Ghana. Delivery fee and delivery time vary based on your location, and we'll clarify both with you on WhatsApp.")}</p>
             </div>
 

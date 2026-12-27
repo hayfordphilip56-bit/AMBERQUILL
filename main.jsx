@@ -1079,7 +1079,7 @@ function App() {
                                             <div className="cart-summary-row"><span>{t("Subtotal")}</span><span>{money(totalPrice)}</span></div>
                                             <div className="cart-summary-row"><span>{t("Delivery")}</span><span>{t("Clarified on WhatsApp")}</span></div>
                                             <div className="cart-summary-total"><span>{t("TOTAL")}</span><span>{money(totalPrice)} <small>{t("+ delivery")}</small></span></div>
-                                            <p className="free-delivery-note"><Truck size={15} /> <span><b>{t("Delivery to KNUST campus is free.")}</b> {t("Just put KNUST as your area at checkout.")}</span></p>
+                                            <p className="free-delivery-note"><Truck size={15} /> <span><b>{t("Delivery to KNUST campus is free.")}</b></span></p>
                                             <p className="cart-note">{t("We deliver nationwide across Ghana. The delivery fee and time depend on your location, and we'll clarify both with you on WhatsApp.")}</p>
                                         </section>
 

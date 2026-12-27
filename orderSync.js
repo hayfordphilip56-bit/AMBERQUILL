@@ -1,5 +1,6 @@
 // Tells the shop's server about a new order, so the owner sees it in the dashboard and gets a
 // notification on their phone. The customer's WhatsApp message stays the real order.
+import { getLang } from "./i18n.jsx";
 function post(body) {
     try {
         fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
@@ -28,6 +29,8 @@ export async function reportOrder(order) {
         items: order.items.map(i => ({ id: i.id, size: i.size || "", qty: i.qty })),
         name: order.delivery.name,
         phone: order.delivery.phone,
+        email: order.delivery.email,
+        lang: getLang(),
         area: order.delivery.area,
         notes: order.delivery.notes,
         ...(push ? { push } : {})
