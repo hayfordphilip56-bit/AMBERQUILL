@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2 } from "lucide-react";
-import { payment } from "./checkout.jsx";
+import { payment, methodName } from "./checkout.jsx";
 import { photo as pic } from "./images.js";
 import { t, plural, locale } from "./i18n.jsx";
 
@@ -24,7 +24,7 @@ export function saveOrders(list) {
     try { localStorage.setItem(STORE, JSON.stringify(list.slice(0, MAX))); } catch { /* storage unavailable */ }
 }
 
-function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove }) {
+function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSent }) {
     const [copied, setCopied] = useState("");
     const count = order.items.reduce((s, i) => s + i.qty, 0);
     const wa = text => `https://wa.me/${whatsapp}?text=${encodeURIComponent(text)}`;
@@ -44,7 +44,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove }) {
                     {order.items.slice(0, 3).map((i, n) => <img key={n} {...pic(i.image, "thumb")} alt="" loading="lazy" />)}
                 </span>
                 <span className="order-main">
-                    <b>{order.code}</b>
+                    <b>{order.code}{order.sent === false && <em className="order-unsent-tag">{t("NOT SENT")}</em>}</b>
                     <small>{when(order.at)} · {plural(count, "{n} item", "{n} items")}</small>
                     <small className="order-total">{money(order.total)} {t("+ delivery")}</small>
                 </span>
@@ -53,8 +53,13 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove }) {
 
             {open && (
                 <div className="order-details">
+                    {order.sent === false && (
+                        <p className="order-unsent" role="alert">{t("Not sent to us yet. Tap Send order on WhatsApp below so we can process it.")}</p>
+                    )}
                     <p className="order-status">
-                        <span className="order-dot" /> {t("Placed. We confirm payment, delivery fee and delivery time with you on WhatsApp.")}
+                        <span className="order-dot" /> {order.payment?.paid
+                            ? t("Paid. We confirm the delivery fee and delivery time with you on WhatsApp.")
+                            : t("Placed. We confirm payment, delivery fee and delivery time with you on WhatsApp.")}
                     </p>
 
                     <ul className="order-items">
@@ -69,6 +74,10 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove }) {
 
                     <div className="order-block">
                         <h4>{t("PAYMENT")}</h4>
+                        {order.payment?.paid ? (
+                            <p>{t("Paid {amount} with {method}", { amount: money(order.payment.amount || order.total), method: methodName(order.payment.method) })} ✓<br />
+                                <small>{t("Paystack reference")}: {order.payment.reference}</small></p>
+                        ) : <>
                         <p>{t("Send")} <b>{money(order.total)}</b> {t("with {method} to", { method: payment.method })}</p>
                         <button type="button" className="pay-number" onClick={() => copy(payment.number, "number")}>
                             {payment.number} <Copy size={14} /> <span>{copied === "number" ? t("Copied") : t("Copy")}</span>
@@ -76,6 +85,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove }) {
                         <p>{t("Reference")}: <b>{order.code}</b>{" "}
                             <button type="button" className="order-copy" onClick={() => copy(order.code, "code")}>{copied === "code" ? t("Copied") : t("Copy")}</button>
                         </p>
+                        </>}
                     </div>
 
                     {order.delivery && (
@@ -88,7 +98,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove }) {
                     )}
 
                     <div className="order-actions">
-                        <a className="checkout" href={wa(order.message)} target="_blank" rel="noopener noreferrer">
+                        <a className="checkout" href={wa(order.message)} target="_blank" rel="noopener noreferrer" onClick={onSent}>
                             <MessageCircle size={16} /> {t("SEND ORDER ON WHATSAPP")}
                         </a>
                         <a className="text-button" href={wa(t("Hi AMBERQUILL, I have a question about my order {code}.", { code: order.code }))} target="_blank" rel="noopener noreferrer">
@@ -139,6 +149,7 @@ export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onRe
                                     onToggle={() => setOpenCode(c => (c === order.code ? null : order.code))}
                                     onReorder={() => onReorder(order)}
                                     onRemove={() => remove(order)}
+                                    onSent={() => setOrders(list => list.map(o => (o.code === order.code ? { ...o, sent: true } : o)))}
                                 />
                             ))}
                         </ul>

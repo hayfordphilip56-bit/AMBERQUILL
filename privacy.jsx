@@ -2,8 +2,8 @@ import React from "react";
 import { ArrowLeft } from "lucide-react";
 import { isFrench } from "./i18n.jsx";
 
-const UPDATED = "26 December 2026";
-const UPDATED_FR = "26 décembre 2026";
+const UPDATED = "27 December 2026";
+const UPDATED_FR = "27 décembre 2026";
 
 // The shop's privacy policy (opened from the menu, the footer and the account page: #privacy).
 export default function PrivacyPage({ contact, onClose }) {
@@ -32,7 +32,7 @@ export default function PrivacyPage({ contact, onClose }) {
                 <ul>
                     <li>The delivery details you type at checkout (name, phone number, address, area and notes) are put into a WhatsApp message that you send to us yourself. We use them only to confirm, deliver and support your order.</li>
                     <li>A copy of your order is kept <b>on your own phone</b> under My orders, so you can resend it or order again. It isn't stored on our servers.</li>
-                    <li>Payment is made outside this website, through GhanaPay or mobile money. We never ask for or store card or wallet PINs.</li>
+                    <li>MTN MoMo and Telecel Cash payments are handled by <b>Paystack</b>: we send it your email, Mobile Money number and the amount, and you approve the payment on your own phone. GhanaPay payments are sent by you directly. We never ask for or store your Mobile Money PIN.</li>
                 </ul>
                 <h4>Reviews and feedback</h4>
                 <ul>
@@ -112,7 +112,7 @@ function PrivacyFr({ contact, onClose }) {
                 <ul>
                     <li>Les informations de livraison saisies au paiement (nom, numéro de téléphone, adresse, quartier et remarques) sont placées dans un message WhatsApp que vous nous envoyez vous-même. Nous les utilisons uniquement pour confirmer, livrer et suivre votre commande.</li>
                     <li>Une copie de votre commande est conservée <b>sur votre propre téléphone</b> dans Mes commandes, pour que vous puissiez la renvoyer ou commander à nouveau. Elle n'est pas enregistrée sur nos serveurs.</li>
-                    <li>Le paiement se fait en dehors de ce site, via GhanaPay ou le mobile money. Nous ne demandons et ne conservons jamais de code de carte ou de portefeuille.</li>
+                    <li>Les paiements MTN MoMo et Telecel Cash sont gérés par <b>Paystack</b> : nous lui transmettons votre e-mail, votre numéro Mobile Money et le montant, et vous validez le paiement sur votre téléphone. Les paiements GhanaPay sont envoyés directement par vous. Nous ne demandons et ne conservons jamais votre code Mobile Money.</li>
                 </ul>
                 <h4>Avis et commentaires</h4>
                 <ul>

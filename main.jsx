@@ -560,7 +560,12 @@ function App() {
         }
     }, []);
 
+    // A placed order must be sent on WhatsApp before the cart can close (see Checkout).
+    const orderLock = useRef(false);
+    const [sendNudge, setSendNudge] = useState(0);
+    const lockOrder = useCallback(locked => { orderLock.current = locked; }, []);
     function closeCart() {
+        if (orderLock.current) { setSendNudge(n => n + 1); return; }
         setCartOpen(false);
         setCheckingOut(false);
     }
@@ -634,7 +639,7 @@ function App() {
     return (
         <div>
             <div className="announcement">
-                {t("DELIVERY NATIONWIDE ACROSS GHANA • PAY WITH GHANAPAY")}
+                {t("DELIVERY NATIONWIDE ACROSS GHANA • PAY WITH MTN MOMO, TELECEL CASH OR GHANAPAY")}
             </div>
 
             <header className="header">
@@ -834,7 +839,7 @@ function App() {
                         <a href={`mailto:${contact.email}`}><Mail size={16} strokeWidth={1.6} /><span>{t("EMAIL US")}<small>{contact.email}</small></span></a>
                     </div>
                 </div>
-                <p>{t("DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH GHANAPAY")}</p>
+                <p>{t("DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH MTN MOMO, TELECEL CASH OR GHANAPAY")}</p>
                 <p>© 2026 AMBERQUILL • ACCRA, GHANA • <a href="#privacy" className="footer-privacy" onClick={openPrivacy}>{t("PRIVACY POLICY")}</a></p>
                 <LanguagePicker className="footer-lang" />
                 <AppRatingBadge onRate={rateApp} />
@@ -1027,7 +1032,10 @@ function App() {
                                 whatsapp={contact.whatsapp}
                                 onBack={() => setCheckingOut(false)}
                                 onClose={closeCart}
-                                onComplete={order => { track("order", { code: order.code, total: order.total, items: order.items.reduce((s, i) => s + i.qty, 0) }); setCart([]); setOrders(list => [order, ...list.filter(o => o.code !== order.code)]); setJustOrdered(true); }}
+                                onLock={lockOrder}
+                                nudge={sendNudge}
+                                onSent={code => setOrders(list => list.map(o => (o.code === code ? { ...o, sent: true } : o)))}
+                                onComplete={order => { track("order", { code: order.code, total: order.total, items: order.items.reduce((s, i) => s + i.qty, 0) }); setCart([]); setOrders(list => [{ ...order, sent: false }, ...list.filter(o => o.code !== order.code)]); setJustOrdered(true); }}
                             />
                         ) : (
                             <>
