@@ -16,7 +16,7 @@
   </script>
 
   <title>AMBERQUILL | Clothing Store in Accra, Ghana – Tops &amp; Joggers</title>
-  <meta name="description" content="AMBERQUILL is a Ghanaian clothing brand from Accra. Shop original tops, T-shirts, hoodies and joggers online. Pay with MTN MoMo, Telecel Cash or GhanaPay, delivery nationwide across Ghana.">
+  <meta name="description" content="AMBERQUILL is a Ghanaian clothing brand from Accra. Shop original tops, T-shirts, hoodies and joggers online. Pay with MTN MoMo or Telecel Cash, delivery nationwide across Ghana.">
 <link rel="canonical" href="https://amberquill.vercel.app/">
 <!-- Start connecting to the photo server early, and fetch the homepage photo right away -->
 <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
@@ -44,7 +44,7 @@
       "telephone": "+233595433177",
       "address": { "@type": "PostalAddress", "addressLocality": "Accra", "addressCountry": "GH" },
       "areaServed": { "@type": "Country", "name": "Ghana" },
-      "paymentAccepted": "MTN Mobile Money, Telecel Cash, GhanaPay",
+      "paymentAccepted": "MTN Mobile Money, Telecel Cash",
       "currenciesAccepted": "GHS",
       "sameAs": ["https://instagram.com/amberquill_clothing", "https://wa.me/233595433177"]
     },
@@ -77,6 +77,15 @@
   <meta name="apple-mobile-web-app-title" content="Amberquill">
   <meta name="application-name" content="Amberquill">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <script>
+    // The owner dashboard (/#admin) installs as its own app, "AQ Owner", that opens straight on the dashboard.
+    if (location.hash === '#admin') {
+      document.querySelector('link[rel="manifest"]').href = '/owner.webmanifest';
+      document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'AQ Owner';
+    }
+    // Keep the browser's "install" offer for the dashboard's Install button.
+    window.addEventListener('beforeinstallprompt', function (e) { window.__aqInstall = e; });
+  </script>
 
   <!-- iPhone opening cover: one image per screen size (portrait) -->
   <link rel="apple-touch-startup-image" href="/icons/splash-1320x2868.png" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
@@ -224,7 +233,7 @@
   <!-- Plain text for search engines and browsers without JavaScript -->
   <noscript>
     <h1>AMBERQUILL – Clothing store in Accra, Ghana</h1>
-    <p>AMBERQUILL is a Ghanaian clothing brand from Accra. Style is personal. Shop original tops, T-shirts, hoodies and joggers, pay with MTN MoMo, Telecel Cash or GhanaPay, and get delivery nationwide across Ghana.</p>
+    <p>AMBERQUILL is a Ghanaian clothing brand from Accra. Style is personal. Shop original tops, T-shirts, hoodies and joggers, pay with MTN MoMo or Telecel Cash, and get delivery nationwide across Ghana.</p>
     <p>Order on WhatsApp: <a href="https://wa.me/233595433177">+233 59 543 3177</a> · Instagram: <a href="https://instagram.com/amberquill_clothing">@amberquill_clothing</a> · Email: <a href="mailto:amberquill38@gmail.com">amberquill38@gmail.com</a></p>
   </noscript>
   <script type="module" src="/main.jsx"></script>

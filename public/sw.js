@@ -127,7 +127,7 @@ self.addEventListener("fetch", event => {
     }
 });
 
-// A notification from the shop (sent from the owner dashboard).
+// A notification from the shop (sent from the owner dashboard), or a new-order alert on the owner's phone.
 self.addEventListener("push", event => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() }; }
@@ -137,6 +137,7 @@ self.addEventListener("push", event => {
         icon: "/icons/icon-192.png",
         badge: "/brand/quill-small.png",
         tag: data.tag || undefined,
+        renotify: Boolean(data.tag),
         data: { url: typeof data.url === "string" && data.url.startsWith("/") ? data.url : "/" }
     }));
 });

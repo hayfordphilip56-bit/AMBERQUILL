@@ -1,0 +1,263 @@
+import React, { useEffect, useState } from "react";
+import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw } from "lucide-react";
+import { keyBytes, getPublicKey, isIos, isApp, supported } from "./notify.jsx";
+import { sendTo } from "./checkout.jsx";
+
+// The ORDERS tab of the owner dashboard: every order placed in the shop, new-order alerts on this
+// phone, and installing the dashboard as its own app.
+
+const ALERTS_STORE = "amberquill-owner-alerts"; // the endpoint of this phone's alert subscription
+const money = n => `GH₵${Number(n || 0).toFixed(2)}`;
+const when = at => new Date(at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function waLink(phone, code) {
+    let digits = String(phone || "").replace(/\D/g, "");
+    if (digits.startsWith("0")) digits = "233" + digits.slice(1);
+    return `https://wa.me/${digits}?text=${encodeURIComponent(`Hi, this is AMBERQUILL about your order ${code}.`)}`;
+}
+
+// New-order notifications on this phone.
+function useOwnerAlerts(adminKey) {
+    const [state, setState] = useState("busy"); // busy | on | off | blocked | install | unsupported | nokeys
+    const [note, setNote] = useState("");
+
+    useEffect(() => {
+        let live = true;
+        (async () => {
+            let next;
+            const key = await getPublicKey();
+            if (!key) next = "nokeys";
+            else if (!supported()) next = isIos() && !isApp() ? "install" : "unsupported";
+            else if (Notification.permission === "denied") next = "blocked";
+            else {
+                const reg = await navigator.serviceWorker.getRegistration().catch(() => null);
+                const sub = reg && await reg.pushManager.getSubscription().catch(() => null);
+                let saved = ""; try { saved = localStorage.getItem(ALERTS_STORE) || ""; } catch { /* ignore */ }
+                next = sub && saved === sub.endpoint && Notification.permission === "granted" ? "on" : "off";
+            }
+            if (live) setState(next);
+        })();
+        return () => { live = false; };
+    }, []);
+
+    async function call(method, body, extra = "") {
+        const res = await fetch(`/api/push?owner=1${extra}`, {
+            method, headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify(body || {})
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        return res.json().catch(() => ({}));
+    }
+
+    async function turnOn() {
+        setNote("");
+        setState("busy");
+        try {
+            const permission = await Notification.requestPermission();
+            if (permission !== "granted") { setState(permission === "denied" ? "blocked" : "off"); return; }
+            const reg = await navigator.serviceWorker.ready;
+            const sub = (await reg.pushManager.getSubscription()) ||
+                await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(await getPublicKey()) });
+            await call("POST", { subscription: sub.toJSON() });
+            try { localStorage.setItem(ALERTS_STORE, sub.endpoint); } catch { /* ignore */ }
+            setState("on");
+            const result = await call("POST", {}, "&test=1").catch(() => null);
+            setNote(result?.sent ? "Done. A test alert is on its way to this phone." : "");
+        } catch {
+            setNote("Couldn't switch alerts on. Check the internet and try again.");
+            setState("off");
+        }
+    }
+
+    async function turnOff() {
+        setNote("");
+        setState("busy");
+        try {
+            const reg = await navigator.serviceWorker.getRegistration();
+            const sub = reg && await reg.pushManager.getSubscription();
+            // Only the owner alerts stop: shop notifications on this phone (if any) stay as they are.
+            if (sub) await call("DELETE", { endpoint: sub.endpoint });
+            try { localStorage.removeItem(ALERTS_STORE); } catch { /* ignore */ }
+            setState("off");
+        } catch {
+            setNote("Couldn't switch alerts off. Check the internet and try again.");
+            setState("on");
+        }
+    }
+
+    async function test() {
+        setNote("Sending…");
+        try {
+            const result = await call("POST", {}, "&test=1");
+            setNote(result.sent ? `Test alert sent to ${result.sent} phone${result.sent === 1 ? "" : "s"}.` : "No phone has alerts switched on.");
+        } catch {
+            setNote("Couldn't send the test. Check the internet and try again.");
+        }
+    }
+
+    return { state, note, turnOn, turnOff, test };
+}
+
+const ALERT_TEXT = {
+    busy: "Checking…",
+    on: "On. This phone gets a notification the moment someone places an order.",
+    off: "Get a notification on this phone the moment someone places an order.",
+    blocked: "Notifications are blocked for this site. Allow them in your browser or phone settings, then come back.",
+    install: "On iPhone, install the dashboard on your Home Screen first (below), open it from there, then switch alerts on.",
+    unsupported: "This browser can't show notifications. Use Chrome on Android, or Safari on iPhone after installing the dashboard.",
+    nokeys: "Notifications aren't set up on Vercel yet (VAPID keys)."
+};
+
+// Install the dashboard on the phone's home screen as its own app.
+function useInstall() {
+    const [prompt, setPrompt] = useState(() => window.__aqInstall || null);
+    const [installed, setInstalled] = useState(() => isApp());
+    useEffect(() => {
+        const onPrompt = e => { e.preventDefault(); setPrompt(e); };
+        const onInstalled = () => { setInstalled(true); setPrompt(null); };
+        window.addEventListener("beforeinstallprompt", onPrompt);
+        window.addEventListener("appinstalled", onInstalled);
+        return () => { window.removeEventListener("beforeinstallprompt", onPrompt); window.removeEventListener("appinstalled", onInstalled); };
+    }, []);
+    async function install() {
+        if (!prompt) return;
+        prompt.prompt();
+        const choice = await prompt.userChoice.catch(() => null);
+        if (choice?.outcome === "accepted") setInstalled(true);
+        setPrompt(null);
+    }
+    return { prompt, installed, install };
+}
+
+function PhoneSetup({ adminKey, ownerPhones }) {
+    const alerts = useOwnerAlerts(adminKey);
+    const app = useInstall();
+    const on = alerts.state === "on";
+    const canToggle = on || alerts.state === "off";
+    const ios = isIos();
+
+    return (
+        <div className="ord-setup">
+            <div className="adm-card ord-setup-card">
+                <div className="ord-setup-icon">{on ? <Bell size={20} /> : <BellOff size={20} />}</div>
+                <div className="ord-setup-text">
+                    <p className="adm-label">NEW-ORDER ALERTS</p>
+                    <p>{ALERT_TEXT[alerts.state]}</p>
+                    {ownerPhones > 0 && <p className="adm-muted">{ownerPhones} phone{ownerPhones === 1 ? "" : "s"} getting alerts.</p>}
+                    {alerts.note && <p className="adm-muted" role="status">{alerts.note}</p>}
+                    {on && <button type="button" className="ord-link" onClick={alerts.test}>Send a test alert</button>}
+                </div>
+                {(canToggle || alerts.state === "busy") && (
+                    <button type="button" role="switch" aria-checked={on} aria-label="New-order alerts" className={`notify-switch ${on ? "on" : ""}`}
+                        disabled={!canToggle} onClick={() => (on ? alerts.turnOff() : alerts.turnOn())}><span /></button>
+                )}
+            </div>
+
+            <div className="adm-card ord-setup-card">
+                <div className="ord-setup-icon">{app.installed ? <Check size={20} /> : <Smartphone size={20} />}</div>
+                <div className="ord-setup-text">
+                    <p className="adm-label">DASHBOARD APP</p>
+                    {app.installed ? (
+                        <p>You are using the installed app. Open <b>AQ Owner</b> from your home screen any time.</p>
+                    ) : app.prompt ? (
+                        <p>Put the dashboard on this phone's home screen as its own app, <b>AQ Owner</b>.</p>
+                    ) : ios ? (
+                        <p>In Safari, tap <Share size={13} className="ord-inline" /> <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Open <b>AQ Owner</b> from your Home Screen.</p>
+                    ) : (
+                        <p>In Chrome, tap the <b>⋮</b> menu, then <b>Add to Home screen</b> (or <b>Install app</b>), then <b>Install</b>.</p>
+                    )}
+                </div>
+                {!app.installed && app.prompt && <button type="button" className="ord-install" onClick={app.install}><Download size={15} /> INSTALL</button>}
+            </div>
+        </div>
+    );
+}
+
+function OrderItem({ order, isNew, onDone, onRemove }) {
+    const pay = sendTo(order.method);
+    const count = order.items.reduce((s, i) => s + i.qty, 0);
+    return (
+        <li className={`ord-item ${order.done ? "is-done" : ""} ${isNew ? "new" : ""}`}>
+            <div className="admin-item-top">
+                <span className="ord-code">{order.code}</span>
+                {isNew && <span className="admin-new">NEW</span>}
+                {order.done ? <span className="ord-tag done">DONE</span> : order.sent ? <span className="ord-tag sent">ON WHATSAPP</span> : <span className="ord-tag unsent">NOT SENT ON WHATSAPP</span>}
+                <span className="admin-date">{when(order.at)}</span>
+            </div>
+            <div className="ord-body">
+                <div>
+                    <p className="ord-total">{money(order.total)} <small>+ delivery · {count} item{count === 1 ? "" : "s"}</small></p>
+                    <ul className="ord-lines">
+                        {order.items.map((i, n) => <li key={n}>{i.qty} × {i.name}{i.size ? ` (${i.size})` : ""} <span>{money(i.price * i.qty)}</span></li>)}
+                    </ul>
+                </div>
+                <div className="ord-customer">
+                    <b>{order.name}</b>
+                    <span>{order.phone}</span>
+                    {order.area && <span>{order.area}</span>}
+                    <span className="ord-pay">Pays by {pay.name} to {pay.number}</span>
+                    {order.notes && <span className="ord-notes">“{order.notes}”</span>}
+                </div>
+            </div>
+            <div className="admin-actions">
+                <a href={waLink(order.phone, order.code)} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> WhatsApp</a>
+                <a href={`tel:${String(order.phone).replace(/[^\d+]/g, "")}`}><Phone size={14} /> Call</a>
+                <button onClick={() => onDone(order, !order.done)}>{order.done ? <><RotateCcw size={14} /> Not done</> : <><Check size={14} /> Mark done</>}</button>
+                <button onClick={() => onRemove(order)}><Trash2 size={14} /> Delete</button>
+            </div>
+        </li>
+    );
+}
+
+export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onChange, matching }) {
+    const [show, setShow] = useState("open"); // open | done | all
+    const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
+    const today = orders.filter(o => o.at >= startToday.getTime());
+    const week = orders.filter(o => o.at >= Date.now() - 7 * 864e5);
+    const open = orders.filter(o => !o.done);
+    const list = matching(show === "open" ? open : show === "done" ? orders.filter(o => o.done) : orders);
+    const sum = l => l.reduce((s, o) => s + Number(o.total || 0), 0);
+
+    async function setDone(order, done) {
+        const res = await fetch(`/api/admin?type=order&id=${encodeURIComponent(order.code)}`, {
+            method: "PUT", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ done })
+        });
+        if (res.ok) onChange(orders.map(o => (o.code === order.code ? { ...o, done } : o)));
+        else window.alert("Couldn't update the order. Please try again.");
+    }
+
+    async function remove(order) {
+        if (!window.confirm(`Delete order ${order.code} from the dashboard? This can't be undone.`)) return;
+        const res = await fetch(`/api/admin?type=order&id=${encodeURIComponent(order.code)}`, { method: "DELETE", headers: { "x-admin-key": adminKey } });
+        if (res.ok) onChange(orders.filter(o => o.code !== order.code));
+        else window.alert("Couldn't delete it. Please try again.");
+    }
+
+    return (
+        <div className="ord-view">
+            <PhoneSetup adminKey={adminKey} ownerPhones={ownerPhones} />
+
+            <div className="ord-stats">
+                <div className="adm-card"><p className="adm-label">TODAY</p><p className="adm-big">{today.length}</p><p className="adm-sub">{money(sum(today))}</p></div>
+                <div className="adm-card"><p className="adm-label">LAST 7 DAYS</p><p className="adm-big">{week.length}</p><p className="adm-sub">{money(sum(week))}</p></div>
+                <div className="adm-card"><p className="adm-label">TO HANDLE</p><p className="adm-big">{open.length}</p><p className="adm-sub">not marked done</p></div>
+            </div>
+
+            <div className="adm-seg ord-filter">
+                {[["open", `To handle (${open.length})`], ["done", "Done"], ["all", `All (${orders.length})`]].map(([k, label]) => (
+                    <button key={k} className={show === k ? "on" : ""} onClick={() => setShow(k)}>{label}</button>
+                ))}
+            </div>
+
+            {orders.length === 0 ? (
+                <p className="admin-empty">No orders yet. Each order placed in the shop appears here, and on your phone if alerts are on.</p>
+            ) : list.length === 0 ? (
+                <p className="admin-empty">{show === "open" ? "All orders are handled." : "Nothing here."}</p>
+            ) : (
+                <ul className="admin-list">
+                    {list.map(o => <OrderItem key={o.code} order={o} isNew={o.at > lastSeen} onDone={setDone} onRemove={remove} />)}
+                </ul>
+            )}
+            <p className="adm-muted ord-foot">Orders placed before this update, and orders from phones that were offline, are only in your WhatsApp. Orders are kept here for 6 months.</p>
+        </div>
+    );
+}

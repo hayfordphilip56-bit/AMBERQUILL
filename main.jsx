@@ -47,6 +47,7 @@ import { t, plural, LangRoot, LanguagePicker } from "./i18n.jsx";
 import { NotificationSwitch } from "./notify.jsx";
 import CategoryHero, { categoryVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
+import { reportOrder, reportSent } from "./orderSync.js";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
 import { useTheme, ThemeToggle } from "./theme.jsx";
 import { FilterButton, FilterPanel, ActiveFilters, matchesFilters, activeCount, emptyFilters } from "./filters.jsx";
@@ -639,7 +640,7 @@ function App() {
     return (
         <div>
             <div className="announcement">
-                {t("DELIVERY NATIONWIDE ACROSS GHANA • PAY WITH MTN MOMO, TELECEL CASH OR GHANAPAY")}
+                {t("DELIVERY NATIONWIDE ACROSS GHANA • PAY WITH MTN MOMO OR TELECEL CASH")}
             </div>
 
             <header className="header">
@@ -839,7 +840,7 @@ function App() {
                         <a href={`mailto:${contact.email}`}><Mail size={16} strokeWidth={1.6} /><span>{t("EMAIL US")}<small>{contact.email}</small></span></a>
                     </div>
                 </div>
-                <p>{t("DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH MTN MOMO, TELECEL CASH OR GHANAPAY")}</p>
+                <p>{t("DELIVERY NATIONWIDE ACROSS GHANA • FEE AND TIME VARY BY LOCATION • PAY WITH MTN MOMO OR TELECEL CASH")}</p>
                 <p>© 2026 AMBERQUILL • ACCRA, GHANA • <a href="#privacy" className="footer-privacy" onClick={openPrivacy}>{t("PRIVACY POLICY")}</a></p>
                 <LanguagePicker className="footer-lang" />
                 <AppRatingBadge onRate={rateApp} />
@@ -1034,8 +1035,8 @@ function App() {
                                 onClose={closeCart}
                                 onLock={lockOrder}
                                 nudge={sendNudge}
-                                onSent={code => setOrders(list => list.map(o => (o.code === code ? { ...o, sent: true } : o)))}
-                                onComplete={order => { track("order", { code: order.code, total: order.total, items: order.items.reduce((s, i) => s + i.qty, 0) }); setCart([]); setOrders(list => [{ ...order, sent: false }, ...list.filter(o => o.code !== order.code)]); setJustOrdered(true); }}
+                                onSent={code => { reportSent(code); setOrders(list => list.map(o => (o.code === code ? { ...o, sent: true } : o))); }}
+                                onComplete={order => { track("order", { code: order.code, total: order.total, items: order.items.reduce((s, i) => s + i.qty, 0) }); reportOrder(order); setCart([]); setOrders(list => [{ ...order, sent: false }, ...list.filter(o => o.code !== order.code)]); setJustOrdered(true); }}
                             />
                         ) : (
                             <>

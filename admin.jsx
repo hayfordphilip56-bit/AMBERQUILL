@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut, UserPlus, Search, Smartphone } from "lucide-react";
+import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut, UserPlus, Search, Smartphone, ShoppingBag } from "lucide-react";
 import { Stars } from "./reviews.jsx";
 import ActivityView from "./adminActivity.jsx";
 import { PhonesView, NotifyView, CountUp } from "./adminViews.jsx";
+import { OrdersView } from "./adminOrders.jsx";
 import productList from "./products.json";
 
 const KEY_STORE = "amberquill-admin-key";
@@ -29,9 +30,9 @@ export default function AdminDashboard() {
     const [typed, setTyped] = useState("");
     const [status, setStatus] = useState("idle"); // idle | loading | ready | wrong | setup | error
     const [setupReason, setSetupReason] = useState("");
-    const [data, setData] = useState({ reviews: [], feedback: [], users: [], activity: [], daily: [] });
+    const [data, setData] = useState({ orders: [], reviews: [], feedback: [], users: [], activity: [], daily: [] });
     const [lastSeen, setLastSeen] = useState(0);
-    const [tab, setTab] = useState("activity");
+    const [tab, setTab] = useState("orders");
     const [query, setQuery] = useState("");
     const [updatedAt, setUpdatedAt] = useState(0);
 
@@ -47,6 +48,20 @@ export default function AdminDashboard() {
         return () => { document.body.style.overflow = ""; };
     }, [open]);
 
+    // While the dashboard is open, "Add to Home Screen" installs it as its own app (AQ Owner).
+    useEffect(() => {
+        if (!open) return;
+        const link = document.querySelector('link[rel="manifest"]');
+        const title = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+        const before = [link?.getAttribute("href"), title?.getAttribute("content")];
+        link?.setAttribute("href", "/owner.webmanifest");
+        title?.setAttribute("content", "AQ Owner");
+        return () => {
+            if (before[0]) link?.setAttribute("href", before[0] === "/owner.webmanifest" ? "/manifest.webmanifest" : before[0]);
+            if (before[1]) title?.setAttribute("content", before[1] === "AQ Owner" ? "Amberquill" : before[1]);
+        };
+    }, [open]);
+
     const load = useCallback(async (passcode) => {
         if (!passcode) return;
         setStatus("loading");
@@ -59,7 +74,7 @@ export default function AdminDashboard() {
             let previous = 0;
             try { previous = Number(localStorage.getItem(SEEN_STORE)) || 0; localStorage.setItem(SEEN_STORE, String(Date.now())); } catch { /* ignore */ }
             setLastSeen(l => l || previous);
-            setData({ users: [], activity: [], daily: [], ...body });
+            setData({ orders: [], users: [], activity: [], daily: [], ...body });
             setUpdatedAt(Date.now());
             setStatus("ready");
         } catch {
@@ -89,7 +104,7 @@ export default function AdminDashboard() {
         try { localStorage.removeItem(KEY_STORE); } catch { /* ignore */ }
         setKey("");
         setStatus("idle");
-        setData({ reviews: [], feedback: [] });
+        setData({ orders: [], reviews: [], feedback: [], users: [], activity: [], daily: [] });
     }
 
     async function remove(type, item) {
@@ -116,6 +131,7 @@ export default function AdminDashboard() {
     const newFeedback = data.feedback.filter(f => f.at > lastSeen).length;
     const newReviews = data.reviews.filter(r => r.at > lastSeen).length;
     const newUsers = data.users.filter(u => u.at > lastSeen).length;
+    const newOrders = data.orders.filter(o => o.at > lastSeen).length;
     // Sign-ups in the last N days (1 = since midnight today).
     const signedSince = days => {
         const start = new Date(); start.setHours(0, 0, 0, 0);
@@ -179,7 +195,7 @@ export default function AdminDashboard() {
 
                 {status === "error" && <p className="form-error" role="alert">Couldn't load right now. Check the internet and tap refresh.</p>}
 
-                {(status === "ready" || (status === "loading" && (data.reviews.length || data.feedback.length || data.users.length))) && (
+                {(status === "ready" || (status === "loading" && (data.orders.length || data.reviews.length || data.feedback.length || data.users.length))) && (
                     <>
                         <div className="admin-signups">
                             <UserPlus size={20} />
@@ -196,12 +212,16 @@ export default function AdminDashboard() {
                         </div>
 
                         <div className="admin-stats">
+                            <button type="button" className="admin-stat" onClick={() => setTab("orders")}><ShoppingBag size={18} /><b>{data.orders.length}</b><span>Orders{data.orders.length ? ` · ${data.orders.filter(o => !o.done).length} to handle` : ""}</span></button>
                             <div className="admin-stat"><MessageSquare size={18} /><b>{data.feedback.length}</b><span>Feedback{fbRatings.length ? ` · app rated ${avg(fbRatings)}★ by ${fbRatings.length}` : ""}</span></div>
                             <div className="admin-stat"><Star size={18} /><b>{data.reviews.length}</b><span>Reviews{data.reviews.length ? ` · avg ${avg(data.reviews.map(r => r.rating))}★` : ""}</span></div>
-                            <div className={`admin-stat ${newFeedback + newReviews + newUsers ? "has-new" : ""}`}><Bell size={18} /><b>{newFeedback + newReviews + newUsers}</b><span>New since your last visit</span></div>
+                            <div className={`admin-stat ${newOrders + newFeedback + newReviews + newUsers ? "has-new" : ""}`}><Bell size={18} /><b>{newOrders + newFeedback + newReviews + newUsers}</b><span>New since your last visit</span></div>
                         </div>
 
                         <div className="admin-tabs" role="tablist">
+                            <button role="tab" aria-selected={tab === "orders"} className={tab === "orders" ? "on" : ""} onClick={() => setTab("orders")}>
+                                ORDERS ({data.orders.length}){newOrders > 0 && <i>{newOrders} new</i>}
+                            </button>
                             <button role="tab" aria-selected={tab === "activity"} className={tab === "activity" ? "on" : ""} onClick={() => setTab("activity")}>
                                 OVERVIEW
                             </button>
@@ -222,13 +242,14 @@ export default function AdminDashboard() {
                             </button>
                         </div>
 
-                        {["feedback", "reviews", "users"].includes(tab) && (
+                        {["orders", "feedback", "reviews", "users"].includes(tab) && (
                             <label className="adm-search">
                                 <Search size={15} />
                                 <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={`Search ${tab === "users" ? "sign-ups" : tab}…`} aria-label="Search" />
                             </label>
                         )}
 
+                        {tab === "orders" && <OrdersView orders={data.orders} lastSeen={lastSeen} adminKey={key} ownerPhones={data.push?.ownerPhones || 0} matching={matching} onChange={orders => setData(d => ({ ...d, orders }))} />}
                         {tab === "activity" && <ActivityView data={data} onPhones={() => setTab("phones")} />}
                         {tab === "phones" && <PhonesView devices={data.devices} users={data.users} activity={data.activity} />}
                         {tab === "notify" && <NotifyView push={data.push} products={productList} adminKey={key} onSent={() => load(key)} />}

@@ -199,7 +199,7 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
                     )}
 
                     <ul className="product-notes">
-                        <li>{t("Pay with MTN MoMo or Telecel Cash at checkout, or send with GhanaPay.")}</li>
+                        <li>{t("Pay with MTN MoMo (0599645349) or Telecel Cash (0506308033).")}</li>
                         <li>{t("We deliver nationwide across Ghana. Delivery fee and time vary based on your location, and we confirm both on WhatsApp.")}</li>
                     </ul>
 

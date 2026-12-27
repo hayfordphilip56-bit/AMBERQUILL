@@ -30,9 +30,10 @@ export default function PrivacyPage({ contact, onClose }) {
                 </ul>
                 <h4>When you place an order</h4>
                 <ul>
-                    <li>The delivery details you type at checkout (name, phone number, address, area and notes) are put into a WhatsApp message that you send to us yourself. We use them only to confirm, deliver and support your order.</li>
-                    <li>A copy of your order is kept <b>on your own phone</b> under My orders, so you can resend it or order again. It isn't stored on our servers.</li>
-                    <li>MTN MoMo and Telecel Cash payments are handled by <b>Paystack</b>: we send it your email, Mobile Money number and the amount, and you approve the payment on your own phone. GhanaPay payments are sent by you directly. We never ask for or store your Mobile Money PIN.</li>
+                    <li>The delivery details you type at checkout (name, phone number, area and notes) are put into a WhatsApp message that you send to us yourself. We use them only to confirm, deliver and support your order.</li>
+                    <li>When you place an order, the order (pieces, sizes, total, payment choice, and your name, phone number, area and notes) is also saved in our private order list, so the shop owner is alerted straight away and nothing gets missed. Only the owner can see it, and it is deleted after 6 months at the latest.</li>
+                    <li>A copy of your order is kept <b>on your own phone</b> under My orders, so you can resend it or order again.</li>
+                    <li>Payment is made outside this website: you send it yourself to our MTN MoMo or Telecel Cash number, straight from your wallet to ours. We never ask for or store your Mobile Money PIN.</li>
                 </ul>
                 <h4>Reviews and feedback</h4>
                 <ul>
@@ -110,9 +111,10 @@ function PrivacyFr({ contact, onClose }) {
                 </ul>
                 <h4>Quand vous passez une commande</h4>
                 <ul>
-                    <li>Les informations de livraison saisies au paiement (nom, numéro de téléphone, adresse, quartier et remarques) sont placées dans un message WhatsApp que vous nous envoyez vous-même. Nous les utilisons uniquement pour confirmer, livrer et suivre votre commande.</li>
-                    <li>Une copie de votre commande est conservée <b>sur votre propre téléphone</b> dans Mes commandes, pour que vous puissiez la renvoyer ou commander à nouveau. Elle n'est pas enregistrée sur nos serveurs.</li>
-                    <li>Les paiements MTN MoMo et Telecel Cash sont gérés par <b>Paystack</b> : nous lui transmettons votre e-mail, votre numéro Mobile Money et le montant, et vous validez le paiement sur votre téléphone. Les paiements GhanaPay sont envoyés directement par vous. Nous ne demandons et ne conservons jamais votre code Mobile Money.</li>
+                    <li>Les informations de livraison saisies au paiement (nom, numéro de téléphone, quartier et remarques) sont placées dans un message WhatsApp que vous nous envoyez vous-même. Nous les utilisons uniquement pour confirmer, livrer et suivre votre commande.</li>
+                    <li>Quand vous passez une commande, celle-ci (articles, tailles, total, moyen de paiement, ainsi que votre nom, numéro de téléphone, quartier et remarques) est aussi enregistrée dans notre liste privée de commandes, pour que la boutique soit prévenue tout de suite et que rien ne soit oublié. Seul le propriétaire peut la voir, et elle est supprimée au plus tard au bout de 6 mois.</li>
+                    <li>Une copie de votre commande est conservée <b>sur votre propre téléphone</b> dans Mes commandes, pour que vous puissiez la renvoyer ou commander à nouveau.</li>
+                    <li>Le paiement se fait en dehors de ce site : vous l'envoyez vous-même à notre numéro MTN MoMo ou Telecel Cash, directement de votre portefeuille au nôtre. Nous ne demandons et ne conservons jamais votre code Mobile Money.</li>
                 </ul>
                 <h4>Avis et commentaires</h4>
                 <ul>

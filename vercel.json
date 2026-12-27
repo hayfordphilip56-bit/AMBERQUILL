@@ -29,7 +29,7 @@
     }
   ],
   "functions": {
-    "api/pay.js": {
+    "api/order.js": {
       "includeFiles": "products.json"
     }
   }

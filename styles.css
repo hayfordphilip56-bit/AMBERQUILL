@@ -3964,7 +3964,7 @@ html[data-theme="dark"] .notify-switch.on span { background: #16140f; }
 .notify-invite-actions .checkout { width: 100%; }
 .notify-invite-actions .text-button { padding: 10px; font-size: 12px; letter-spacing: 1px; }
 
-/* ---------- Payment: MTN MoMo / Telecel Cash (Paystack) or GhanaPay ---------- */
+/* ---------- Payment: send to our MTN MoMo or Telecel Cash number ---------- */
 .pay-options { display: grid; gap: 8px; }
 .checkout-form label.pay-option { flex-direction: row; align-items: center; gap: 12px; cursor: pointer; font-size: inherit; letter-spacing: 0; font-weight: 400; transition: border-color .2s, box-shadow .2s; }
 .pay-option input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
@@ -3974,28 +3974,10 @@ html[data-theme="dark"] .notify-switch.on span { background: #16140f; }
 .momo-mtn { background: #ffcc00; color: #1b1b18; }
 .momo-telecel { background: #e30613; color: #fff; }
 .momo-ghanapay { background: #0a5c36; color: #fff; font-size: 10px; }
-.checkout-form label.momo-number { margin-top: 12px; }
-.momo-number small { font-size: 11px; color: var(--dm-muted, #777); letter-spacing: 0; font-weight: 400; }
 
-.momo-pay { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 26px 6px 10px; }
-.momo-pay .momo-badge { min-width: 70px; height: 42px; font-size: 14px; }
-.momo-amount { font-family: 'Playfair Display', serif; font-size: 38px; line-height: 1; margin-top: 6px; }
-.momo-to { font-size: 13px; color: var(--dm-muted, #6b665c); }
-.momo-phone { width: 74px; height: 74px; border-radius: 50%; display: grid; place-items: center; background: var(--cream-deep); margin-top: 14px; animation: momoBuzz 2.4s ease-in-out infinite; }
-@keyframes momoBuzz { 0%, 70%, 100% { transform: rotate(0); } 74% { transform: rotate(-8deg); } 78% { transform: rotate(8deg); } 82% { transform: rotate(-6deg); } 86% { transform: rotate(0); } }
-.momo-title { font-size: 18px; font-weight: 600; }
-.momo-text { font-size: 14px; line-height: 1.6; max-width: 320px; }
-.momo-hint { font-size: 12px; color: var(--dm-muted, #6b665c); max-width: 320px; }
-.momo-wait { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dm-muted, #6b665c); margin: 8px 0; }
-.momo-otp { display: grid; gap: 10px; width: 100%; max-width: 300px; }
-.momo-otp input { padding: 14px; font-size: 22px; letter-spacing: 6px; text-align: center; border: 1px solid var(--ink); background: var(--dm-surface, #fff); color: var(--ink); }
-.momo-pay .checkout { width: 100%; max-width: 320px; }
-.momo-ref { font-size: 12px; color: var(--dm-muted, #6b665c); word-break: break-all; }
-@media (prefers-reduced-motion: reduce) { .momo-phone { animation: none; } }
 .checkout-form label.pay-option { display: flex; margin-bottom: 0; }
 .checkout-form label .momo-mtn { color: #1b1b18; }
 .checkout-form label .momo-telecel, .checkout-form label .momo-ghanapay { color: #fff; }
-.pay-after { font-size: 11px; line-height: 1.5; color: var(--dm-muted, #777); text-align: center; margin-top: 10px; }
 
 /* ---------- Order must be sent on WhatsApp ---------- */
 .send-gate { display: grid; gap: 10px; width: 100%; margin-top: 6px; }
@@ -4010,3 +3992,45 @@ html[data-theme="dark"] .send-gate-note { background: #2b2518; color: var(--ink)
 .order-unsent { font-size: 12px; line-height: 1.5; padding: 10px 12px; background: #fdf3d8; border-left: 3px solid #c8a764; color: #3d3a33; margin-bottom: 10px; }
 html[data-theme="dark"] .order-unsent { background: #2b2518; color: var(--ink); }
 .order-unsent-tag { font-style: normal; font-size: 9px; letter-spacing: 1px; margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: #b5482f; color: #fff; vertical-align: middle; }
+
+/* ---------- Owner dashboard: orders, new-order alerts, install as an app ---------- */
+.admin-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+button.admin-stat { font: inherit; text-align: left; cursor: pointer; }
+@media (max-width: 560px) {
+  .admin-stats { grid-template-columns: 1fr 1fr; }
+  .admin-stat.has-new { grid-column: auto; }
+}
+.ord-setup { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 6px 0 16px; }
+.ord-setup-card { display: flex; align-items: flex-start; gap: 14px; }
+.ord-setup-icon { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border: 1px solid var(--cream-line); color: var(--gold); }
+.ord-setup-text { flex: 1; min-width: 0; font-size: 13px; line-height: 1.55; color: var(--ink); }
+.ord-setup-text .adm-label { margin-bottom: 4px; }
+.ord-setup-text .adm-muted { margin-top: 4px; }
+.ord-inline { vertical-align: -2px; }
+.ord-link { margin-top: 6px; padding: 0; border: none; background: none; color: var(--ink); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; }
+.ord-install { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border: none; background: var(--solid); color: var(--on-solid, #fff); font-size: 11px; letter-spacing: 1.6px; cursor: pointer; }
+.ord-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.ord-stats .adm-big { font-size: clamp(26px, 6vw, 38px); }
+.ord-filter { margin-bottom: 12px; }
+.ord-code { font-weight: 600; letter-spacing: 1px; color: var(--ink); }
+.ord-tag { font-size: 9.5px; letter-spacing: 1.4px; font-weight: 600; padding: 3px 7px; }
+.ord-tag.sent { background: #e3f3e8; color: #24734a; }
+.ord-tag.unsent { background: #fbeed3; color: #8a5a12; }
+.ord-tag.done { background: var(--cream-line); color: var(--dm-muted, #6b665c); }
+.ord-body { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; margin: 10px 0 4px; }
+.ord-total { font-family: 'Playfair Display', serif; font-size: 24px; color: var(--ink); }
+.ord-total small { font-family: inherit; font-size: 12px; color: var(--dm-muted, #6b665c); }
+.ord-lines { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; color: var(--ink); }
+.ord-lines li { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; }
+.ord-lines span { color: var(--dm-muted, #6b665c); white-space: nowrap; }
+.ord-customer { display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--ink); }
+.ord-pay, .ord-notes { color: var(--dm-muted, #6b665c); font-size: 12px; }
+.ord-notes { font-style: italic; }
+.ord-item.is-done { opacity: .6; }
+.ord-item .admin-actions a, .ord-item .admin-actions button { display: inline-flex; align-items: center; gap: 5px; }
+.ord-foot { margin-top: 16px; }
+@media (max-width: 640px) {
+  .ord-setup, .ord-body { grid-template-columns: 1fr; }
+  .ord-stats { gap: 8px; }
+  .ord-stats .adm-card { padding: 14px 12px; }
+}

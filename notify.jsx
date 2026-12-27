@@ -5,19 +5,19 @@ import { t, getLang } from "./i18n.jsx";
 // Lets a customer switch the shop's notifications (new drops, restocks, offers) on or off on this phone.
 // The phone's browser gives us a "subscription" that we keep in /api/push; the owner sends from #admin.
 
-const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-const isApp = () => window.navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches;
-const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+export const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+export const isApp = () => window.navigator.standalone === true || window.matchMedia?.("(display-mode: standalone)").matches;
+export const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
 // The server's public key, as the bytes the browser wants.
-function keyBytes(base64) {
+export function keyBytes(base64) {
     const pad = "=".repeat((4 - (base64.length % 4)) % 4);
     const raw = atob((base64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
     return Uint8Array.from(raw, c => c.charCodeAt(0));
 }
 
 let publicKey; // fetched once per visit
-async function getPublicKey() {
+export async function getPublicKey() {
     if (publicKey !== undefined) return publicKey;
     try {
         const res = await fetch("/api/push", { cache: "no-store" });

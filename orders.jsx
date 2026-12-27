@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2 } from "lucide-react";
-import { payment, methodName } from "./checkout.jsx";
+import { sendTo } from "./checkout.jsx";
+import { reportSent } from "./orderSync.js";
 import { photo as pic } from "./images.js";
 import { t, plural, locale } from "./i18n.jsx";
 
@@ -57,9 +58,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
                         <p className="order-unsent" role="alert">{t("Not sent to us yet. Tap Send order on WhatsApp below so we can process it.")}</p>
                     )}
                     <p className="order-status">
-                        <span className="order-dot" /> {order.payment?.paid
-                            ? t("Paid. We confirm the delivery fee and delivery time with you on WhatsApp.")
-                            : t("Placed. We confirm payment, delivery fee and delivery time with you on WhatsApp.")}
+                        <span className="order-dot" /> {t("Placed. We confirm payment, delivery fee and delivery time with you on WhatsApp.")}
                     </p>
 
                     <ul className="order-items">
@@ -74,25 +73,20 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
 
                     <div className="order-block">
                         <h4>{t("PAYMENT")}</h4>
-                        {order.payment?.paid ? (
-                            <p>{t("Paid {amount} with {method}", { amount: money(order.payment.amount || order.total), method: methodName(order.payment.method) })} ✓<br />
-                                <small>{t("Paystack reference")}: {order.payment.reference}</small></p>
-                        ) : <>
-                        <p>{t("Send")} <b>{money(order.total)}</b> {t("with {method} to", { method: payment.method })}</p>
-                        <button type="button" className="pay-number" onClick={() => copy(payment.number, "number")}>
-                            {payment.number} <Copy size={14} /> <span>{copied === "number" ? t("Copied") : t("Copy")}</span>
+                        <p>{t("Send")} <b>{money(order.total)}</b> {t("with {method} to", { method: sendTo(order.payment?.method).name })}</p>
+                        <button type="button" className="pay-number" onClick={() => copy(sendTo(order.payment?.method).number, "number")}>
+                            {sendTo(order.payment?.method).number} <Copy size={14} /> <span>{copied === "number" ? t("Copied") : t("Copy")}</span>
                         </button>
                         <p>{t("Reference")}: <b>{order.code}</b>{" "}
                             <button type="button" className="order-copy" onClick={() => copy(order.code, "code")}>{copied === "code" ? t("Copied") : t("Copy")}</button>
                         </p>
-                        </>}
                     </div>
 
                     {order.delivery && (
                         <div className="order-block">
                             <h4>{t("DELIVERY TO")}</h4>
                             <p>{order.delivery.name} · {order.delivery.phone}</p>
-                            <p>{order.delivery.address}{order.delivery.area ? `, ${order.delivery.area}` : ""}</p>
+                            {(order.delivery.address || order.delivery.area) && <p>{[order.delivery.address, order.delivery.area].filter(Boolean).join(", ")}</p>}
                             {order.delivery.notes && <p className="order-notes">“{order.delivery.notes}”</p>}
                         </div>
                     )}
@@ -149,11 +143,11 @@ export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onRe
                                     onToggle={() => setOpenCode(c => (c === order.code ? null : order.code))}
                                     onReorder={() => onReorder(order)}
                                     onRemove={() => remove(order)}
-                                    onSent={() => setOrders(list => list.map(o => (o.code === order.code ? { ...o, sent: true } : o)))}
+                                    onSent={() => { if (!order.sent) reportSent(order.code); setOrders(list => list.map(o => (o.code === order.code ? { ...o, sent: true } : o))); }}
                                 />
                             ))}
                         </ul>
-                        <p className="orders-note">{t("Your orders are saved on this device only.")}</p>
+                        <p className="orders-note">{t("This list is saved on this device.")}</p>
                     </>
                 )}
             </div>

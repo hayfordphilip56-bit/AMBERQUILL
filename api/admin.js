@@ -1,9 +1,10 @@
-import { configured, redis, pipeline, readAll, clean, send, isAdmin } from "./_store.js";
+import { configured, redis, pipeline, readAll, clean, readBody, send, isAdmin } from "./_store.js";
 
 // Owner-only. Needs the ADMIN_KEY passcode (set in Vercel → Settings → Environment Variables)
 // sent in the "x-admin-key" header.
-//   GET    /api/admin                          → all reviews, feedback, customer sign-ups and shop activity
-//   DELETE /api/admin?type=review|feedback&id= → remove one
+//   GET    /api/admin                          → orders, reviews, feedback, customer sign-ups and shop activity
+//   DELETE /api/admin?type=review|feedback|order&id= → remove one
+//   PUT    /api/admin?type=order&id=           → mark an order done or not done   { done }
 export default async function handler(req, res) {
     if (!configured()) return send(res, 503, { error: "not_configured" });
     if (!process.env.ADMIN_KEY) return send(res, 503, { error: "no_admin_key" });
@@ -16,13 +17,17 @@ export default async function handler(req, res) {
         if (req.method === "GET") {
             // The last 60 days, newest first, for the activity charts (30 shown, 30 more to compare with).
             const days = Array.from({ length: 60 }, (_, i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10));
-            const [reviews, feedback, users, events, pushCount, pushSent, brandsFlat, modelsFlat, ...perDay] = await Promise.all([
-                readAll("reviews"), readAll("feedback"), readAll("users"),
+            const [orders, ownerPhones, reviews, feedback, users, events, pushCount, pushSent, brandsFlat, modelsFlat, ...perDay] = await Promise.all([
+                readAll("orders"), redis("HLEN", "push-owner"), readAll("reviews"), readAll("feedback"), readAll("users"),
                 redis("LRANGE", "activity", 0, -1),
                 redis("HLEN", "push"), redis("LRANGE", "push-sent", 0, 19),
                 redis("HGETALL", "brands"), redis("HGETALL", "models"),
                 pipeline([...days.map(d => ["HGETALL", `daily:${d}`]), ...days.map(d => ["PFCOUNT", `visitors:${d}`])])
-            ]).then(([a, b, c, d, e, f, g, h, perDayAll]) => [a, b, c, d, e, f, g, h, ...perDayAll]);
+            ]).then(all => [...all.slice(0, -1), ...all[all.length - 1]]);
+            // Orders are kept for 6 months.
+            const keepFrom = Date.now() - 183 * 864e5;
+            const old = orders.filter(o => o.at < keepFrom);
+            if (old.length) await redis("HDEL", "orders", ...old.map(o => o.code));
             const counts = perDay.slice(0, days.length);
             const visitors = perDay.slice(days.length);
             const daily = days.map((day, i) => {
@@ -38,18 +43,27 @@ export default async function handler(req, res) {
                 models: pairs(modelsFlat).slice(0, 30).map(([key, count]) => { const [brand, model] = key.split("|"); return { brand, model, count }; })
             };
             const sent = (pushSent || []).map(e => { try { return JSON.parse(e); } catch { return null; } }).filter(Boolean);
-            const push = { ready: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY), subscribers: Number(pushCount) || 0, sent };
-            return send(res, 200, { reviews, feedback, users, activity, daily, push, devices, accounts: Boolean(process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID) });
+            const push = { ready: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY), subscribers: Number(pushCount) || 0, ownerPhones: Number(ownerPhones) || 0, sent };
+            return send(res, 200, { orders: orders.filter(o => o.at >= keepFrom), reviews, feedback, users, activity, daily, push, devices, accounts: Boolean(process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID) });
         }
+        const params = new URL(req.url, "http://x").searchParams;
+        const type = params.get("type");
+        const id = clean(params.get("id"), 40);
         if (req.method === "DELETE") {
-            const params = new URL(req.url, "http://x").searchParams;
-            const type = params.get("type");
-            const id = clean(params.get("id"), 40);
-            if (!id || !["review", "feedback"].includes(type)) return send(res, 400, { error: "invalid" });
-            await redis("HDEL", type === "review" ? "reviews" : "feedback", id);
+            const hash = { review: "reviews", feedback: "feedback", order: "orders" }[type];
+            if (!id || !hash) return send(res, 400, { error: "invalid" });
+            await redis("HDEL", hash, id);
             return send(res, 200, { ok: true });
         }
-        res.setHeader("Allow", "GET, DELETE");
+        if (req.method === "PUT" && type === "order" && id) {
+            const saved = await redis("HGET", "orders", id);
+            if (!saved) return send(res, 404, { error: "not_found" });
+            const data = await readBody(req);
+            const order = { ...JSON.parse(saved), done: Boolean(data.done) };
+            await redis("HSET", "orders", id, JSON.stringify(order));
+            return send(res, 200, { ok: true });
+        }
+        res.setHeader("Allow", "GET, PUT, DELETE");
         return send(res, 405, { error: "method" });
     } catch (err) {
         console.error(err);
