@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2, CheckCircle2 } from "lucide-react";
+import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2, CheckCircle2, Check } from "lucide-react";
 import { sendTo } from "./checkout.jsx";
 import { reportSent, fetchStatuses } from "./orderSync.js";
 import { photo as pic } from "./images.js";
@@ -25,6 +25,29 @@ export function saveOrders(list) {
     try { localStorage.setItem(STORE, JSON.stringify(list.slice(0, MAX))); } catch { /* storage unavailable */ }
 }
 
+// Where an order is, confirmed step by step by the shop in the owner dashboard.
+const STAGES = [["received", "Order received"], ["processing", "Processing"], ["delivery", "On delivery"], ["delivered", "Delivered"]];
+const stageOf = o => (STAGES.some(([k]) => k === o.stage) ? o.stage : o.done ? "delivered" : "received");
+const shortWhen = at => new Date(at).toLocaleString(locale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+
+function StageChain({ order }) {
+    const current = STAGES.findIndex(([k]) => k === stageOf(order));
+    return (
+        <ol className="order-chain" aria-label={t("Order progress")}>
+            {STAGES.map(([key, label], i) => {
+                const at = i === 0 ? order.at : order.stageAt?.[key];
+                return (
+                    <li key={key} className={i < current ? "done" : i === current ? "current" : ""} aria-current={i === current ? "step" : undefined}>
+                        <span className="chain-dot">{i <= current && <Check size={12} strokeWidth={3} />}</span>
+                        <span className="chain-label">{t(label)}</span>
+                        {i <= current && at ? <small>{shortWhen(at)}</small> : null}
+                    </li>
+                );
+            })}
+        </ol>
+    );
+}
+
 function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSent }) {
     const [copied, setCopied] = useState("");
     const count = order.items.reduce((s, i) => s + i.qty, 0);
@@ -48,19 +71,21 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
                     <b>{order.code}{order.paid ? <em className="order-paid-tag">{t("PAID")}</em> : order.sent === false && <em className="order-unsent-tag">{t("NOT FORWARDED")}</em>}</b>
                     <small>{when(order.at)} · {plural(count, "{n} item", "{n} items")}</small>
                     <small className="order-total">{money(order.total)} {t("+ delivery")}</small>
+                    <small className={`order-stage-line stage-${stageOf(order)}`}>{t(STAGES.find(([k]) => k === stageOf(order))[1])}</small>
                 </span>
                 <ChevronDown size={18} className="order-chevron" />
             </button>
 
             {open && (
                 <div className="order-details">
+                    <StageChain order={order} />
                     {order.sent === false && !order.paid && (
                         <p className="order-unsent" role="alert">{t("Order details not forwarded yet. Tap Forward order details to WhatsApp below, so we can clarify anything we need to.")}</p>
                     )}
                     {order.paid ? (
                         <p className="order-status order-status-paid">
                             <CheckCircle2 size={16} className="order-paid-icon" />
-                            <span><b>{t("Payment confirmed")}</b>{order.paidAt ? ` · ${when(order.paidAt)}` : ""}. {order.done ? t("This order is complete. Thank you!") : t("We're getting your order ready, and we'll contact you on WhatsApp if anything needs clarifying.")}</span>
+                            <span><b>{t("Payment confirmed")}</b>{order.paidAt ? ` · ${when(order.paidAt)}` : ""}. {stageOf(order) === "delivered" ? t("This order is complete. Thank you!") : stageOf(order) === "delivery" ? t("Your order is on its way to you.") : t("We're getting your order ready, and we'll contact you on WhatsApp if anything needs clarifying.")}</span>
                         </p>
                     ) : (
                         <p className="order-status">
@@ -128,7 +153,10 @@ export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onRe
             if (!live || !Object.keys(statuses).length) return;
             setOrders(list => list.map(o => {
                 const s = statuses[o.code];
-                return s && (Boolean(o.paid) !== s.paid || Boolean(o.done) !== s.done || o.paidAt !== s.paidAt) ? { ...o, paid: s.paid, paidAt: s.paidAt, done: s.done } : o;
+                if (!s) return o;
+                const next = { ...o, paid: s.paid, paidAt: s.paidAt, done: s.done, stage: s.stage || (s.done ? "delivered" : "received"), stageAt: s.stageAt || {} };
+                const keys = ["paid", "paidAt", "done", "stage", "stageAt"];
+                return keys.some(k => JSON.stringify(o[k] ?? null) !== JSON.stringify(next[k] ?? null)) ? next : o;
             }));
         });
         return () => { live = false; };

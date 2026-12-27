@@ -44,7 +44,8 @@ export default async function handler(req, res) {
                 if (!saved?.[i]) return;
                 let o; try { o = JSON.parse(saved[i]); } catch { return; }
                 // Only the status: nothing personal comes back from here.
-                statuses[code] = { paid: Boolean(o.paid), paidAt: o.paid ? o.paidAt || null : null, done: Boolean(o.done) };
+                const stage = ["received", "processing", "delivery", "delivered"].includes(o.stage) ? o.stage : o.done ? "delivered" : "received";
+                statuses[code] = { paid: Boolean(o.paid), paidAt: o.paid ? o.paidAt || null : null, done: Boolean(o.done), stage, stageAt: o.stageAt || {} };
             });
             res.setHeader("Cache-Control", "no-store");
             return send(res, 200, { statuses });
@@ -77,7 +78,7 @@ export default async function handler(req, res) {
         const order = {
             code, at: Date.now(), total: cart.total, items: cart.lines,
             name, phone, area, notes: cleanMultiline(data.notes, 300),
-            method: data.method, sent: false, done: false, paid: false
+            method: data.method, sent: false, done: false, paid: false, stage: "received", stageAt: {}
         };
         // The customer's phone, if they switched the shop's notifications on, to tell them when payment is confirmed.
         if (typeof data.push === "string" && data.push.length < 1000) {

@@ -172,7 +172,33 @@ function PhoneSetup({ adminKey, ownerPhones }) {
     );
 }
 
-function OrderItem({ order, isNew, onDone, onPaid, onRemove }) {
+// received → processing → on delivery → delivered; the owner confirms each step here and the customer sees it in My orders.
+const STAGES = [["received", "Received"], ["processing", "Processing"], ["delivery", "On delivery"], ["delivered", "Delivered"]];
+const stageOf = o => (STAGES.some(([k]) => k === o.stage) ? o.stage : o.done ? "delivered" : "received");
+
+function StageButtons({ order, onStage }) {
+    const current = STAGES.findIndex(([k]) => k === stageOf(order));
+    return (
+        <div className="ord-chain" role="group" aria-label="Order progress">
+            {STAGES.map(([key, label], i) => {
+                const at = i === 0 ? order.at : order.stageAt?.[key];
+                const reached = i <= current;
+                const next = i === current + 1;
+                return (
+                    <button key={key} type="button" className={`ord-step ${reached ? "done" : ""} ${i === current ? "current" : ""} ${next ? "next" : ""}`}
+                        disabled={i === 0 || i === current} onClick={() => onStage(order, key)}
+                        aria-label={reached ? `${label}, confirmed` : `Confirm ${label}`}>
+                        <span className="ord-step-dot">{reached ? <Check size={13} strokeWidth={3} /> : i + 1}</span>
+                        <span className="ord-step-label">{label}</span>
+                        <small>{reached ? (at ? when(at) : "") : next ? "Tap to confirm" : ""}</small>
+                    </button>
+                );
+            })}
+        </div>
+    );
+}
+
+function OrderItem({ order, isNew, onStage, onPaid, onRemove }) {
     const pay = sendTo(order.method);
     const count = order.items.reduce((s, i) => s + i.qty, 0);
     return (
@@ -181,7 +207,7 @@ function OrderItem({ order, isNew, onDone, onPaid, onRemove }) {
                 <span className="ord-code">{order.code}</span>
                 {isNew && <span className="admin-new">NEW</span>}
                 {order.paid ? <span className="ord-tag paid">PAID</span> : <span className="ord-tag unpaid">AWAITING PAYMENT</span>}
-                {order.done ? <span className="ord-tag done">DONE</span> : order.sent ? <span className="ord-tag sent">DETAILS ON WHATSAPP</span> : <span className="ord-tag unsent">DETAILS NOT FORWARDED</span>}
+                {order.done ? <span className="ord-tag done">DELIVERED</span> : order.sent ? <span className="ord-tag sent">DETAILS ON WHATSAPP</span> : <span className="ord-tag unsent">DETAILS NOT FORWARDED</span>}
                 <span className="admin-date">{when(order.at)}</span>
             </div>
             <div className="ord-body">
@@ -201,6 +227,7 @@ function OrderItem({ order, isNew, onDone, onPaid, onRemove }) {
                     {order.notes && <span className="ord-notes">“{order.notes}”</span>}
                 </div>
             </div>
+            <StageButtons order={order} onStage={onStage} />
             {!order.paid && !order.done && (
                 <button type="button" className="ord-confirm" onClick={() => onPaid(order, true)}><BadgeCheck size={16} /> CONFIRM PAYMENT RECEIVED</button>
             )}
@@ -209,7 +236,6 @@ function OrderItem({ order, isNew, onDone, onPaid, onRemove }) {
                 {!order.paid && order.done && <button onClick={() => onPaid(order, true)}><BadgeCheck size={14} /> Paid</button>}
                 <a href={waLink(order.phone, order.code)} target="_blank" rel="noopener noreferrer"><MessageCircle size={14} /> WhatsApp</a>
                 <a href={`tel:${String(order.phone).replace(/[^\d+]/g, "")}`}><Phone size={14} /> Call</a>
-                <button onClick={() => onDone(order, !order.done)}>{order.done ? <><RotateCcw size={14} /> Not done</> : <><Check size={14} /> Mark done</>}</button>
                 <button onClick={() => onRemove(order)}><Trash2 size={14} /> Delete</button>
             </div>
         </li>
@@ -226,12 +252,19 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
     const list = matching(show === "open" ? open : show === "unpaid" ? unpaid : show === "done" ? orders.filter(o => o.done) : orders);
     const sum = l => l.reduce((s, o) => s + Number(o.total || 0), 0);
 
-    async function setDone(order, done) {
+    async function setStage(order, stage) {
+        const label = STAGES.find(([k]) => k === stage)[1];
+        const forward = STAGES.findIndex(([k]) => k === stage) > STAGES.findIndex(([k]) => k === stageOf(order));
+        const question = forward
+            ? `Confirm order ${order.code} is now "${label}"?${!order.paid ? "\n\nNote: payment for this order isn't confirmed yet." : ""}\n\nThe customer will see this in My orders.`
+            : `Move order ${order.code} back to "${label}"?`;
+        if (!window.confirm(question)) return;
         const res = await fetch(`/api/admin?type=order&id=${encodeURIComponent(order.code)}`, {
-            method: "PUT", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ done })
+            method: "PUT", headers: { "Content-Type": "application/json", "x-admin-key": adminKey }, body: JSON.stringify({ stage })
         });
-        if (res.ok) onChange(orders.map(o => (o.code === order.code ? { ...o, done } : o)));
-        else window.alert("Couldn't update the order. Please try again.");
+        if (!res.ok) { window.alert("Couldn't update the order. Please try again."); return; }
+        const r = await res.json().catch(() => ({}));
+        onChange(orders.map(o => (o.code === order.code ? { ...o, stage: r.stage || stage, stageAt: r.stageAt || o.stageAt, done: r.done ?? stage === "delivered" } : o)));
     }
 
     async function setPaid(order, paid) {
@@ -264,11 +297,11 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
             <div className="ord-stats">
                 <div className="adm-card"><p className="adm-label">TODAY</p><p className="adm-big">{today.length}</p><p className="adm-sub">{money(sum(today))}</p></div>
                 <div className="adm-card"><p className="adm-label">LAST 7 DAYS</p><p className="adm-big">{week.length}</p><p className="adm-sub">{money(sum(week))}</p></div>
-                <div className="adm-card"><p className="adm-label">TO HANDLE</p><p className="adm-big">{open.length}</p><p className="adm-sub">{unpaid.length} awaiting payment</p></div>
+                <div className="adm-card"><p className="adm-label">TO HANDLE</p><p className="adm-big">{open.length}</p><p className="adm-sub">not delivered · {unpaid.length} unpaid</p></div>
             </div>
 
             <div className="adm-seg ord-filter">
-                {[["open", `To handle (${open.length})`], ["unpaid", `Unpaid (${unpaid.length})`], ["done", "Done"], ["all", `All (${orders.length})`]].map(([k, label]) => (
+                {[["open", `To handle (${open.length})`], ["unpaid", `Unpaid (${unpaid.length})`], ["done", "Delivered"], ["all", `All (${orders.length})`]].map(([k, label]) => (
                     <button key={k} className={show === k ? "on" : ""} onClick={() => setShow(k)}>{label}</button>
                 ))}
             </div>
@@ -279,7 +312,7 @@ export function OrdersView({ orders = [], lastSeen, adminKey, ownerPhones, onCha
                 <p className="admin-empty">{show === "open" ? "All orders are handled." : show === "unpaid" ? "Every order is paid." : "Nothing here."}</p>
             ) : (
                 <ul className="admin-list">
-                    {list.map(o => <OrderItem key={o.code} order={o} isNew={o.at > lastSeen} onDone={setDone} onPaid={setPaid} onRemove={remove} />)}
+                    {list.map(o => <OrderItem key={o.code} order={o} isNew={o.at > lastSeen} onStage={setStage} onPaid={setPaid} onRemove={remove} />)}
                 </ul>
             )}
             <p className="adm-muted ord-foot">Orders placed before this update, and orders from phones that were offline, are only in your WhatsApp. Orders are kept here for 6 months.</p>

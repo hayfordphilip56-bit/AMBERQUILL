@@ -1,11 +1,27 @@
 import { configured, redis, pipeline, readAll, clean, readBody, send, isAdmin } from "./_store.js";
 import { sendToOne, langOf } from "./_push.js";
 
+const STAGES = ["received", "processing", "delivery", "delivered"];
+const stageOf = o => (STAGES.includes(o.stage) ? o.stage : o.done ? "delivered" : "received");
+// What the customer's phone is told when their order moves on (if they switched notifications on).
+const STAGE_MESSAGES = {
+    processing: (o, fr) => fr
+        ? { title: `Commande en préparation · ${o.code}`, body: "Nous préparons vos articles." }
+        : { title: `Your order is being prepared · ${o.code}`, body: "We're getting your pieces ready." },
+    delivery: (o, fr) => fr
+        ? { title: `Commande en route · ${o.code}`, body: `Votre commande est en cours de livraison${o.area ? ` vers ${o.area}` : ""}.` }
+        : { title: `Your order is on its way · ${o.code}`, body: `Your order is out for delivery${o.area ? ` to ${o.area}` : ""}.` },
+    delivered: (o, fr) => fr
+        ? { title: `Commande livrée · ${o.code}`, body: "Votre commande a été livrée. Merci d'avoir choisi AMBERQUILL !" }
+        : { title: `Delivered · ${o.code}`, body: "Your order has been delivered. Thank you for shopping with AMBERQUILL!" }
+};
+
 // Owner-only. Needs the ADMIN_KEY passcode (set in Vercel → Settings → Environment Variables)
 // sent in the "x-admin-key" header.
 //   GET    /api/admin                          → orders, reviews, feedback, customer sign-ups and shop activity
 //   DELETE /api/admin?type=review|feedback|order&id= → remove one
-//   PUT    /api/admin?type=order&id=           → mark an order done, or its payment confirmed   { done } / { paid }
+//   PUT    /api/admin?type=order&id=           → move an order along, or confirm its payment   { stage } / { paid }
+//          stage: received → processing → delivery (on its way) → delivered. "delivered" is the old { done }.
 export default async function handler(req, res) {
     if (!configured()) return send(res, 503, { error: "not_configured" });
     if (!process.env.ADMIN_KEY) return send(res, 503, { error: "no_admin_key" });
@@ -61,7 +77,23 @@ export default async function handler(req, res) {
             if (!saved) return send(res, 404, { error: "not_found" });
             const data = await readBody(req);
             const order = JSON.parse(saved);
-            if ("done" in data) order.done = Boolean(data.done);
+            // Where the order is: received → processing → on delivery → delivered (each with the time it was confirmed).
+            const before = stageOf(order);
+            let stage = STAGES.includes(data.stage) ? data.stage : "done" in data ? (data.done ? "delivered" : "received") : null;
+            if ("stage" in data && !stage) return send(res, 400, { error: "invalid" });
+            if (stage) {
+                const n = STAGES.indexOf(stage);
+                const times = { ...(order.stageAt || {}) };
+                STAGES.forEach((s, i) => {
+                    if (i === 0) return;
+                    if (i > n) delete times[s];
+                    else if (!times[s]) times[s] = Date.now();
+                });
+                order.stage = stage;
+                order.stageAt = times;
+                order.done = stage === "delivered";
+            }
+            const movedOn = stage && STAGES.indexOf(stage) > STAGES.indexOf(before) ? stage : null;
             let newlyPaid = false;
             if ("paid" in data) {
                 newlyPaid = Boolean(data.paid) && !order.paid;
@@ -81,7 +113,12 @@ export default async function handler(req, res) {
                     tag: `paid-${order.code}`
                 }, { urgency: "high" }).catch(() => false);
             }
-            return send(res, 200, { ok: true, paid: Boolean(order.paid), paidAt: order.paidAt || null, notified });
+            if (movedOn && order.pushId) {
+                const fr = (await langOf("push", order.pushId)) === "fr";
+                const m = STAGE_MESSAGES[movedOn](order, fr);
+                notified = await sendToOne("push", order.pushId, { ...m, url: "/#orders", tag: `stage-${order.code}` }, { urgency: "high" }).catch(() => false);
+            }
+            return send(res, 200, { ok: true, paid: Boolean(order.paid), paidAt: order.paidAt || null, stage: stageOf(order), stageAt: order.stageAt || {}, done: Boolean(order.done), notified });
         }
         res.setHeader("Allow", "GET, PUT, DELETE");
         return send(res, 405, { error: "method" });
