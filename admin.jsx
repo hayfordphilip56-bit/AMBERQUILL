@@ -4,6 +4,7 @@ import { Stars } from "./reviews.jsx";
 import ActivityView from "./adminActivity.jsx";
 import { PhonesView, NotifyView, CountUp } from "./adminViews.jsx";
 import { OrdersView } from "./adminOrders.jsx";
+import { SignupItem } from "./adminUsers.jsx";
 import productList from "./products.json";
 
 const KEY_STORE = "amberquill-admin-key";
@@ -69,7 +70,7 @@ export default function AdminDashboard() {
             let previous = 0;
             try { previous = Number(localStorage.getItem(SEEN_STORE)) || 0; localStorage.setItem(SEEN_STORE, String(Date.now())); } catch { /* ignore */ }
             setLastSeen(l => l || previous);
-            setData({ orders: [], users: [], activity: [], daily: [], ...body });
+            setData({ orders: [], reviews: [], feedback: [], users: [], activity: [], daily: [], ...body });
             setUpdatedAt(Date.now());
             setStatus("ready");
         } catch {
@@ -282,18 +283,7 @@ export default function AdminDashboard() {
                                 </p>
                             ) : (
                                 <ul className="admin-list">
-                                    {matching(data.users).map(u => (
-                                        <li key={u.id} className={u.at > lastSeen ? "new" : ""}>
-                                            <div className="admin-item-top">
-                                                <span className="admin-mood">{u.name || "No name"}</span>
-                                                {u.at > lastSeen && <span className="admin-new">NEW</span>}
-                                                <span className="admin-date">{when(u.at)}</span>
-                                            </div>
-                                            <p className="admin-meta">{u.email || "No email shared"} · signed up with {u.provider}</p>
-                                            {u.devices?.length > 0 && <p className="admin-meta adm-devices"><Smartphone size={12} /> {u.devices.map(d => d.model ? `${d.brand} ${d.model}` : d.brand).join(" · ")}</p>}
-                                            {u.email && <div className="admin-actions"><a href={`mailto:${u.email}`}>Email</a></div>}
-                                        </li>
-                                    ))}
+                                    {matching(data.users).map(u => <SignupItem key={u.id} user={u} isNew={u.at > lastSeen} />)}
                                 </ul>
                             )
                         )}

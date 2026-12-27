@@ -42,10 +42,13 @@ export default async function handler(req, res) {
         // The make of phone, counted once per visitor (all time) for the dashboard's "Phones" chart.
         let newDevice = null;
         if (type === "visit") {
-            const d = deviceOf(ua, clean(body.model, 40));
+            const d = deviceOf(ua, { model: clean(body.model, 40), osVersion: clean(body.osVersion, 12), screen: clean(body.screen, 16), touch: Number(body.touch) || 0 });
             event.brand = d.brand;
             if (d.model) event.model = d.model;
+            if (d.code && d.code !== d.model) event.code = d.code;
             event.os = d.os;
+            if (d.osVersion) event.osVersion = d.osVersion;
+            if (d.browser) event.browser = d.browser;
             if (event.visitor) newDevice = d;
         }
 

@@ -27,16 +27,24 @@ export function track(type, details = {}) {
     }
 }
 
-// The phone's model code, e.g. "SM-A155F" (Android Chrome tells pages this when asked; iPhones
-// and other browsers don't, and the dashboard then goes by the browser's description).
-let modelCode;
-export async function deviceModel() {
-    if (modelCode !== undefined) return modelCode;
+// What the phone is, for the owner dashboard: the model code, e.g. "SM-A155F", and Android version
+// (Android Chrome tells pages these when asked), plus the screen size, which tells iPhone models apart
+// (iPhones never give their model). Nothing that identifies a person.
+let info;
+export async function deviceInfo() {
+    if (info) return info;
+    info = {};
     try {
-        const hints = await navigator.userAgentData?.getHighEntropyValues?.(["model"]);
-        modelCode = String(hints?.model || "").slice(0, 40);
-    } catch { modelCode = ""; }
-    return modelCode;
+        const hints = await navigator.userAgentData?.getHighEntropyValues?.(["model", "platformVersion"]);
+        info.model = String(hints?.model || "").slice(0, 40);
+        info.osVersion = String(hints?.platformVersion || "").slice(0, 12);
+    } catch { /* not Android Chrome */ }
+    try {
+        const w = Math.min(screen.width, screen.height), h = Math.max(screen.width, screen.height);
+        info.screen = `${w}x${h}@${Math.round(window.devicePixelRatio || 1)}`;
+        info.touch = navigator.maxTouchPoints || 0;
+    } catch { /* ignore */ }
+    return info;
 }
 
 // One "visit" per browser tab session.
@@ -45,5 +53,5 @@ export async function trackVisit() {
         if (sessionStorage.getItem("amberquill-visit")) return;
         sessionStorage.setItem("amberquill-visit", "1");
     } catch { /* still count it */ }
-    track("visit", { page: location.hash.replace("#", "") || "home", model: await deviceModel() });
+    track("visit", { page: location.hash.replace("#", "") || "home", ...(await deviceInfo()) });
 }

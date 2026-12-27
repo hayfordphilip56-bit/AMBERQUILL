@@ -4034,3 +4034,19 @@ button.admin-stat { font: inherit; text-align: left; cursor: pointer; }
   .ord-stats { gap: 8px; }
   .ord-stats .adm-card { padding: 14px 12px; }
 }
+
+/* ---------- Owner dashboard: sign-ups with sign-in method and exact phones ---------- */
+.usr-label { display: block; font-size: 9.5px; letter-spacing: 2.2px; color: var(--dm-muted, #6b665c); margin: 12px 0 6px; }
+.usr-methods { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 2px; }
+.usr-methods .usr-label { margin: 0 4px 0 0; }
+.usr-method { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border: 1px solid var(--cream-line); font-size: 11.5px; color: var(--ink); border-radius: 999px; }
+.usr-g { font-weight: 800; font-size: 11px; color: #4285f4; }
+.usr-devices { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.usr-device { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border: 1px solid var(--cream-line); color: var(--ink); }
+.usr-device > svg { flex: none; margin-top: 2px; color: var(--gold); }
+.usr-device > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.usr-device b { font-size: 13.5px; font-weight: 600; }
+.usr-device small { font-size: 11.5px; color: var(--dm-muted, #6b665c); line-height: 1.45; }
+.usr-device .usr-hint { font-size: 11px; opacity: .85; }
+.usr-lookup { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid var(--cream-line); color: var(--ink); }
+.usr-item .admin-actions a { display: inline-flex; align-items: center; gap: 5px; }

@@ -25,6 +25,7 @@ export default function PrivacyPage({ contact, onClose }) {
                 <h4>If you create an account</h4>
                 <ul>
                     <li>Your <b>name</b> and <b>email address</b>, and whether you signed up with Google or with email and a password.</li>
+                    <li>When you sign in, the <b>make and model of your phone</b> (for example Samsung Galaxy A15, or the iPhone size), its system version and browser, how you signed in, and when. This helps us make sure the shop works well on the phones our customers use.</li>
                     <li>Your <b>profile picture</b>, if you add one. It's shrunk to a small square on your phone before it's uploaded. If you sign in with Google, we show your Google picture until you change it.</li>
                     <li>We never see or store your password. Sign-in is handled by Google Firebase.</li>
                 </ul>
@@ -106,6 +107,7 @@ function PrivacyFr({ contact, onClose }) {
                 <h4>Si vous créez un compte</h4>
                 <ul>
                     <li>Votre <b>nom</b> et votre <b>adresse e-mail</b>, et si vous vous êtes inscrit avec Google ou avec un e-mail et un mot de passe.</li>
+                    <li>Quand vous vous connectez, la <b>marque et le modèle de votre téléphone</b> (par exemple Samsung Galaxy A15, ou la taille de l'iPhone), sa version du système et son navigateur, la façon dont vous vous êtes connecté, et quand. Cela nous aide à vérifier que la boutique fonctionne bien sur les téléphones de nos clients.</li>
                     <li>Votre <b>photo de profil</b>, si vous en ajoutez une. Elle est réduite en un petit carré sur votre téléphone avant d'être envoyée. Si vous vous connectez avec Google, nous affichons votre photo Google jusqu'à ce que vous la changiez.</li>
                     <li>Nous ne voyons et ne conservons jamais votre mot de passe. La connexion est gérée par Google Firebase.</li>
                 </ul>
