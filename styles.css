@@ -4123,6 +4123,14 @@ button.admin-stat { font: inherit; text-align: left; cursor: pointer; }
 .pay-spinner.small { width: 9px; height: 9px; border-width: 2px; margin-right: 5px; vertical-align: -1px; display: inline-block; border-color: rgba(255, 255, 255, .35); border-top-color: #fff; }
 @keyframes paySpin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .pay-spinner { animation-duration: 2.4s; } }
+.pay-confirmed { display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 12px 14px; border-radius: 8px; background: #e3f3e8; color: #1d5c3b; text-align: left; animation: payPop .35s ease-out; }
+.pay-confirmed svg { flex: none; color: #24734a; }
+.pay-confirmed b { display: block; font-size: 13px; }
+.pay-confirmed small { display: block; font-size: 11.5px; line-height: 1.45; margin-top: 2px; }
+@keyframes payPop { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.pay-party { display: inline-block; font-size: 1.15em; animation: payParty .7s ease-out; }
+@keyframes payParty { 0% { transform: scale(0) rotate(-30deg); } 60% { transform: scale(1.35) rotate(10deg); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pay-party { animation: none; } }
 .order-confirming-tag { font-style: normal; font-size: 9px; letter-spacing: 1px; margin-left: 8px; padding: 2px 7px; border-radius: 999px; background: #b08a3e; color: #fff; vertical-align: middle; }
 .ord-tag.claimed { background: #2f6fb0; color: #fff; }
 .ord-claimed { color: #2f6fb0; font-weight: 600; }

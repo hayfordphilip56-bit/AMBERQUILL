@@ -48,6 +48,7 @@ import { NotificationSwitch } from "./notify.jsx";
 import CategoryHero, { categoryVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import { reportOrder, reportSent, reportPaid } from "./orderSync.js";
+import { useLiveOrders } from "./orderLive.js";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
 import { useTheme, ThemeToggle } from "./theme.jsx";
 import { FilterButton, FilterPanel, ActiveFilters, matchesFilters, activeCount, emptyFilters } from "./filters.jsx";
@@ -291,6 +292,8 @@ function App() {
 
     useEffect(() => { saveHistory(history); }, [history]);
     useEffect(() => { saveOrders(orders); }, [orders]);
+    // Payment confirmations and delivery steps from the shop show up by themselves, on any screen.
+    useLiveOrders(orders, setOrders);
 
     useEffect(() => {
         try {
@@ -1031,6 +1034,7 @@ function App() {
                                 cart={cart}
                                 subtotal={totalPrice}
                                 whatsapp={contact.whatsapp}
+                                orders={orders}
                                 onBack={() => setCheckingOut(false)}
                                 onClose={closeCart}
                                 onLock={lockOrder}

@@ -137,6 +137,11 @@ self.addEventListener("push", event => {
     let data = {};
     try { data = event.data ? event.data.json() : {}; } catch { data = { body: event.data?.text() }; }
     const title = data.title || "AMBERQUILL";
+    // An order update (payment confirmed, on delivery…): tell open shop pages to refresh it now.
+    if (/^(paid|stage)-/.test(data.tag || "")) {
+        self.clients.matchAll({ type: "window", includeUncontrolled: true })
+            .then(list => list.forEach(c => c.postMessage({ type: "aq-order-update" }))).catch(() => {});
+    }
     event.waitUntil(self.registration.showNotification(title, {
         body: data.body || "",
         icon: "/icons/icon-192.png",

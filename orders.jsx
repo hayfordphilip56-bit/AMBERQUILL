@@ -4,6 +4,7 @@ import { sendTo } from "./checkout.jsx";
 import { isKnust } from "./delivery.js";
 import { reportSent, reportPaid, fetchStatuses } from "./orderSync.js";
 import PayStatus, { awaitingConfirmation } from "./payStatus.jsx";
+import { mergeStatuses } from "./orderLive.js";
 import { photo as pic } from "./images.js";
 import { t, plural, locale } from "./i18n.jsx";
 
@@ -87,7 +88,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
                     {order.paid ? (
                         <p className="order-status order-status-paid">
                             <CheckCircle2 size={16} className="order-paid-icon" />
-                            <span><b>{t("Payment confirmed")}</b>{order.paidAt ? ` · ${when(order.paidAt)}` : ""}. {stageOf(order) === "delivered" ? t("This order is complete. Thank you!") : stageOf(order) === "delivery" ? t("Your order is on its way to you.") : t("We're getting your order ready, and we'll contact you on WhatsApp if anything needs clarifying.")}</span>
+                            <span><b>{t("Payment confirmed")} <span className="pay-party" aria-hidden="true">🎉</span></b>{order.paidAt ? ` · ${when(order.paidAt)}` : ""}. {stageOf(order) === "delivered" ? t("This order is complete. Thank you!") : stageOf(order) === "delivery" ? t("Your order is on its way to you.") : t("We're getting your order ready, and we'll contact you on WhatsApp if anything needs clarifying.")}</span>
                         </p>
                     ) : (
                         <>
@@ -150,31 +151,16 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
 export default function OrdersPanel({ orders, setOrders, whatsapp, onClose, onReorder, onBrowse }) {
     const [openCode, setOpenCode] = useState(orders[0]?.code || null);
 
-    // Ask the shop whether payment has been confirmed for the orders on this device: once when the
-    // list opens, then every 15 seconds while a payment is waiting to be confirmed.
-    const waiting = orders.some(awaitingConfirmation);
-    const [tick, setTick] = useState(0);
-    useEffect(() => {
-        if (!waiting) return;
-        const timer = setInterval(() => setTick(n => n + 1), 15000);
-        return () => clearInterval(timer);
-    }, [waiting]);
+    // Ask the shop for the latest status when the list opens (main.jsx keeps checking after that).
     useEffect(() => {
         let live = true;
         const codes = orders.filter(o => !o.done).map(o => o.code);
         fetchStatuses(codes).then(statuses => {
-            if (!live || !Object.keys(statuses).length) return;
-            setOrders(list => list.map(o => {
-                const s = statuses[o.code];
-                if (!s) return o;
-                const next = { ...o, paid: s.paid, paidAt: s.paidAt, done: s.done, stage: s.stage || (s.done ? "delivered" : "received"), stageAt: s.stageAt || {}, customerPaid: Boolean(s.customerPaid) };
-                const keys = ["paid", "paidAt", "done", "stage", "stageAt", "customerPaid"];
-                return keys.some(k => JSON.stringify(o[k] ?? null) !== JSON.stringify(next[k] ?? null)) ? next : o;
-            }));
+            if (live) setOrders(list => mergeStatuses(list, statuses));
         });
         return () => { live = false; };
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [tick]);
+    }, []);
 
     function remove(order) {
         if (confirm(t("Remove order {code} from this device? This doesn't cancel the order.", { code: order.code }))) {

@@ -69,7 +69,7 @@ function SendOnWhatsApp({ link, sent, onSent, onClose, nudge }) {
     );
 }
 
-export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, onClose, onComplete, onSent, onPaid, onLock, nudge }) {
+export default function Checkout({ customer, cart, subtotal, whatsapp, orders = [], onBack, onClose, onComplete, onSent, onPaid, onLock, nudge }) {
     const [paidSent, setPaidSent] = useState(false);
     // Signed-in customers get their name and email filled in.
     const [form, setForm] = useState({ name: customer?.name || "", phone: "", email: customer?.email || "", area: "", notes: "" });
@@ -164,7 +164,10 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, onBack, o
                     <li>{t("Forward your order details to us on WhatsApp, so we can clarify your size, delivery fee and delivery time. We confirm your payment here in the app, under My orders.")}</li>
                 </ol>
 
-                <PayStatus order={{ paid: false, paymentSent: paidSent }} amount={money(done.total)} number={sendTo(done.method).number}
+                {/* The saved copy of this order updates live (main.jsx checks with the shop), so the
+                    spinner turns into "Payment confirmed" here as soon as the owner confirms it. */}
+                <PayStatus order={orders.find(o => o.code === done.code) || { paid: false, paymentSent: paidSent }} showConfirmed
+                    amount={money(done.total)} number={sendTo(done.method).number}
                     onPaidSent={() => { setPaidSent(true); onPaid?.(done.code); }} />
 
                 <SendOnWhatsApp link={whatsappLink(done.message)} sent={sent} onSent={markSent} onClose={onClose} nudge={nudge} />

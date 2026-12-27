@@ -6,8 +6,19 @@ import { t } from "./i18n.jsx";
 // until the owner confirms the payment in the dashboard (then the order shows "Payment confirmed").
 export const awaitingConfirmation = order => !order.paid && Boolean(order.paymentSent || order.customerPaid);
 
-export default function PayStatus({ order, amount, number, onPaidSent }) {
-    if (order.paid) return null;
+export default function PayStatus({ order, amount, number, onPaidSent, showConfirmed = false }) {
+    if (order.paid) {
+        if (!showConfirmed) return null;
+        return (
+            <div className="pay-confirmed" role="status" aria-live="polite">
+                <CheckCircle2 size={22} />
+                <div>
+                    <b>{t("Payment confirmed")} <span className="pay-party" aria-hidden="true">🎉</span></b>
+                    <small>{t("We're getting your order ready, and we'll contact you on WhatsApp if anything needs clarifying.")}</small>
+                </div>
+            </div>
+        );
+    }
     if (awaitingConfirmation(order)) {
         return (
             <div className="pay-confirming" role="status" aria-live="polite">
