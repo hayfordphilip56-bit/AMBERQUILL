@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw, BadgeCheck, Ticket, ChevronDown, MapPin } from "lucide-react";
 import { TicketPanel, ticketsSent } from "./adminTicket.jsx";
 import { MoneyCard } from "./adminMoney.jsx";
+import { BestSellers } from "./adminBest.jsx";
 import { keyBytes, getPublicKey, isIos, isApp, supported } from "./notify.jsx";
 import { sendTo } from "./checkout.jsx";
 import { isKnust } from "./delivery.js";
@@ -274,7 +275,7 @@ function OrderItem({ order, isNew, onStage, onPaid, onRemove, onEmailed }) {
     );
 }
 
-export function OrdersView({ orders = [], sales = {}, lastSeen, adminKey, ownerPhones, onChange, matching }) {
+export function OrdersView({ orders = [], sales = {}, sold = {}, products = [], lastSeen, adminKey, ownerPhones, onChange, matching }) {
     const [show, setShow] = useState("open"); // open | done | all
     const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
     const today = orders.filter(o => o.at >= startToday.getTime());
@@ -358,6 +359,7 @@ export function OrdersView({ orders = [], sales = {}, lastSeen, adminKey, ownerP
             </div>
 
             <MoneyCard orders={orders} sales={sales} />
+            <BestSellers orders={orders} sold={sold} products={products} />
 
             <div className="adm-seg ord-filter">
                 {[["open", `To handle (${open.length})`], ["unpaid", `Unpaid (${unpaid.length})`], ["done", "Delivered"], ["all", `All (${orders.length})`]].map(([k, label]) => (

@@ -4210,3 +4210,25 @@ button.admin-stat { font: inherit; text-align: left; cursor: pointer; }
 .money-list b { text-align: right; }
 .money-list small { grid-column: 1 / -1; font-size: 11px; color: var(--dm-muted, #6b665c); }
 .money-note { margin-top: 10px; font-size: 11.5px; line-height: 1.5; }
+/* BEST SELLERS card on the dashboard */
+.best-card { margin-bottom: 14px; }
+.best-empty { margin-top: 12px; }
+.best-top { display: flex; align-items: center; gap: 14px; margin-top: 14px; }
+.best-img { position: relative; flex: none; width: 92px; height: 92px; border-radius: 10px; overflow: hidden; background: var(--cream-deep, #efe5cf); }
+.best-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.best-badge { position: absolute; left: 6px; top: 6px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 999px; background: #c8a764; color: #1b1a17; font-size: 11px; font-weight: 800; }
+.best-top-text { min-width: 0; }
+.best-top-name { font-family: 'Playfair Display', serif; font-size: 21px; line-height: 1.15; color: var(--ink); }
+.best-top-units { margin: 4px 0 2px; font-size: 13px; color: var(--ink); }
+.best-top-units b { font-size: 22px; color: var(--gold); }
+.best-list { list-style: none; margin: 14px 0 0; padding: 0; border-top: 1px solid var(--cream-line); }
+.best-list li { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--cream-line); }
+.best-rank { flex: none; width: 20px; text-align: center; font-weight: 700; color: var(--dm-muted, #6b665c); }
+.best-list img, .best-thumb { flex: none; width: 40px; height: 40px; border-radius: 8px; object-fit: cover; background: var(--cream-deep, #efe5cf); }
+.best-row { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.best-row-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--ink); }
+.best-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.best-row-top b { flex: none; }
+.best-bar { height: 6px; border-radius: 3px; background: rgba(163, 142, 112, .15); overflow: hidden; }
+.best-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
+.best-row small { font-size: 11px; color: var(--dm-muted, #6b665c); }
