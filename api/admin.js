@@ -3,6 +3,18 @@ import { sendToOne, langOf } from "./_push.js";
 
 const STAGES = ["received", "processing", "delivery", "delivered"];
 const stageOf = o => (STAGES.includes(o.stage) ? o.stage : o.done ? "delivered" : "received");
+
+// Money made: a running total per month in the "sales" hash ("2026-12:p" = pesewas, "2026-12:n" = paid orders).
+// It is kept for good, so monthly and yearly totals survive orders being removed after 6 months.
+// An order counts once, in the month its payment was confirmed (order.counted remembers which month).
+const monthOf = at => new Date(at).toISOString().slice(0, 7);
+const pesewas = o => Math.round(Number(o.total || 0) * 100);
+async function countSale(order, sign) {
+    const month = sign > 0 ? monthOf(order.paidAt || order.at || Date.now()) : order.counted;
+    if (!month) return;
+    await pipeline([["HINCRBY", "sales", `${month}:p`, sign * pesewas(order)], ["HINCRBY", "sales", `${month}:n`, sign]]);
+    if (sign > 0) order.counted = month; else delete order.counted;
+}
 // What the customer's phone is told when their order moves on (if they switched notifications on).
 const STAGE_MESSAGES = {
     processing: (o, fr) => fr
@@ -41,6 +53,19 @@ export default async function handler(req, res) {
                 redis("HGETALL", "brands"), redis("HGETALL", "models"),
                 pipeline([...days.map(d => ["HGETALL", `daily:${d}`]), ...days.map(d => ["PFCOUNT", `visitors:${d}`])])
             ]).then(all => [...all.slice(0, -1), ...all[all.length - 1]]);
+            // Paid orders not yet in the money totals (those confirmed before the totals existed).
+            for (const o of orders.filter(o => o.paid && !o.counted && o.code)) {
+                await countSale(o, 1);
+                await redis("HSET", "orders", o.code, JSON.stringify(o));
+            }
+            const salesFlat = await redis("HGETALL", "sales");
+            const sales = {};
+            for (let j = 0; j < (salesFlat || []).length; j += 2) {
+                const [month, kind] = String(salesFlat[j]).split(":");
+                sales[month] = sales[month] || { amount: 0, count: 0 };
+                if (kind === "p") sales[month].amount = (Number(salesFlat[j + 1]) || 0) / 100;
+                if (kind === "n") sales[month].count = Number(salesFlat[j + 1]) || 0;
+            }
             // Orders are kept for 6 months.
             const keepFrom = Date.now() - 183 * 864e5;
             const old = orders.filter(o => o.at < keepFrom);
@@ -61,7 +86,7 @@ export default async function handler(req, res) {
             };
             const sent = (pushSent || []).map(e => { try { return JSON.parse(e); } catch { return null; } }).filter(Boolean);
             const push = { ready: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY), subscribers: Number(pushCount) || 0, ownerPhones: Number(ownerPhones) || 0, sent };
-            return send(res, 200, { orders: orders.filter(o => o.at >= keepFrom), reviews, feedback, users, activity, daily, push, devices, accounts: Boolean(process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID) });
+            return send(res, 200, { orders: orders.filter(o => o.at >= keepFrom), sales, reviews, feedback, users, activity, daily, push, devices, accounts: Boolean(process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID) });
         }
         const params = new URL(req.url, "http://x").searchParams;
         const type = params.get("type");
@@ -69,6 +94,12 @@ export default async function handler(req, res) {
         if (req.method === "DELETE") {
             const hash = { review: "reviews", feedback: "feedback", order: "orders" }[type];
             if (!id || !hash) return send(res, 400, { error: "invalid" });
+            // A deleted order no longer counts towards the money made.
+            if (hash === "orders") {
+                const saved = await redis("HGET", "orders", id);
+                const order = saved ? JSON.parse(saved) : null;
+                if (order?.counted) await countSale(order, -1);
+            }
             await redis("HDEL", hash, id);
             return send(res, 200, { ok: true });
         }
@@ -106,6 +137,8 @@ export default async function handler(req, res) {
                 newlyPaid = Boolean(data.paid) && !order.paid;
                 order.paid = Boolean(data.paid);
                 order.paidAt = order.paid ? (newlyPaid ? Date.now() : order.paidAt || Date.now()) : null;
+                if (order.paid && !order.counted) await countSale(order, 1);
+                if (!order.paid && order.counted) await countSale(order, -1);
             }
             await redis("HSET", "orders", id, JSON.stringify(order));
             let notified = false;

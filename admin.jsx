@@ -249,7 +249,7 @@ export default function AdminDashboard() {
                             </label>
                         )}
 
-                        {tab === "orders" && <OrdersView orders={data.orders} lastSeen={lastSeen} adminKey={key} ownerPhones={data.push?.ownerPhones || 0} matching={matching} onChange={orders => setData(d => ({ ...d, orders }))} />}
+                        {tab === "orders" && <OrdersView orders={data.orders} sales={data.sales || {}} lastSeen={lastSeen} adminKey={key} ownerPhones={data.push?.ownerPhones || 0} matching={matching} onChange={orders => setData(d => ({ ...d, orders }))} />}
                         {tab === "activity" && <ActivityView data={data} onPhones={() => setTab("phones")} />}
                         {tab === "phones" && <PhonesView devices={data.devices} users={data.users} activity={data.activity} />}
                         {tab === "notify" && <NotifyView push={data.push} products={productList} adminKey={key} onSent={() => load(key)} />}
