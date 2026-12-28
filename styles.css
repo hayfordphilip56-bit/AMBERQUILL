@@ -4181,3 +4181,9 @@ button.admin-stat { font: inherit; text-align: left; cursor: pointer; }
 .ord-flags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .ord-details .ord-customer b { font-size: 15px; }
 @media (prefers-reduced-motion: reduce) { .ord-dot { animation: none !important; } }
+/* Dashboard header on phones: four round buttons (light/dark, refresh, sign out, close) stay on screen. */
+@media (max-width: 520px) {
+  .admin-head { flex-wrap: wrap; row-gap: 12px; }
+  .admin-tools { margin-left: auto; gap: 6px; }
+  .admin-tools button { width: 40px; height: 40px; }
+}

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut, UserPlus, Search, Smartphone, ShoppingBag } from "lucide-react";
+import { X, RefreshCw, Trash2, MessageSquare, Star, Bell, LogOut, UserPlus, Search, Smartphone, ShoppingBag, Sun, Moon } from "lucide-react";
+import { useTheme } from "./theme.jsx";
 import { Stars } from "./reviews.jsx";
 import ActivityView from "./adminActivity.jsx";
 import { PhonesView, NotifyView, CountUp } from "./adminViews.jsx";
@@ -26,6 +27,7 @@ function replyLink(contact) {
 
 // Private owner page at amberquill.vercel.app/owner (also the AQ Owner app on the home screen).
 export default function AdminDashboard() {
+    const [theme, toggleTheme] = useTheme();
     const [open, setOpen] = useState(() => location.pathname === "/owner");
     const [key, setKey] = useState(() => { try { return localStorage.getItem(KEY_STORE) || ""; } catch { return ""; } });
     const [typed, setTyped] = useState("");
@@ -151,6 +153,9 @@ export default function AdminDashboard() {
                         {status === "ready" && updatedAt > 0 && <p className="adm-live"><i /> LIVE · updated {new Date(updatedAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</p>}
                     </div>
                     <div className="admin-tools">
+                        <button onClick={toggleTheme} className="adm-theme" aria-label={theme === "dark" ? "Dark mode is on. Switch to light mode" : "Light mode is on. Switch to dark mode"} title={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
+                            {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+                        </button>
                         {signedIn && <button onClick={() => load(key)} aria-label="Refresh"><RefreshCw size={18} className={status === "loading" ? "spinning" : ""} /></button>}
                         {signedIn && <button onClick={signOut} aria-label="Sign out"><LogOut size={18} /></button>}
                         <button onClick={close} aria-label="Close dashboard"><X size={20} /></button>

@@ -27,12 +27,20 @@ export function useTheme() {
         const update = () => { const m = resolve(choice); setMode(m); apply(m); };
         update();
         try { localStorage.setItem(STORE, choice); } catch { /* ignore */ }
+        // Keep every switch on the page in step (the shop's and the owner dashboard's).
+        window.dispatchEvent(new CustomEvent("aq-theme", { detail: choice }));
         if (choice !== "system") return;
         // Follow the device when it switches between light and dark (e.g. at sunset).
         const q = darkQuery();
         q?.addEventListener?.("change", update);
         return () => q?.removeEventListener?.("change", update);
     }, [choice]);
+
+    useEffect(() => {
+        const onOther = e => setChoice(c => (e.detail && e.detail !== c ? e.detail : c));
+        window.addEventListener("aq-theme", onOther);
+        return () => window.removeEventListener("aq-theme", onOther);
+    }, []);
 
     function toggle() {
         // brief fade so the switch feels smooth, not a jump
