@@ -630,7 +630,7 @@ button, input, textarea {
   text-align: left;
   font-size: 13px;
   line-height: 1.7;
-  color: #333;
+  color: var(--ink);
   margin: 18px 0 22px;
   padding-left: 20px;
 }

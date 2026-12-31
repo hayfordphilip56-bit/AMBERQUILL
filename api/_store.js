@@ -53,10 +53,11 @@ export function cleanMultiline(value, max) {
     return String(value ?? "").replace(/\r/g, "").replace(/\n{3,}/g, "\n\n").trim().slice(0, max);
 }
 
-// At most `limit` posts per visitor per hour, to stop spam.
-export async function tooMany(req, kind, limit = 5) {
+// At most `limit` posts per hour, to stop spam: per internet connection, or per `who` when given.
+// Many people can share one connection (campus Wi-Fi, mobile networks), so keep connection limits generous.
+export async function tooMany(req, kind, limit = 5, who = "") {
     const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "unknown";
-    const key = `rl:${kind}:${ip}:${Math.floor(Date.now() / 3600e3)}`;
+    const key = `rl:${kind}:${who || ip}:${Math.floor(Date.now() / 3600e3)}`;
     const count = await redis("INCR", key);
     if (count === 1) await redis("EXPIRE", key, 3600);
     return count > limit;

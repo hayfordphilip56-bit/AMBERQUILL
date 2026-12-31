@@ -48,6 +48,7 @@ import { NotificationSwitch } from "./notify.jsx";
 import CategoryHero, { categoryVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import { reportOrder, reportSent, reportPaid } from "./orderSync.js";
+import { startOutbox } from "./orderOutbox.js";
 import { useLiveOrders } from "./orderLive.js";
 import { useStock, LOW_STOCK } from "./stock.js";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
@@ -297,6 +298,8 @@ function App() {
     useEffect(() => { saveOrders(orders); }, [orders]);
     // Payment confirmations and delivery steps from the shop show up by themselves, on any screen.
     useLiveOrders(orders, setOrders);
+    // Orders that couldn't reach the shop are sent again until they arrive.
+    useEffect(() => startOutbox(), []);
 
     useEffect(() => {
         try {

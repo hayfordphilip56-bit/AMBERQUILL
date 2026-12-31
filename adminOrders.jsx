@@ -389,7 +389,7 @@ export function OrdersView({ orders = [], sales = {}, sold = {}, products = [], 
             )}
             <h3 className="ord-day-head ord-setup-head"><span>This phone</span></h3>
             <PhoneSetup adminKey={adminKey} ownerPhones={ownerPhones} />
-            <p className="adm-muted ord-foot">Orders placed before this update, and orders from phones that were offline, are only in your WhatsApp. Orders are kept here for 6 months.</p>
+            <p className="adm-muted ord-foot">An order from a phone with no internet arrives here when that phone is back online with the shop open. Until then it may only be in your WhatsApp. Orders are kept here for 6 months.</p>
         </div>
     );
 }

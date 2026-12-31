@@ -3,7 +3,7 @@ import { X, Package, ChevronDown, Copy, MessageCircle, RotateCcw, Trash2, CheckC
 import { sendTo } from "./checkout.jsx";
 import { isKnust } from "./delivery.js";
 import { reportSent, reportPaid, fetchStatuses } from "./orderSync.js";
-import PayStatus, { awaitingConfirmation } from "./payStatus.jsx";
+import PayStatus, { NotReached, awaitingConfirmation } from "./payStatus.jsx";
 import { mergeStatuses } from "./orderLive.js";
 import { photo as pic } from "./images.js";
 import { t, plural, locale } from "./i18n.jsx";
@@ -82,6 +82,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
             {open && (
                 <div className="order-details">
                     <StageChain order={order} />
+                    <NotReached code={order.code} />
                     {order.sent === false && !order.paid && (
                         <p className="order-unsent" role="alert">{t("Order details not forwarded yet. Tap Forward order details to WhatsApp below, so we can clarify anything we need to.")}</p>
                     )}

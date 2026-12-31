@@ -1,11 +1,7 @@
 // Tells the shop's server about a new order, so the owner sees it in the dashboard and gets a
-// notification on their phone. The customer's WhatsApp message stays the real order.
+// notification on their phone. Reports are kept on this phone and sent again until they arrive (orderOutbox.js).
 import { getLang } from "./i18n.jsx";
-function post(body) {
-    try {
-        fetch("/api/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
-    } catch { /* offline: WhatsApp still has the order */ }
-}
+import { addToOutbox, setExtras } from "./orderOutbox.js";
 
 // This phone's notification address, if the customer switched the shop's notifications on,
 // so they can be told when their payment is confirmed.
@@ -20,9 +16,13 @@ async function pushEndpoint() {
     }
 }
 
-export async function reportOrder(order) {
+setExtras(async () => {
     const push = await Promise.race([pushEndpoint(), new Promise(r => setTimeout(() => r(""), 1500))]);
-    post({
+    return push ? { push } : {};
+});
+
+export function reportOrder(order) {
+    addToOutbox({
         action: "place",
         code: order.code,
         method: order.payment?.method,
@@ -32,18 +32,17 @@ export async function reportOrder(order) {
         email: order.delivery.email,
         lang: getLang(),
         area: order.delivery.area,
-        notes: order.delivery.notes,
-        ...(push ? { push } : {})
+        notes: order.delivery.notes
     });
 }
 
 // The customer says they've sent the payment: the owner's phone is told to check and confirm it.
 export function reportPaid(code) {
-    post({ action: "paid", code });
+    addToOutbox({ action: "paid", code });
 }
 
 export function reportSent(code) {
-    post({ action: "sent", code });
+    addToOutbox({ action: "sent", code });
 }
 
 // Whether the shop has confirmed payment for these orders: { "AQ-XXXXX": { paid, paidAt, done } }.

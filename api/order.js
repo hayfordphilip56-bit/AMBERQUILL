@@ -14,6 +14,11 @@ import { sendToAll, idOf } from "./_push.js";
 
 const PRODUCTS = JSON.parse(readFileSync(new URL("../products.json", import.meta.url), "utf8"));
 const METHODS = { "send-mtn": "MTN MoMo", "send-telecel": "Telecel Cash" };
+// Limits per hour. A whole campus can share one internet connection, so the tight limit is per phone number.
+const ORDERS_PER_PHONE = 10;
+const ORDERS_PER_CONNECTION = 200;
+const PAID_PER_CONNECTION = 200;
+const CHECKS_PER_CONNECTION = 6000;
 const CODE = /^AQ-[A-Z0-9]{5}$/;
 const money = n => `GH₵${n.toFixed(2)}`;
 
@@ -38,7 +43,7 @@ export default async function handler(req, res) {
         if (req.method === "GET") {
             const codes = [...new Set(String(new URL(req.url, "http://x").searchParams.get("codes") || "").split(","))].filter(c => CODE.test(c)).slice(0, 20);
             if (!codes.length) return send(res, 400, { error: "invalid" });
-            if (await tooMany(req, "order-status", 120)) return send(res, 429, { error: "too_many" });
+            if (await tooMany(req, "order-status", CHECKS_PER_CONNECTION)) return send(res, 429, { error: "too_many" });
             const saved = await redis("HMGET", "orders", ...codes);
             const statuses = {};
             codes.forEach((code, i) => {
@@ -61,7 +66,7 @@ export default async function handler(req, res) {
             if (!saved) return send(res, 404, { error: "not_found" });
             const order = JSON.parse(saved);
             if (!order.paid && !order.customerPaidAt) {
-                if (await tooMany(req, "order-paid", 20)) return send(res, 429, { error: "too_many" });
+                if (await tooMany(req, "order-paid", PAID_PER_CONNECTION)) return send(res, 429, { error: "too_many" });
                 order.customerPaidAt = Date.now();
                 await redis("HSET", "orders", code, JSON.stringify(order));
                 const via = METHODS[order.method] || "Mobile Money";
@@ -88,13 +93,15 @@ export default async function handler(req, res) {
         }
 
         if (data.action !== "place") return send(res, 400, { error: "invalid" });
+        // Phones send an order again until they hear it arrived: one we already have is simply confirmed.
+        if (await redis("HEXISTS", "orders", code)) return send(res, 200, { ok: true });
         const cart = priceCart(data.items);
         const name = clean(data.name, 80);
         const phone = clean(data.phone, 20);
         const area = clean(data.area, 80);
         const email = clean(data.email, 120).toLowerCase();
         if (!cart || !name || phone.replace(/\D/g, "").length < 9 || area.length < 2 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !METHODS[data.method]) return send(res, 400, { error: "invalid" });
-        if (await tooMany(req, "order", 10)) return send(res, 429, { error: "too_many" });
+        if (await tooMany(req, "order-phone", ORDERS_PER_PHONE, phone.replace(/\D/g, "").slice(-9)) || await tooMany(req, "order", ORDERS_PER_CONNECTION)) return send(res, 429, { error: "too_many" });
 
         const order = {
             code, at: Date.now(), total: cart.total, items: cart.lines,

@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X, CheckCircle, Copy, MessageCircle } from "lucide-react";
 import { t, isFrench } from "./i18n.jsx";
 import { isKnust } from "./delivery.js";
-import PayStatus from "./payStatus.jsx";
+import PayStatus, { NotReached } from "./payStatus.jsx";
 
 // The shop's own Mobile Money numbers, for customers who send the payment themselves.
 export const SEND = {
@@ -164,6 +164,8 @@ export default function Checkout({ customer, cart, subtotal, blocked, whatsapp, 
                     <li>{t("Use")} <strong>{done.code}</strong> {t("as the payment reference.")}</li>
                     <li>{t("Forward your order details to us on WhatsApp, so we can clarify your size, delivery fee and delivery time. We confirm your payment here in the app, under My orders.")}</li>
                 </ol>
+
+                <NotReached code={done.code} />
 
                 {/* The saved copy of this order updates live (main.jsx checks with the shop), so the
                     spinner turns into "Payment confirmed" here as soon as the owner confirms it. */}

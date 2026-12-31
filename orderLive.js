@@ -3,7 +3,8 @@ import { fetchStatuses } from "./orderSync.js";
 
 // Keeps the orders on this device up to date with the shop, wherever the customer is in the app
 // (the order screen right after checkout, My orders, or just browsing):
-//   - every 6 seconds while a payment is waiting to be confirmed,
+//   - while a payment is waiting to be confirmed: every 6 seconds for the first 5 minutes, every 15 seconds
+//     up to half an hour, then every minute (so a long wait never uses up the server's limit),
 //   - every 45 seconds while an order from the last 2 weeks isn't delivered yet,
 //   - straight away when the app comes back to the front, or when a notification about an order arrives.
 
@@ -24,6 +25,13 @@ export function mergeStatuses(list, statuses) {
 }
 
 const waitingForPayment = o => !o.paid && Boolean(o.paymentSent || o.customerPaid);
+// How long until the next check, from the most recent payment that is waiting.
+export function checkEvery(orders, now = Date.now()) {
+    const waits = orders.filter(waitingForPayment).map(o => now - (o.paymentSentAt || o.at || 0));
+    if (!waits.length) return 45000;
+    const waited = Math.min(...waits);
+    return waited < 5 * 60e3 ? 6000 : waited < 30 * 60e3 ? 15000 : 60000;
+}
 const recentOpen = o => !o.done && Date.now() - (o.at || 0) < 14 * 864e5;
 
 export function useLiveOrders(orders, setOrders) {
@@ -45,8 +53,10 @@ export function useLiveOrders(orders, setOrders) {
             busy = false;
             if (live) setOrders(list => mergeStatuses(list, statuses));
         }
+        let timer;
+        const next = () => { timer = setTimeout(() => { check(); next(); }, checkEvery(latest.current)); };
         check();
-        const timer = setInterval(check, fast ? 6000 : 45000);
+        next();
         const onVisible = () => { if (document.visibilityState === "visible") check(); };
         const onMessage = e => { if (e.data?.type === "aq-order-update") check(); };
         document.addEventListener("visibilitychange", onVisible);
@@ -54,7 +64,7 @@ export function useLiveOrders(orders, setOrders) {
         navigator.serviceWorker?.addEventListener("message", onMessage);
         return () => {
             live = false;
-            clearInterval(timer);
+            clearTimeout(timer);
             document.removeEventListener("visibilitychange", onVisible);
             window.removeEventListener("focus", onVisible);
             navigator.serviceWorker?.removeEventListener("message", onMessage);

@@ -339,6 +339,8 @@ export default {
     "Out of stock": "En rupture de stock",
     "Out of stock. Please remove it to continue.": "En rupture de stock. Retirez-le pour continuer.",
     "Something in your cart has run out. Go back to your cart to check it.": "Un article de votre panier n'est plus disponible. Revenez au panier pour vérifier.",
+    "We couldn't record this order automatically. Please forward the details to us on WhatsApp before you pay.": "Nous n'avons pas pu enregistrer cette commande automatiquement. Envoyez-nous les détails sur WhatsApp avant de payer.",
+    "This hasn't reached us yet. We'll keep trying while the app is open, and again next time you open it. Please also forward your order on WhatsApp.": "Ceci ne nous est pas encore parvenu. Nous réessayons tant que l'application est ouverte, puis à la prochaine ouverture. Envoyez aussi votre commande sur WhatsApp.",
     "Only {n} left": "Plus que {n} en stock",
     "Only {n} left. Please lower the quantity.": "Plus que {n} en stock. Réduisez la quantité.",
     "{n} in stock": "{n} en stock",
