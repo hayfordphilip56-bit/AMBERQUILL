@@ -3,6 +3,7 @@ import { X, ChevronLeft, ChevronRight, Check, Heart, Share2 } from "lucide-react
 import { chartFor, formatRange } from "./sizeGuide.js";
 import Reviews from "./reviews.jsx";
 import { photo as pic } from "./images.js";
+import { LOW_STOCK } from "./stock.js";
 import { t } from "./i18n.jsx";
 
 export const money = n => `GH₵${n.toFixed(2)}`;
@@ -61,8 +62,11 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
             setError(t("Please choose a size."));
             return;
         }
+        if (!onAdd(product, size || null)) {
+            setError(t("You already have all {n} we have left in your cart.", { n: product.left ?? 0 }));
+            return;
+        }
         setError("");
-        onAdd(product, size || null);
         setAdded(true);
     }
 
@@ -71,7 +75,7 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
         : t("Hi AMBERQUILL, I'm interested in the {name}.", { name: product.name });
 
     let buttonText = t("ADD TO CART");
-    if (product.soldOut) buttonText = t("SOLD OUT");
+    if (product.soldOut) buttonText = t("OUT OF STOCK");
     else if (product.comingSoon) buttonText = t("PRICE COMING SOON");
 
     return (
@@ -82,7 +86,7 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
                 <div className="gallery">
                     <div className="gallery-main">
                         <img {...pic(photos[photo], "main")} fetchPriority="high" alt={t("{name}, photo {n}", { name: product.name, n: photo + 1 })} />
-                        {product.soldOut && <span className="badge">{t("SOLD OUT")}</span>}
+                        {product.soldOut && <span className="badge">{t("OUT OF STOCK")}</span>}
                         {photos.length > 1 && (
                             <>
                                 <button className="gallery-arrow left" onClick={() => setPhoto((photo - 1 + photos.length) % photos.length)} aria-label={t("Previous photo")}><ChevronLeft /></button>
@@ -123,6 +127,9 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
                         </div>
                     </div>
                     <p className={`product-price ${product.comingSoon ? "soon" : ""}`}>{priceLabel(product)}</p>
+                    {product.soldOut
+                        ? <p className="units-left out">{t("Out of stock")}</p>
+                        : product.left > 0 && <p className={`units-left ${product.left <= LOW_STOCK ? "low" : ""}`}>{product.left <= LOW_STOCK ? t("Only {n} left", { n: product.left }) : t("{n} in stock", { n: product.left })}</p>}
 
                     {product.description && <p className="product-description">{product.description}</p>}
 

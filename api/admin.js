@@ -1,5 +1,6 @@
 import { configured, redis, pipeline, readAll, clean, readBody, send, isAdmin } from "./_store.js";
 import { sendToOne, langOf } from "./_push.js";
+import { readStock, takeStock, returnStock } from "./_stock.js";
 
 const STAGES = ["received", "processing", "delivery", "delivered"];
 const stageOf = o => (STAGES.includes(o.stage) ? o.stage : o.done ? "delivered" : "received");
@@ -43,6 +44,7 @@ const STAGE_MESSAGES = {
 //   GET    /api/admin                          → orders, reviews, feedback, customer sign-ups and shop activity
 //   DELETE /api/admin?type=review|feedback|order&id= → remove one
 //   PUT    /api/admin?type=order&id=           → move an order along, or confirm its payment   { stage } / { paid }
+//   PUT    /api/admin?type=stock&id=           → units left of a product { left } (null = stop counting) / marked out of stock { off }
 //          stage: received → processing → delivery (on its way) → delivered. "delivered" is the old { done }.
 export default async function handler(req, res) {
     if (!configured()) return send(res, 503, { error: "not_configured" });
@@ -69,6 +71,7 @@ export default async function handler(req, res) {
                 if (!o.itemsCounted) await countItems(o, 1);
                 await redis("HSET", "orders", o.code, JSON.stringify(o));
             }
+            const stock = await readStock();
             const soldFlat = await redis("HGETALL", "sold");
             const sold = {};
             for (let j = 0; j < (soldFlat || []).length; j += 2) {
@@ -105,7 +108,7 @@ export default async function handler(req, res) {
             };
             const sent = (pushSent || []).map(e => { try { return JSON.parse(e); } catch { return null; } }).filter(Boolean);
             const push = { ready: Boolean(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY), subscribers: Number(pushCount) || 0, ownerPhones: Number(ownerPhones) || 0, sent };
-            return send(res, 200, { orders: orders.filter(o => o.at >= keepFrom), sales, sold, reviews, feedback, users, activity, daily, push, devices, accounts: Boolean(process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID) });
+            return send(res, 200, { orders: orders.filter(o => o.at >= keepFrom), sales, sold, stock, reviews, feedback, users, activity, daily, push, devices, accounts: Boolean(process.env.VITE_FIREBASE_PROJECT_ID || process.env.FIREBASE_PROJECT_ID) });
         }
         const params = new URL(req.url, "http://x").searchParams;
         const type = params.get("type");
@@ -119,9 +122,23 @@ export default async function handler(req, res) {
                 const order = saved ? JSON.parse(saved) : null;
                 if (order?.counted) await countSale(order, -1);
                 if (order?.itemsCounted) await countItems(order, -1);
+                // Its pieces go back in stock, unless the customer already has them.
+                if (order && stageOf(order) !== "delivered") await returnStock(order);
             }
             await redis("HDEL", hash, id);
-            return send(res, 200, { ok: true });
+            return send(res, 200, { ok: true, ...(hash === "orders" ? { stock: await readStock() } : {}) });
+        }
+        if (req.method === "PUT" && type === "stock" && id) {
+            const data = await readBody(req);
+            const commands = [];
+            if ("left" in data) {
+                if (data.left !== null && !(Number.isInteger(data.left) && data.left >= 0 && data.left <= 9999)) return send(res, 400, { error: "invalid" });
+                commands.push(data.left === null ? ["HDEL", "stock", id] : ["HSET", "stock", id, data.left]);
+            }
+            if ("off" in data) commands.push(data.off ? ["HSET", "stock-off", id, "1"] : ["HDEL", "stock-off", id]);
+            if (!commands.length) return send(res, 400, { error: "invalid" });
+            for (const command of commands) await redis(...command);
+            return send(res, 200, { ok: true, stock: await readStock() });
         }
         if (req.method === "PUT" && type === "order" && id) {
             const saved = await redis("HGET", "orders", id);
@@ -161,6 +178,8 @@ export default async function handler(req, res) {
                 if (!order.paid && order.counted) await countSale(order, -1);
                 if (order.paid && !order.itemsCounted) await countItems(order, 1);
                 if (!order.paid && order.itemsCounted) await countItems(order, -1);
+                if (newlyPaid) await takeStock(order);
+                if (!order.paid) await returnStock(order);
             }
             await redis("HSET", "orders", id, JSON.stringify(order));
             let notified = false;
@@ -180,7 +199,7 @@ export default async function handler(req, res) {
                 const m = STAGE_MESSAGES[movedOn](order, fr);
                 notified = await sendToOne("push", order.pushId, { ...m, url: "/#orders", tag: `stage-${order.code}` }, { urgency: "high" }).catch(() => false);
             }
-            return send(res, 200, { ok: true, ticketsSent: order.ticketsSent || {}, paid: Boolean(order.paid), paidAt: order.paidAt || null, stage: stageOf(order), stageAt: order.stageAt || {}, done: Boolean(order.done), notified });
+            return send(res, 200, { ok: true, ...("paid" in data ? { stock: await readStock() } : {}), ticketsSent: order.ticketsSent || {}, paid: Boolean(order.paid), paidAt: order.paidAt || null, stage: stageOf(order), stageAt: order.stageAt || {}, done: Boolean(order.done), notified });
         }
         res.setHeader("Allow", "GET, PUT, DELETE");
         return send(res, 405, { error: "method" });

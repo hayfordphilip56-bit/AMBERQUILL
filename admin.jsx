@@ -5,6 +5,7 @@ import { Stars } from "./reviews.jsx";
 import ActivityView from "./adminActivity.jsx";
 import { PhonesView, NotifyView, CountUp } from "./adminViews.jsx";
 import { OrdersView } from "./adminOrders.jsx";
+import StockView from "./adminStock.jsx";
 import { SignupItem } from "./adminUsers.jsx";
 import productList from "./products.json";
 
@@ -222,6 +223,9 @@ export default function AdminDashboard() {
                             <button role="tab" aria-selected={tab === "orders"} className={tab === "orders" ? "on" : ""} onClick={() => setTab("orders")}>
                                 ORDERS ({data.orders.length}){newOrders > 0 && <i>{newOrders} new</i>}
                             </button>
+                            <button role="tab" aria-selected={tab === "stock"} className={tab === "stock" ? "on" : ""} onClick={() => setTab("stock")}>
+                                STOCK
+                            </button>
                             <button role="tab" aria-selected={tab === "activity"} className={tab === "activity" ? "on" : ""} onClick={() => setTab("activity")}>
                                 OVERVIEW
                             </button>
@@ -242,14 +246,15 @@ export default function AdminDashboard() {
                             </button>
                         </div>
 
-                        {["orders", "feedback", "reviews", "users"].includes(tab) && (
+                        {["orders", "stock", "feedback", "reviews", "users"].includes(tab) && (
                             <label className="adm-search">
                                 <Search size={15} />
                                 <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={`Search ${tab === "users" ? "sign-ups" : tab}…`} aria-label="Search" />
                             </label>
                         )}
 
-                        {tab === "orders" && <OrdersView orders={data.orders} sales={data.sales || {}} sold={data.sold || {}} products={productList} lastSeen={lastSeen} adminKey={key} ownerPhones={data.push?.ownerPhones || 0} matching={matching} onChange={orders => setData(d => ({ ...d, orders }))} />}
+                        {tab === "orders" && <OrdersView orders={data.orders} sales={data.sales || {}} sold={data.sold || {}} products={productList} lastSeen={lastSeen} adminKey={key} ownerPhones={data.push?.ownerPhones || 0} matching={matching} onChange={orders => setData(d => ({ ...d, orders }))} onStock={stock => setData(d => ({ ...d, stock }))} />}
+                        {tab === "stock" && <StockView stock={data.stock} orders={data.orders} products={productList} adminKey={key} matching={matching} onChange={stock => setData(d => ({ ...d, stock }))} />}
                         {tab === "activity" && <ActivityView data={data} onPhones={() => setTab("phones")} />}
                         {tab === "phones" && <PhonesView devices={data.devices} users={data.users} activity={data.activity} />}
                         {tab === "notify" && <NotifyView push={data.push} products={productList} adminKey={key} onSent={() => load(key)} />}

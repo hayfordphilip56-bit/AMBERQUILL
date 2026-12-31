@@ -4232,3 +4232,32 @@ button.admin-stat { font: inherit; text-align: left; cursor: pointer; }
 .best-bar { height: 6px; border-radius: 3px; background: rgba(163, 142, 112, .15); overflow: hidden; }
 .best-bar i { display: block; height: 100%; border-radius: 3px; background: var(--gold); }
 .best-row small { font-size: 11px; color: var(--dm-muted, #6b665c); }
+/* STOCK tab on the dashboard */
+.stk-hint { margin: 12px 0 4px; }
+.stk-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--cream-line); }
+.stk-row { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--cream-line); }
+.stk-row > img { flex: none; width: 56px; height: 72px; border-radius: 8px; object-fit: cover; background: var(--cream-deep); }
+.stk-row.is-out > img { opacity: .45; filter: grayscale(1); }
+.stk-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.stk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.stk-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; color: var(--ink); }
+.stk-pill { flex: none; padding: 3px 9px; border: 1px solid var(--cream-line); border-radius: 999px; font-size: 11px; font-weight: 600; color: var(--dm-muted, #6b665c); }
+.stk-pill.in { background: #2f7a4c; border-color: #2f7a4c; color: #fff; }
+.stk-pill.low { background: #e2b04a; border-color: #e2b04a; color: #1b1a17; }
+.stk-pill.out { background: #a63d22; border-color: #a63d22; color: #fff; }
+.stk-note { font-size: 11.5px; line-height: 1.4; color: var(--dm-muted, #6b665c); }
+.stk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.stk-stepper { display: inline-flex; border: 1px solid var(--cream-line); border-radius: 999px; overflow: hidden; }
+.stk-stepper button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; background: transparent; color: var(--ink); cursor: pointer; }
+.stk-stepper button:disabled { opacity: .3; cursor: default; }
+.stk-stepper input { width: 50px; border: 0; background: transparent; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: center; }
+.stk-btn, .stk-save { display: inline-flex; align-items: center; gap: 5px; height: 38px; padding: 0 12px; border: 1px solid var(--cream-line); border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.stk-save { background: var(--solid); border-color: var(--solid); color: var(--on-solid); }
+/* Units left, in the shop */
+.units-left { margin-top: 4px; font-size: 12px; color: var(--dm-muted, #6b665c); }
+.units-left.low, .units-left.out, .cart-stock { color: #a63d22; font-weight: 600; }
+html[data-theme="dark"] .units-left.low, html[data-theme="dark"] .units-left.out, html[data-theme="dark"] .cart-stock { color: #f0977c; }
+.cart-stock { margin-top: 8px; font-size: 12px; line-height: 1.4; }
+.cart-stock .text-button { display: block; margin-top: 6px; }
+.cart-panel .checkout:disabled { opacity: .4; cursor: not-allowed; }
+.quantity button:disabled { opacity: .3; cursor: default; }

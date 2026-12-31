@@ -150,7 +150,7 @@ export default function SearchPage({ products, categories, query, setQuery, onCl
                                             <img {...pic(product.image, "thumb")} alt="" loading="lazy" />
                                             <span className="search-result-text">
                                                 <b>{product.name}</b>
-                                                <small>{t(product.category)}{product.soldOut ? ` · ${t("Sold out")}` : ""}</small>
+                                                <small>{t(product.category)}{product.soldOut ? ` · ${t("Out of stock")}` : ""}</small>
                                             </span>
                                             <span className={`search-result-price ${product.comingSoon ? "soon" : ""}`}>{priceLabel(product)}</span>
                                         </button>

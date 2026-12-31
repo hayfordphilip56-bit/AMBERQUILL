@@ -50,6 +50,11 @@ Tips: use portrait photos (3:4, around 900–1200 px wide). JPG or WEBP files ke
 
 4. Click **Commit changes**.
 
+### How many are left?
+
+Set the number of units in the owner dashboard (`amberquill.vercel.app/owner`), under **STOCK**. You can also mark a
+product out of stock there. No need to edit this file.
+
 ### Only some sizes sold out?
 
 Add a `soldOutSizes` line. Those sizes are crossed out and can't be picked:

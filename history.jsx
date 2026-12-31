@@ -114,7 +114,7 @@ export default function HistoryPanel({ history, setHistory, products, wishlist, 
                                                 <span className="history-text">
                                                     <b>{e.type === "product" ? e.product.name : e.type === "search" ? `“${e.term}”` : t(e.page)}</b>
                                                     <small>
-                                                        {e.type === "product" ? (e.product.soldOut ? t("Sold out") : priceLabel(e.product)) : e.type === "search" ? t("Search") : t("Page")}
+                                                        {e.type === "product" ? (e.product.soldOut ? t("Out of stock") : priceLabel(e.product)) : e.type === "search" ? t("Search") : t("Page")}
                                                         {" · "}{timeOf(e.at)}
                                                     </small>
                                                 </span>

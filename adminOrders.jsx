@@ -275,7 +275,7 @@ function OrderItem({ order, isNew, onStage, onPaid, onRemove, onEmailed }) {
     );
 }
 
-export function OrdersView({ orders = [], sales = {}, sold = {}, products = [], lastSeen, adminKey, ownerPhones, onChange, matching }) {
+export function OrdersView({ orders = [], sales = {}, sold = {}, products = [], lastSeen, adminKey, ownerPhones, onChange, onStock, matching }) {
     const [show, setShow] = useState("open"); // open | done | all
     const startToday = new Date(); startToday.setHours(0, 0, 0, 0);
     const today = orders.filter(o => o.at >= startToday.getTime());
@@ -323,6 +323,7 @@ export function OrdersView({ orders = [], sales = {}, sold = {}, products = [], 
         });
         if (!res.ok) { window.alert("Couldn't update the order. Please try again."); return; }
         const result = await res.json().catch(() => ({}));
+        if (result.stock) onStock?.(result.stock);
         onChange(orders.map(o => (o.code === order.code ? { ...o, paid, paidAt: result.paidAt ?? (paid ? Date.now() : null) } : o)));
         if (paid) window.alert(result.notified
             ? `Payment confirmed. ${order.name}'s phone got a notification.`
@@ -341,8 +342,10 @@ export function OrdersView({ orders = [], sales = {}, sold = {}, products = [], 
     async function remove(order) {
         if (!window.confirm(`Delete order ${order.code} from the dashboard? This can't be undone.`)) return;
         const res = await fetch(`/api/admin?type=order&id=${encodeURIComponent(order.code)}`, { method: "DELETE", headers: { "x-admin-key": adminKey } });
-        if (res.ok) onChange(orders.filter(o => o.code !== order.code));
-        else window.alert("Couldn't delete it. Please try again.");
+        if (!res.ok) { window.alert("Couldn't delete it. Please try again."); return; }
+        const r = await res.json().catch(() => ({}));
+        if (r.stock) onStock?.(r.stock);
+        onChange(orders.filter(o => o.code !== order.code));
     }
 
     return (

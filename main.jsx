@@ -28,7 +28,7 @@ if ("serviceWorker" in navigator && typeof __BUILD_ID__ !== "undefined" && __BUI
         navigator.serviceWorker.ready.then(reg => {
             const idle = window.requestIdleCallback || (cb => setTimeout(cb, 3000));
             idle(() => {
-                reg.active?.postMessage({ type: "warm-images", urls: cardUrls(products) });
+                reg.active?.postMessage({ type: "warm-images", urls: cardUrls(catalogue) });
                 import("./help.jsx");
                 import("./feedback.jsx");
             }, { timeout: 8000 });
@@ -49,6 +49,7 @@ import CategoryHero, { categoryVideo } from "./genderHero.jsx";
 import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import { reportOrder, reportSent, reportPaid } from "./orderSync.js";
 import { useLiveOrders } from "./orderLive.js";
+import { useStock, LOW_STOCK } from "./stock.js";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
 import { useTheme, ThemeToggle } from "./theme.jsx";
 import { FilterButton, FilterPanel, ActiveFilters, matchesFilters, activeCount, emptyFilters } from "./filters.jsx";
@@ -87,7 +88,7 @@ const DEFAULT_SIZES = ["M", "L", "XL"];
 // Products live in products.json. Creators add products there (see ADDING-PRODUCTS.md).
 // Entries missing a name or image are skipped so one mistake can't break the shop.
 // A price of 0 (or no price) shows "Price coming soon" and can't be ordered.
-const products = productData
+const catalogue = productData
     .filter(p => p && p.name && p.image)
     .map((p, index) => {
         const price = Number(p.price) || 0;
@@ -116,7 +117,7 @@ const canBuy = product => product && !product.soldOut && !product.comingSoon;
 const CATEGORY_ORDER = ["Tops", "Hoodies", "Joggers"];
 const categories = [
     "All",
-    ...[...new Set(products.map(p => p.category))].sort((a, b) => {
+    ...[...new Set(catalogue.map(p => p.category))].sort((a, b) => {
         const ia = CATEGORY_ORDER.indexOf(a), ib = CATEGORY_ORDER.indexOf(b);
         return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
     })
@@ -146,7 +147,7 @@ function loadSavedCart() {
         const saved = JSON.parse(localStorage.getItem("amberquill-cart") || "[]");
         return saved
             .map(item => {
-                const product = products.find(p => p.id === item.id);
+                const product = catalogue.find(p => p.id === item.id);
                 if (!canBuy(product) || !(item.qty > 0)) return null;
                 if (item.size && product.soldOutSizes.includes(item.size)) return null;
                 return { ...product, size: item.size || null, qty: item.qty, key: lineKey(product.id, item.size) };
@@ -161,7 +162,7 @@ function loadSavedCart() {
 function loadSavedWishlist() {
     try {
         const saved = JSON.parse(localStorage.getItem("amberquill-saved") || "[]");
-        return Array.isArray(saved) ? saved.filter(id => products.some(p => p.id === id)) : [];
+        return Array.isArray(saved) ? saved.filter(id => catalogue.some(p => p.id === id)) : [];
     } catch {
         return [];
     }
@@ -172,7 +173,7 @@ const RECENT_MAX = 10;
 function loadRecent() {
     try {
         const saved = JSON.parse(localStorage.getItem("amberquill-recent") || "[]");
-        return Array.isArray(saved) ? saved.filter(id => products.some(p => p.id === id)).slice(0, RECENT_MAX) : [];
+        return Array.isArray(saved) ? saved.filter(id => catalogue.some(p => p.id === id)).slice(0, RECENT_MAX) : [];
     } catch {
         return [];
     }
@@ -182,7 +183,7 @@ function loadRecent() {
 function productFromHash() {
     const match = window.location.hash.match(/^#product-(.+)$/);
     if (!match) return null;
-    return products.find(p => String(p.id) === decodeURIComponent(match[1])) || null;
+    return catalogue.find(p => String(p.id) === decodeURIComponent(match[1])) || null;
 }
 
 // Each category has its own page and link, e.g. amberquill.vercel.app/#tops or /#joggers.
@@ -193,6 +194,8 @@ function pageFromHash() {
 }
 
 function App() {
+    // The products with their live stock (units left, out of stock).
+    const { products, refresh: refreshStock } = useStock(catalogue);
     const [cart, setCart] = useState(loadSavedCart);
     const [checkingOut, setCheckingOut] = useState(false);
     // null = the home page; otherwise the category page being shown (e.g. "Tops").
@@ -588,8 +591,25 @@ function App() {
     const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
     const totalPrice = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 
+    // How many of a product are in the cart (all sizes together), against the units left.
+    const inCart = id => cart.reduce((sum, item) => sum + (item.id === id ? item.qty : 0), 0);
+    const liveProduct = id => products.find(p => p.id === id);
+    const canAddMore = id => { const left = liveProduct(id)?.left ?? null; return left === null || inCart(id) < left; };
+    // Why a cart line can't be ordered right now, or "".
+    function stockProblem(item) {
+        const live = liveProduct(item.id);
+        if (!live || live.soldOut) return t("Out of stock. Please remove it to continue.");
+        if (live.left !== null && inCart(item.id) > live.left) return t("Only {n} left. Please lower the quantity.", { n: live.left });
+        return "";
+    }
+    const cartBlocked = cart.some(stockProblem);
+
+    // The cart and the checkout always open with the latest stock.
+    useEffect(() => { if (cartOpen) refreshStock(); }, [cartOpen, checkingOut, refreshStock]);
+
+    // Returns false when there are no more units to add.
     function addToCart(product, size) {
-        if (!canBuy(product)) return;
+        if (!canBuy(product) || !canAddMore(product.id)) return false;
         track("add", { product: product.id, productName: product.name, size });
         const key = lineKey(product.id, size);
         setCart(current => {
@@ -599,6 +619,7 @@ function App() {
             }
             return [...current, { ...product, size, qty: 1, key }];
         });
+        return true;
     }
 
     function changeQuantity(key, amount) {
@@ -618,7 +639,7 @@ function App() {
     }
 
     function cardButtonText(product) {
-        if (product.soldOut) return t("SOLD OUT");
+        if (product.soldOut) return t("OUT OF STOCK");
         if (product.comingSoon) return t("COMING SOON");
         return t("CHOOSE SIZE");
     }
@@ -768,7 +789,7 @@ function App() {
                         >
                             <div className="product-image" onClick={() => showProduct(product)}>
                                 <img {...pic(product.image, "card")} alt={product.name} loading="lazy" />
-                                {product.soldOut && <span className="badge">{t("SOLD OUT")}</span>}
+                                {product.soldOut && <span className="badge">{t("OUT OF STOCK")}</span>}
                                 {!product.soldOut && product.comingSoon && <span className="badge light">{t("COMING SOON")}</span>}
 
                                 <button
@@ -790,6 +811,7 @@ function App() {
                                 <h3><a href={`#product-${product.id}`} onClick={e => { e.preventDefault(); showProduct(product); }}>{product.name}</a></h3>
                                 <strong className={product.comingSoon ? "soon" : ""}>{priceLabel(product)}</strong>
                             </div>
+                            {product.left > 0 && !product.soldOut && <p className={`units-left ${product.left <= LOW_STOCK ? "low" : ""}`}>{product.left <= LOW_STOCK ? t("Only {n} left", { n: product.left }) : t("{n} in stock", { n: product.left })}</p>}
                         </article>
                     ))}
                 </div>
@@ -820,7 +842,7 @@ function App() {
                                 </span>
                                 <span className="recent-name">{product.name}</span>
                                 <span className={`recent-price ${product.comingSoon ? "soon" : ""}`}>
-                                    {product.soldOut ? t("Sold out") : priceLabel(product)}
+                                    {product.soldOut ? t("Out of stock") : priceLabel(product)}
                                 </span>
                             </button>
                         ))}
@@ -970,7 +992,7 @@ function App() {
                                     <img {...pic(product.image, "thumb")} alt={product.name} />
                                     <div>
                                         <h3>{product.name}</h3>
-                                        <p className={product.comingSoon ? "soon" : ""}>{product.soldOut ? t("Sold out") : priceLabel(product)}</p>
+                                        <p className={product.comingSoon ? "soon" : ""}>{product.soldOut ? t("Out of stock") : priceLabel(product)}</p>
                                         <div className="saved-actions">
                                             <button className="text-button" onClick={() => { setSavedOpen(false); showProduct(product); }}>{t("VIEW")}</button>
                                             <button className="text-button" onClick={() => toggleWishlist(product.id)}>{t("REMOVE")}</button>
@@ -1015,7 +1037,7 @@ function App() {
             {openProduct && (
                 <ProductPage
                     key={openProduct.id}
-                    product={openProduct}
+                    product={liveProduct(openProduct.id) || openProduct}
                     whatsapp={contact.whatsapp}
                     onClose={closeProduct}
                     onAdd={addToCart}
@@ -1033,6 +1055,7 @@ function App() {
                                 customer={account.user}
                                 cart={cart}
                                 subtotal={totalPrice}
+                                blocked={cartBlocked}
                                 whatsapp={contact.whatsapp}
                                 orders={orders}
                                 onBack={() => setCheckingOut(false)}
@@ -1064,8 +1087,11 @@ function App() {
                                                     <div className="quantity">
                                                         <button onClick={() => changeQuantity(item.key, -1)} aria-label={t("Remove one")}><Minus size={14} /></button>
                                                         {item.qty}
-                                                        <button onClick={() => changeQuantity(item.key, 1)} aria-label={t("Add one")}><Plus size={14} /></button>
+                                                        <button onClick={() => changeQuantity(item.key, 1)} disabled={!canAddMore(item.id)} aria-label={t("Add one")}><Plus size={14} /></button>
                                                     </div>
+                                                    {stockProblem(item) && (
+                                                        <p className="cart-stock" role="alert">{stockProblem(item)} <button className="text-button" onClick={() => changeQuantity(item.key, -item.qty)}>{t("REMOVE")}</button></p>
+                                                    )}
                                                 </div>
                                             </div>
                                         ))}
@@ -1088,7 +1114,7 @@ function App() {
                                             <p className="cart-note">{t("We deliver nationwide across Ghana. The delivery fee and time depend on your location, and we'll clarify both with you on WhatsApp.")}</p>
                                         </section>
 
-                                        <button className="checkout" onClick={() => requireAccount(() => { setCheckingOut(true); track("checkout", { total: totalPrice, items: totalItems }); }, t("Please sign in or create a free account to place your order. Your cart is saved."))}>
+                                        <button className="checkout" disabled={cartBlocked} onClick={() => requireAccount(() => { setCheckingOut(true); track("checkout", { total: totalPrice, items: totalItems }); }, t("Please sign in or create a free account to place your order. Your cart is saved."))}>
                                             {t("PROCEED TO CHECKOUT")}
                                         </button>
                                     </>

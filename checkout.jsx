@@ -69,7 +69,7 @@ function SendOnWhatsApp({ link, sent, onSent, onClose, nudge }) {
     );
 }
 
-export default function Checkout({ customer, cart, subtotal, whatsapp, orders = [], onBack, onClose, onComplete, onSent, onPaid, onLock, nudge }) {
+export default function Checkout({ customer, cart, subtotal, blocked, whatsapp, orders = [], onBack, onClose, onComplete, onSent, onPaid, onLock, nudge }) {
     const [paidSent, setPaidSent] = useState(false);
     // Signed-in customers get their name and email filled in.
     const [form, setForm] = useState({ name: customer?.name || "", phone: "", email: customer?.email || "", area: "", notes: "" });
@@ -126,7 +126,8 @@ export default function Checkout({ customer, cart, subtotal, whatsapp, orders = 
 
     function submit(e) {
         e.preventDefault();
-        const problem = validate();
+        // Stock can run out while the customer is filling in the form.
+        const problem = blocked ? t("Something in your cart has run out. Go back to your cart to check it.") : validate();
         setError(problem);
         if (problem) return;
         finish();
