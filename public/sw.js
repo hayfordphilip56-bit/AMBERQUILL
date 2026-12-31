@@ -4,6 +4,7 @@
    - Images, styles and scripts: use the saved copy, refresh it in the background.
    - Product photos (from Unsplash): saved on the phone the first time they're seen, then shown instantly
      from the saved copy. The shop also saves every product photo ahead of time when the phone is idle.
+   - App settings (.webmanifest): always from the internet, so installed apps pick up changes.
    - version.json: always from the internet (used by the "New update available" prompt).
    - Notifications: shows the shop's push messages, and opens the shop when one is tapped. */
 
@@ -12,7 +13,6 @@ const PHOTOS = "amberquill-photos-v1";   // kept across updates, so photos never
 const MAX_PHOTOS = 250;
 const SHELL = [
     "/",
-    "/manifest.webmanifest",
     "/brand/quill-small.png",
     "/brand/quill.png",
     "/brand/wordmark.png",
@@ -130,7 +130,7 @@ self.addEventListener("fetch", event => {
 
     if (request.mode === "navigate") {
         event.respondWith(pageRequest(request));
-    } else if (/\.(js|css|png|jpe?g|svg|webp|gif|woff2?|json|webmanifest)$/.test(url.pathname)) {
+    } else if (/\.(js|css|png|jpe?g|svg|webp|gif|woff2?|json)$/.test(url.pathname)) {
         event.respondWith(fileRequest(request));
     }
 });
