@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from "react";
-import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw, BadgeCheck, Ticket, ChevronDown, MapPin } from "lucide-react";
+import { Bell, BellOff, Download, Check, Phone, MessageCircle, Trash2, Share, Smartphone, RotateCcw, BadgeCheck, Ticket, ChevronDown, MapPin, Navigation } from "lucide-react";
 import { TicketPanel, ticketsSent } from "./adminTicket.jsx";
 import { MoneyCard } from "./adminMoney.jsx";
 import { BestSellers } from "./adminBest.jsx";
 import { keyBytes, getPublicKey, isIos, isApp, supported } from "./notify.jsx";
 import { sendTo } from "./checkout.jsx";
 import { isKnust } from "./delivery.js";
+import { mapLink, directionsLink } from "./deliverySpot.jsx";
 
 // The ORDERS tab of the owner dashboard: every order placed in the shop, new-order alerts on this
 // phone, and installing the dashboard as its own app.
@@ -251,6 +252,8 @@ function OrderItem({ order, isNew, onStage, onPaid, onRemove, onEmailed }) {
                     <span>{order.phone}</span>
                     {order.email && <span>{order.email}</span>}
                     {order.area && <span>{order.area}</span>}
+                    {order.spot && <a className="ord-map" href={mapLink(order.spot)} target="_blank" rel="noopener noreferrer"><MapPin size={14} /> Open in Google Maps <small>within about {order.spot.acc} m</small></a>}
+                    {order.spot && <a className="ord-map" href={directionsLink(order.spot)} target="_blank" rel="noopener noreferrer"><Navigation size={14} /> Get directions</a>}
                     {order.paid
                         ? <span className="ord-pay is-paid">Paid by {pay.name}{order.paidAt ? ` · confirmed ${when(order.paidAt)}` : ""}</span>
                         : <span className="ord-pay">Pays by {pay.name} to {pay.number}{order.customerPaidAt ? <b className="ord-claimed"> · says sent {when(order.customerPaidAt)}. Check your {pay.short} messages, then confirm.</b> : ""}</span>}

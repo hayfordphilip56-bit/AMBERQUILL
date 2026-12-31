@@ -32,7 +32,8 @@ export function reportOrder(order) {
         email: order.delivery.email,
         lang: getLang(),
         area: order.delivery.area,
-        notes: order.delivery.notes
+        notes: order.delivery.notes,
+        ...(order.delivery.spot ? { spot: order.delivery.spot } : {})
     });
 }
 

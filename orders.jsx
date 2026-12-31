@@ -4,6 +4,7 @@ import { sendTo } from "./checkout.jsx";
 import { isKnust } from "./delivery.js";
 import { reportSent, reportPaid, fetchStatuses } from "./orderSync.js";
 import PayStatus, { NotReached, awaitingConfirmation } from "./payStatus.jsx";
+import { mapLink } from "./deliverySpot.jsx";
 import { mergeStatuses } from "./orderLive.js";
 import { photo as pic } from "./images.js";
 import { t, plural, locale } from "./i18n.jsx";
@@ -129,6 +130,7 @@ function OrderCard({ order, whatsapp, open, onToggle, onReorder, onRemove, onSen
                             <h4>{t("DELIVERY TO")}</h4>
                             <p>{order.delivery.name} · {order.delivery.phone}</p>
                             {(order.delivery.address || order.delivery.area) && <p>{[order.delivery.address, order.delivery.area].filter(Boolean).join(", ")}</p>}
+                            {order.delivery.spot && <p><a href={mapLink(order.delivery.spot)} target="_blank" rel="noopener noreferrer">{t("Delivery location you shared")}</a></p>}
                             {order.delivery.notes && <p className="order-notes">“{order.delivery.notes}”</p>}
                         </div>
                     )}

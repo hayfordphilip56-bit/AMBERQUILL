@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, X, CheckCircle, Copy, MessageCircle } from "lucide-react";
 import { t, isFrench } from "./i18n.jsx";
 import { isKnust } from "./delivery.js";
+import DeliverySpot, { mapLink } from "./deliverySpot.jsx";
 import PayStatus, { NotReached } from "./payStatus.jsx";
 
 // The shop's own Mobile Money numbers, for customers who send the payment themselves.
@@ -22,7 +23,7 @@ function makeOrderCode() {
     return "AQ-" + Math.random().toString(36).slice(2, 7).toUpperCase();
 }
 
-function orderMessage({ code, form, cart, subtotal, method }) {
+function orderMessage({ code, form, spot, cart, subtotal, method }) {
     return [
         `AMBERQUILL ORDER DETAILS ${code}`,
         // The message stays in English for the shop; this tells you to reply in French.
@@ -34,6 +35,7 @@ function orderMessage({ code, form, cart, subtotal, method }) {
         `Phone: ${form.phone}`,
         form.email ? `Email: ${form.email}` : null,
         form.area ? `Area/City: ${form.area}` : null,
+        spot ? `Delivery location: ${mapLink(spot)} (within about ${spot.acc} m)` : null,
         "",
         "Items:",
         ...cart.map(i => `- ${i.qty} x ${i.name}${i.size ? ` (Size ${i.size})` : ""} = ${money(i.price * i.qty)}`),
@@ -77,6 +79,7 @@ export default function Checkout({ customer, cart, subtotal, blocked, whatsapp, 
     useEffect(() => {
         if (customer?.name || customer?.email) setForm(f => ({ ...f, name: f.name || customer.name || "", email: f.email || customer.email || "" }));
     }, [customer?.name, customer?.email]);
+    const [spot, setSpot] = useState(null); // the exact delivery spot, if the customer shares it
     const [error, setError] = useState("");
     const [done, setDone] = useState(null);
     const [copied, setCopied] = useState(false);
@@ -111,14 +114,14 @@ export default function Checkout({ customer, cart, subtotal, blocked, whatsapp, 
     // (main.jsx also tells the shop's server, so the owner gets a new-order alert).
     function finish() {
         const orderCode = code.current;
-        const message = orderMessage({ code: orderCode, form, cart, subtotal, method });
+        const message = orderMessage({ code: orderCode, form, spot, cart, subtotal, method });
         setDone({ code: orderCode, total: subtotal, message, method });
         onComplete({
             code: orderCode,
             at: Date.now(),
             total: subtotal,
             items: cart.map(i => ({ id: i.id, name: i.name, size: i.size || "", qty: i.qty, price: i.price, image: i.image })),
-            delivery: { name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(), area: form.area.trim(), notes: form.notes.trim() },
+            delivery: { name: form.name.trim(), phone: form.phone.trim(), email: form.email.trim(), area: form.area.trim(), notes: form.notes.trim(), ...(spot ? { spot } : {}) },
             payment: { method },
             message
         });
@@ -192,6 +195,7 @@ export default function Checkout({ customer, cart, subtotal, blocked, whatsapp, 
                 <label>{t("Phone number")}<input value={form.phone} onChange={update("phone")} type="tel" autoComplete="tel" placeholder={t("e.g. 024 123 4567")} /></label>
                 <label>{t("Email")}<input value={form.email} onChange={update("email")} type="email" autoComplete="email" inputMode="email" placeholder={t("e.g. ama@gmail.com")} required aria-required="true" /></label>
                 <label>{t("Area / City")}<input value={form.area} onChange={update("area")} placeholder={t("e.g. KNUST campus, or East Legon, Accra")} autoComplete="address-level2" required aria-required="true" /></label>
+                <DeliverySpot spot={spot} onChange={setSpot} />
                 <label>{t("Order notes")} <span>{t("(optional)")}</span><textarea value={form.notes} onChange={update("notes")} rows={2} placeholder={t("Sizes, colours, delivery time...")} /></label>
             </fieldset>
 

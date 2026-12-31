@@ -4268,3 +4268,15 @@ html[data-theme="dark"] .units-left.low, html[data-theme="dark"] .units-left.out
 .cart-stock .text-button { display: block; margin-top: 6px; }
 .cart-panel .checkout:disabled { opacity: .4; cursor: not-allowed; }
 .quantity button:disabled { opacity: .3; cursor: default; }
+/* Exact delivery spot: checkout and dashboard */
+.spot { margin: 2px 0 18px; }
+.spot small { display: block; margin-top: 7px; font-size: 11.5px; line-height: 1.5; color: var(--dm-muted, #6b665c); }
+.spot small.spot-problem { color: #a63d22; }
+html[data-theme="dark"] .spot small.spot-problem { color: #f0977c; }
+.spot-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; padding: 0 14px; border: 1px solid var(--ink); background: transparent; color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.spot-button:disabled { opacity: .6; cursor: default; }
+.spot.is-set { padding: 12px 14px; border: 1px solid var(--cream-line); border-left: 3px solid #4f7a52; font-size: 13px; line-height: 1.5; color: var(--ink); }
+.spot.is-set svg { vertical-align: -2px; color: #4f7a52; }
+.spot-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; }
+.ord-map { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 6px 0; color: var(--ink); font-weight: 600; text-decoration: underline; }
+.ord-map small { font-weight: 400; color: var(--dm-muted, #6b665c); }

@@ -3,7 +3,7 @@ import { configured, redis, clean, cleanMultiline, tooMany, readBody, send } fro
 import { sendToAll, idOf } from "./_push.js";
 
 // New orders, so the owner sees them in the dashboard and gets a notification on their phone.
-//   POST /api/order { action: "place", code, method, items: [{ id, size, qty }], name, phone, email, area, notes, lang }
+//   POST /api/order { action: "place", code, method, items: [{ id, size, qty }], name, phone, email, area, notes, spot?, lang }
 //   POST /api/order { action: "sent", code }   → the customer opened WhatsApp with the order
 //   POST /api/order { action: "paid", code }   → the customer says they've sent the payment (owner is alerted)
 //   GET  /api/order?codes=AQ-XXXXX,AQ-YYYYY    → whether each order's payment is confirmed (for "My orders")
@@ -21,6 +21,13 @@ const PAID_PER_CONNECTION = 200;
 const CHECKS_PER_CONNECTION = 6000;
 const CODE = /^AQ-[A-Z0-9]{5}$/;
 const money = n => `GH₵${n.toFixed(2)}`;
+
+// The exact delivery spot, if the customer chose to share it: { lat, lng, acc } (acc in metres).
+function cleanSpot(spot) {
+    const { lat, lng, acc } = spot && typeof spot === "object" ? spot : {};
+    if (![lat, lng, acc].every(Number.isFinite) || Math.abs(lat) > 90 || Math.abs(lng) > 180 || acc < 0) return null;
+    return { lat: Number(lat.toFixed(5)), lng: Number(lng.toFixed(5)), acc: Math.min(Math.round(acc), 99999) };
+}
 
 function priceCart(items) {
     if (!Array.isArray(items) || !items.length || items.length > 30) return null;
@@ -108,6 +115,8 @@ export default async function handler(req, res) {
             name, phone, email, area, notes: cleanMultiline(data.notes, 300),
             method: data.method, lang: data.lang === "fr" ? "fr" : "en", sent: false, done: false, paid: false, stage: "received", stageAt: {}
         };
+        const spot = cleanSpot(data.spot);
+        if (spot) order.spot = spot;
         // The customer's phone, if they switched the shop's notifications on, to tell them when payment is confirmed.
         if (typeof data.push === "string" && data.push.length < 1000) {
             const pushId = idOf(data.push);

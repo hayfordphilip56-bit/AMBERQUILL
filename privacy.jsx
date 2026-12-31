@@ -2,8 +2,8 @@ import React from "react";
 import { ArrowLeft } from "lucide-react";
 import { isFrench } from "./i18n.jsx";
 
-const UPDATED = "27 December 2026";
-const UPDATED_FR = "27 décembre 2026";
+const UPDATED = "31 December 2026";
+const UPDATED_FR = "31 décembre 2026";
 
 // The shop's privacy policy (opened from the menu, the footer and the account page: #privacy).
 export default function PrivacyPage({ contact, onClose }) {
@@ -33,8 +33,13 @@ export default function PrivacyPage({ contact, onClose }) {
                 <ul>
                     <li>The delivery details you type at checkout (name, phone number, email, area and notes) are put into a WhatsApp message that you send to us yourself. We use them only to clarify, deliver and support your order.</li>
                     <li>When you place an order, the order (pieces, sizes, total, payment choice, and your name, phone number, email, area and notes) is also saved in our private order list, so the shop owner is alerted straight away and nothing gets missed. Only the owner can see it, and it is deleted after 6 months at the latest. When the owner confirms your payment, My orders shows it, and if you have switched on notifications, your phone is told too. The owner may email you an order ticket (a summary of your order) at the email address you gave.</li>
+                    <li>If you tap <b>Share my delivery location</b> at checkout and allow it on your phone, your <b>exact location at that moment</b> is saved with that order and added to your WhatsApp message, so we can find you. We share it only with the person delivering your order. It's optional, we never follow your location, and it is deleted with the order.</li>
                     <li>A copy of your order is kept <b>on your own phone</b> under My orders, so you can resend it or order again.</li>
                     <li>Payment is made outside this website: you send it yourself to our MTN MoMo or Telecel Cash number, straight from your wallet to ours. We never ask for or store your Mobile Money PIN.</li>
+                </ul>
+                <h4>When you browse</h4>
+                <ul>
+                    <li>We count visits, the pieces people open, searches and similar activity under a random number, with the kind of phone or computer used and an <b>approximate city</b> worked out from the internet connection. It isn't your exact location, and we don't store your name with it.</li>
                 </ul>
                 <h4>Reviews and feedback</h4>
                 <ul>
@@ -115,8 +120,13 @@ function PrivacyFr({ contact, onClose }) {
                 <ul>
                     <li>Les informations de livraison saisies au paiement (nom, numéro de téléphone, e-mail, quartier et remarques) sont placées dans un message WhatsApp que vous nous envoyez vous-même. Nous les utilisons uniquement pour clarifier, livrer et suivre votre commande.</li>
                     <li>Quand vous passez une commande, celle-ci (articles, tailles, total, moyen de paiement, ainsi que votre nom, numéro de téléphone, e-mail, quartier et remarques) est aussi enregistrée dans notre liste privée de commandes, pour que la boutique soit prévenue tout de suite et que rien ne soit oublié. Seul le propriétaire peut la voir, et elle est supprimée au plus tard au bout de 6 mois. Quand le propriétaire confirme votre paiement, Mes commandes l'affiche, et si vous avez activé les notifications, votre téléphone est aussi prévenu. Le propriétaire peut vous envoyer par e-mail un ticket de commande (un récapitulatif de votre commande) à l'adresse indiquée.</li>
+                    <li>Si vous touchez <b>Partager mon lieu de livraison</b> au paiement et l'autorisez sur votre téléphone, votre <b>position exacte à ce moment-là</b> est enregistrée avec cette commande et ajoutée à votre message WhatsApp, pour que nous puissions vous trouver. Nous ne la partageons qu'avec la personne qui livre votre commande. C'est facultatif, nous ne suivons jamais votre position, et elle est supprimée avec la commande.</li>
                     <li>Une copie de votre commande est conservée <b>sur votre propre téléphone</b> dans Mes commandes, pour que vous puissiez la renvoyer ou commander à nouveau.</li>
                     <li>Le paiement se fait en dehors de ce site : vous l'envoyez vous-même à notre numéro MTN MoMo ou Telecel Cash, directement de votre portefeuille au nôtre. Nous ne demandons et ne conservons jamais votre code Mobile Money.</li>
+                </ul>
+                <h4>Quand vous parcourez la boutique</h4>
+                <ul>
+                    <li>Nous comptons les visites, les articles consultés, les recherches et les activités similaires sous un numéro aléatoire, avec le type de téléphone ou d'ordinateur utilisé et une <b>ville approximative</b> déduite de la connexion internet. Ce n'est pas votre position exacte, et nous n'y associons pas votre nom.</li>
                 </ul>
                 <h4>Avis et commentaires</h4>
                 <ul>
