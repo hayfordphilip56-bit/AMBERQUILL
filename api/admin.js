@@ -1,6 +1,6 @@
 import { configured, redis, pipeline, readAll, clean, readBody, send, isAdmin } from "./_store.js";
 import { sendToOne, langOf } from "./_push.js";
-import { readStock, takeStock, returnStock } from "./_stock.js";
+import { readStock, countCommands, takeStock, returnStock } from "./_stock.js";
 
 const STAGES = ["received", "processing", "delivery", "delivered"];
 const stageOf = o => (STAGES.includes(o.stage) ? o.stage : o.done ? "delivered" : "received");
@@ -44,7 +44,7 @@ const STAGE_MESSAGES = {
 //   GET    /api/admin                          → orders, reviews, feedback, customer sign-ups and shop activity
 //   DELETE /api/admin?type=review|feedback|order&id= → remove one
 //   PUT    /api/admin?type=order&id=           → move an order along, or confirm its payment   { stage } / { paid }
-//   PUT    /api/admin?type=stock&id=           → units left of a product { left } (null = stop counting) / marked out of stock { off }
+//   PUT    /api/admin?type=stock&id=           → units left { sizes: { M: 5 } } or { left } (null = stop counting) / marked out of stock { off }
 //          stage: received → processing → delivery (on its way) → delivered. "delivered" is the old { done }.
 export default async function handler(req, res) {
     if (!configured()) return send(res, 503, { error: "not_configured" });
@@ -130,11 +130,8 @@ export default async function handler(req, res) {
         }
         if (req.method === "PUT" && type === "stock" && id) {
             const data = await readBody(req);
-            const commands = [];
-            if ("left" in data) {
-                if (data.left !== null && !(Number.isInteger(data.left) && data.left >= 0 && data.left <= 9999)) return send(res, 400, { error: "invalid" });
-                commands.push(data.left === null ? ["HDEL", "stock", id] : ["HSET", "stock", id, data.left]);
-            }
+            const commands = countCommands(id, data);
+            if (!commands) return send(res, 400, { error: "invalid" });
             if ("off" in data) commands.push(data.off ? ["HSET", "stock-off", id, "1"] : ["HDEL", "stock-off", id]);
             if (!commands.length) return send(res, 400, { error: "invalid" });
             for (const command of commands) await redis(...command);

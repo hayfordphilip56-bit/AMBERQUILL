@@ -344,7 +344,7 @@ export default {
     "Only {n} left": "Plus que {n} en stock",
     "Only {n} left. Please lower the quantity.": "Plus que {n} en stock. Réduisez la quantité.",
     "{n} in stock": "{n} en stock",
-    "You already have all {n} we have left in your cart.": "Tout notre stock restant ({n}) est déjà dans votre panier.",
+    "That's all we have left: {n} already in your cart.": "Tout notre stock restant ({n}) est déjà dans votre panier.",
     "Something went wrong. Please try again.": "Un problème est survenu. Veuillez réessayer.",
     "Still need help?": "Besoin d'aide ?",
     "Subtotal": "Sous-total",

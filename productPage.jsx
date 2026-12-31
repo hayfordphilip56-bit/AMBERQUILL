@@ -3,7 +3,7 @@ import { X, ChevronLeft, ChevronRight, Check, Heart, Share2 } from "lucide-react
 import { chartFor, formatRange } from "./sizeGuide.js";
 import Reviews from "./reviews.jsx";
 import { photo as pic } from "./images.js";
-import { LOW_STOCK } from "./stock.js";
+import { LOW_STOCK, unitsFor } from "./stock.js";
 import { t } from "./i18n.jsx";
 
 export const money = n => `GH₵${n.toFixed(2)}`;
@@ -44,6 +44,8 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
 
     const photos = product.images;
     const needsSize = product.sizes.length > 0;
+    // Units left of the chosen size (null = not counted by size).
+    const sizeLeft = size ? product.sizeLeft[size] ?? null : null;
     const unavailable = product.soldOut || product.comingSoon;
 
     // Close with the Escape key, flick photos with the arrow keys.
@@ -63,7 +65,8 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
             return;
         }
         if (!onAdd(product, size || null)) {
-            setError(t("You already have all {n} we have left in your cart.", { n: product.left ?? 0 }));
+            const left = unitsFor(product, size) ?? 0;
+            setError(left > 0 ? t("That's all we have left: {n} already in your cart.", { n: left }) : t("Size {s}, sold out", { s: size }));
             return;
         }
         setError("");
@@ -135,7 +138,7 @@ export default function ProductPage({ product, whatsapp, onClose, onAdd, onViewB
 
                     {needsSize && (
                         <div className="sizes">
-                            <p>{t("SIZE")} {size && <span>— {size}</span>}</p>
+                            <p>{t("SIZE")} {size && <span>— {size}</span>}{sizeLeft !== null && <span className={`size-left ${sizeLeft <= LOW_STOCK ? "low" : ""}`}> · {sizeLeft === 0 ? t("Out of stock") : sizeLeft <= LOW_STOCK ? t("Only {n} left", { n: sizeLeft }) : t("{n} in stock", { n: sizeLeft })}</span>}</p>
                             <div>
                                 {product.sizes.map(s => {
                                     const out = product.soldOut || (product.soldOutSizes || []).includes(s);

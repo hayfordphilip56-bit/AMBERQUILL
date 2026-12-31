@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 // Units left and out-of-stock products, set by the owner in the dashboard's STOCK tab (/api/stock).
-// Products the owner hasn't counted have left = null and stay available.
+// Counts are per size, or for the whole product when it has no sizes. Anything not counted stays available.
 
 const STORE = "amberquill-stock";
 export const LOW_STOCK = 5; // "Only 3 left" from this many down
+// Sizes used when a product doesn't list its own.
+export const DEFAULT_SIZES = ["M", "L", "XL"];
 
 function loadStock() {
     try {
@@ -15,12 +17,36 @@ function loadStock() {
     }
 }
 
+// What the counts mean for one product:
+//   sizeLeft      units of each counted size
+//   left          units of the whole product, or null while a size isn't counted
+//   units         everything counted so far
+//   soldOutSizes  sizes with none left (or marked sold out in products.json)
+//   empty         nothing left to sell
+export function stockOf(product, entry) {
+    const sizes = Array.isArray(product.sizes) ? product.sizes : DEFAULT_SIZES;
+    const closed = Array.isArray(product.soldOutSizes) ? product.soldOutSizes : [];
+    const sizeLeft = Object.fromEntries(sizes.filter(s => Number.isFinite(entry?.sizes?.[s])).map(s => [s, entry.sizes[s]]));
+    const open = sizes.filter(s => !closed.includes(s));
+    const bySize = Object.keys(sizeLeft).length > 0;
+    const units = bySize ? open.reduce((sum, s) => sum + (sizeLeft[s] || 0), 0) : Number.isFinite(entry?.left) ? entry.left : 0;
+    const left = bySize ? (open.every(s => s in sizeLeft) ? units : null) : Number.isFinite(entry?.left) ? entry.left : null;
+    const soldOutSizes = sizes.filter(s => closed.includes(s) || sizeLeft[s] === 0);
+    return { sizes, sizeLeft, left, units, soldOutSizes, empty: left === 0 || (sizes.length > 0 && soldOutSizes.length === sizes.length) };
+}
+
 export function applyStock(products, stock) {
     return products.map(p => {
-        const s = stock[String(p.id)];
-        const left = Number.isFinite(s?.left) ? s.left : null;
-        return { ...p, left, soldOut: p.soldOut || Boolean(s?.out) || left === 0 };
+        const entry = stock[String(p.id)];
+        const { sizeLeft, left, soldOutSizes, empty } = stockOf(p, entry);
+        return { ...p, left, sizeLeft, soldOutSizes, soldOut: p.soldOut || Boolean(entry?.out) || empty };
     });
+}
+
+// The units a customer can have of this product in this size, or null when it isn't counted.
+export function unitsFor(product, size) {
+    if (size && size in product.sizeLeft) return product.sizeLeft[size];
+    return Object.keys(product.sizeLeft).length ? null : product.left;
 }
 
 // The shop's products with their live stock. Checked when the shop opens, when it comes back to the

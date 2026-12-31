@@ -50,7 +50,7 @@ import OrdersPanel, { loadOrders, saveOrders } from "./orders.jsx";
 import { reportOrder, reportSent, reportPaid } from "./orderSync.js";
 import { startOutbox } from "./orderOutbox.js";
 import { useLiveOrders } from "./orderLive.js";
-import { useStock, LOW_STOCK } from "./stock.js";
+import { useStock, unitsFor, LOW_STOCK, DEFAULT_SIZES } from "./stock.js";
 import HistoryPanel, { loadHistory, saveHistory, addToHistory } from "./history.jsx";
 import { useTheme, ThemeToggle } from "./theme.jsx";
 import { FilterButton, FilterPanel, ActiveFilters, matchesFilters, activeCount, emptyFilters } from "./filters.jsx";
@@ -82,9 +82,6 @@ function AdminGate() {
     }, []);
     return isAdmin ? <Suspense fallback={null}><AdminDashboard /></Suspense> : null;
 }
-
-// Sizes used when a product doesn't list its own.
-const DEFAULT_SIZES = ["M", "L", "XL"];
 
 // Products live in products.json. Creators add products there (see ADDING-PRODUCTS.md).
 // Entries missing a name or image are skipped so one mistake can't break the shop.
@@ -594,15 +591,19 @@ function App() {
     const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
     const totalPrice = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
 
-    // How many of a product are in the cart (all sizes together), against the units left.
-    const inCart = id => cart.reduce((sum, item) => sum + (item.id === id ? item.qty : 0), 0);
+    // How many of this piece are in the cart, against the units left: of its size, or of the whole
+    // product (all sizes together) when it isn't counted by size.
     const liveProduct = id => products.find(p => p.id === id);
-    const canAddMore = id => { const left = liveProduct(id)?.left ?? null; return left === null || inCart(id) < left; };
+    const bySize = id => Object.keys(liveProduct(id)?.sizeLeft || {}).length > 0;
+    const inCart = (id, size) => cart.reduce((sum, item) => sum + (item.id === id && (!bySize(id) || item.size === size) ? item.qty : 0), 0);
+    const leftOf = (id, size) => { const live = liveProduct(id); return live ? unitsFor(live, size) : null; };
+    const canAddMore = (id, size) => { const left = leftOf(id, size); return left === null || inCart(id, size) < left; };
     // Why a cart line can't be ordered right now, or "".
     function stockProblem(item) {
         const live = liveProduct(item.id);
-        if (!live || live.soldOut) return t("Out of stock. Please remove it to continue.");
-        if (live.left !== null && inCart(item.id) > live.left) return t("Only {n} left. Please lower the quantity.", { n: live.left });
+        if (!live || live.soldOut || (item.size && live.soldOutSizes.includes(item.size))) return t("Out of stock. Please remove it to continue.");
+        const left = leftOf(item.id, item.size);
+        if (left !== null && inCart(item.id, item.size) > left) return t("Only {n} left. Please lower the quantity.", { n: left });
         return "";
     }
     const cartBlocked = cart.some(stockProblem);
@@ -612,7 +613,7 @@ function App() {
 
     // Returns false when there are no more units to add.
     function addToCart(product, size) {
-        if (!canBuy(product) || !canAddMore(product.id)) return false;
+        if (!canBuy(product) || !canAddMore(product.id, size)) return false;
         track("add", { product: product.id, productName: product.name, size });
         const key = lineKey(product.id, size);
         setCart(current => {
@@ -1090,7 +1091,7 @@ function App() {
                                                     <div className="quantity">
                                                         <button onClick={() => changeQuantity(item.key, -1)} aria-label={t("Remove one")}><Minus size={14} /></button>
                                                         {item.qty}
-                                                        <button onClick={() => changeQuantity(item.key, 1)} disabled={!canAddMore(item.id)} aria-label={t("Add one")}><Plus size={14} /></button>
+                                                        <button onClick={() => changeQuantity(item.key, 1)} disabled={!canAddMore(item.id, item.size)} aria-label={t("Add one")}><Plus size={14} /></button>
                                                     </div>
                                                     {stockProblem(item) && (
                                                         <p className="cart-stock" role="alert">{stockProblem(item)} <button className="text-button" onClick={() => changeQuantity(item.key, -item.qty)}>{t("REMOVE")}</button></p>
