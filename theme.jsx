@@ -1,55 +1,55 @@
-import React, { useEffect, useState } from "react";
+import React, { useSyncExternalStore } from "react";
 import { Sun, Moon } from "lucide-react";
 import { t } from "./i18n.jsx";
 
-// Light / dark. Until a visitor taps the sun/moon beside AMBERQUILL, the site follows their
-// device's own light or dark setting. index.html applies the saved choice before the page is drawn.
-const STORE = "amberquill-theme"; // "light", "dark", or "system" (follow the device)
-const darkQuery = () => window.matchMedia?.("(prefers-color-scheme: dark)");
+// Light / dark. The site matches the phone's own setting, and changes with it while it's open.
+// Tapping the sun/moon shows the other look, only until the phone's setting next changes.
+// index.html uses the same rule before the page is drawn.
+const STORE = "amberquill-look"; // set only while the visitor has tapped to the opposite of their phone
+const phone = window.matchMedia?.("(prefers-color-scheme: dark)");
+const phoneMode = () => (phone?.matches ? "dark" : "light");
+const listeners = new Set();
+let tapped = null;
+let mode = "light";
 
-const resolve = choice => (choice === "dark" || (choice !== "light" && darkQuery()?.matches) ? "dark" : "light");
+function save(look) {
+    tapped = look;
+    try { look ? localStorage.setItem(STORE, look) : localStorage.removeItem(STORE); } catch { /* ignore */ }
+}
 
-function apply(mode) {
+function show() {
+    // The phone now has the look that was tapped: go back to simply matching it.
+    if (tapped === phoneMode()) save(null);
+    mode = tapped || phoneMode();
     document.documentElement.setAttribute("data-theme", mode);
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", mode === "dark" ? "#0a0907" : "#1b1b18");
+    listeners.forEach(tell => tell());
 }
 
-function loadChoice() {
-    try { return localStorage.getItem(STORE) || "system"; } catch { return "system"; }
+try {
+    localStorage.removeItem("amberquill-theme"); // older versions kept a tapped look for good
+    const saved = localStorage.getItem(STORE);
+    if (saved === "dark" || saved === "light") tapped = saved;
+} catch { /* ignore */ }
+show();
+if (phone?.addEventListener) phone.addEventListener("change", show);
+else phone?.addListener?.(show); // older iPhones
+// Phones can miss the change while the app is in the background, so check again on return.
+document.addEventListener("visibilitychange", () => { if (!document.hidden) show(); });
+
+function toggle() {
+    // brief fade so the switch feels smooth, not a jump
+    document.documentElement.classList.add("theme-fade");
+    setTimeout(() => document.documentElement.classList.remove("theme-fade"), 450);
+    save(mode === "dark" ? "light" : "dark");
+    show();
 }
+
+const subscribe = tell => { listeners.add(tell); return () => listeners.delete(tell); };
 
 // Returns the mode on screen ("light" or "dark") and a function that switches to the other one.
 export function useTheme() {
-    const [choice, setChoice] = useState(loadChoice);
-    const [mode, setMode] = useState(() => resolve(loadChoice()));
-
-    useEffect(() => {
-        const update = () => { const m = resolve(choice); setMode(m); apply(m); };
-        update();
-        try { localStorage.setItem(STORE, choice); } catch { /* ignore */ }
-        // Keep every switch on the page in step (the shop's and the owner dashboard's).
-        window.dispatchEvent(new CustomEvent("aq-theme", { detail: choice }));
-        if (choice !== "system") return;
-        // Follow the device when it switches between light and dark (e.g. at sunset).
-        const q = darkQuery();
-        q?.addEventListener?.("change", update);
-        return () => q?.removeEventListener?.("change", update);
-    }, [choice]);
-
-    useEffect(() => {
-        const onOther = e => setChoice(c => (e.detail && e.detail !== c ? e.detail : c));
-        window.addEventListener("aq-theme", onOther);
-        return () => window.removeEventListener("aq-theme", onOther);
-    }, []);
-
-    function toggle() {
-        // brief fade so the switch feels smooth, not a jump
-        document.documentElement.classList.add("theme-fade");
-        setTimeout(() => document.documentElement.classList.remove("theme-fade"), 450);
-        setChoice(mode === "dark" ? "light" : "dark");
-    }
-
-    return [mode, toggle];
+    return [useSyncExternalStore(subscribe, () => mode), toggle];
 }
 
 // The sun / half-moon button beside the AMBERQUILL name: sun when light mode is on, moon when dark is on.

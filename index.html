@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1b1b18">
   <script>
-    // Light or dark: the customer's choice (Menu → Appearance), otherwise the device's own setting.
+    // Light or dark: matches the phone's own setting. Tapping the sun/moon shows the other look until the
+    // phone's setting next changes (see theme.jsx, which must use the same rule).
     // Runs before anything is drawn so the page never flashes the wrong colours.
     (function () {
-      var choice = 'system';
-      try { choice = localStorage.getItem('amberquill-theme') || 'system'; } catch (e) {}
-      var dark = choice === 'dark' || (choice !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-      document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+      var phone = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      var tapped = null;
+      try { tapped = localStorage.getItem('amberquill-look'); } catch (e) {}
+      var mode = tapped === 'dark' || tapped === 'light' ? tapped : phone;
+      document.documentElement.setAttribute('data-theme', mode);
+      if (mode === 'dark') document.querySelector('meta[name="theme-color"]').content = '#0a0907';
     })();
   </script>
 
@@ -100,6 +103,17 @@
   <link rel="apple-touch-startup-image" href="/icons/splash-1125x2436.png" media="screen and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="/icons/splash-828x1792.png" media="screen and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="/icons/splash-750x1334.png" media="screen and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <!-- The same for phones in dark mode -->
+  <link rel="apple-touch-startup-image" href="/icons/splash-dark-1320x2868.png" media="screen and (prefers-color-scheme: dark) and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/splash-dark-1206x2622.png" media="screen and (prefers-color-scheme: dark) and (device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/splash-dark-1290x2796.png" media="screen and (prefers-color-scheme: dark) and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/splash-dark-1179x2556.png" media="screen and (prefers-color-scheme: dark) and (device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/splash-dark-1284x2778.png" media="screen and (prefers-color-scheme: dark) and (device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/splash-dark-1170x2532.png" media="screen and (prefers-color-scheme: dark) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/splash-dark-1242x2688.png" media="screen and (prefers-color-scheme: dark) and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/splash-dark-1125x2436.png" media="screen and (prefers-color-scheme: dark) and (device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/splash-dark-828x1792.png" media="screen and (prefers-color-scheme: dark) and (device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="/icons/splash-dark-750x1334.png" media="screen and (prefers-color-scheme: dark) and (device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 
   <!-- Animated opening cover: plays whenever the site is opened as an installed app,
        on any system (iPhone, iPad, Android, Windows, macOS, Linux, ChromeOS).
@@ -110,6 +124,10 @@
       align-items: center; justify-content: center;
       transition: opacity .6s ease, transform .6s cubic-bezier(.4, 0, .2, 1); }
     html.show-cover #app-cover { display: flex; }
+    html[data-theme="dark"] { color-scheme: dark; }
+    html[data-theme="dark"] #app-cover { background: #12110e; }
+    /* Each logo picture has a light and a dark version; only the one for the current look is shown */
+    html:not([data-theme="dark"]) .on-dark, html[data-theme="dark"] .on-light { display: none !important; }
     #app-cover.hide { opacity: 0; transform: scale(1.05); pointer-events: none; }
 
     .ac-logo { position: relative; width: min(80vw, 460px); aspect-ratio: 846 / 432; }
@@ -122,6 +140,7 @@
       display: flex; align-items: center; justify-content: center; gap: 3.2%;
       animation: acTag .8s cubic-bezier(.2, .7, .2, 1) 1.95s both; }
     .ac-rule { flex: 0 0 15%; height: 1.5px; background: #b8924e; }
+    html[data-theme="dark"] .ac-tag-text { color: #c2a77f; }
     .ac-tag-text { color: #a8823f; white-space: nowrap; font-weight: 400;
       font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
       font-size: calc(min(80vw, 460px) * .026); letter-spacing: .34em; margin-right: -.34em; }
@@ -186,8 +205,10 @@
 <body>
   <div id="app-cover" aria-hidden="true">
     <div class="ac-logo">
-      <img class="ac-quill" src="/brand/quill.png" alt="">
-      <img class="ac-word" src="/brand/wordmark.png" alt="">
+      <img class="ac-quill on-light" src="/brand/quill.png" alt="">
+      <img class="ac-quill on-dark" src="/brand/quill-dark.png" alt="" loading="lazy">
+      <img class="ac-word on-light" src="/brand/wordmark.png" alt="">
+      <img class="ac-word on-dark" src="/brand/wordmark-dark.png" alt="" loading="lazy">
       <div class="ac-tag"><span class="ac-rule"></span><span class="ac-tag-text">STYLE IS PERSONAL</span><span class="ac-rule"></span></div>
     </div>
   </div>
@@ -225,7 +246,8 @@
   <div id="root">
     <div class="boot-loader" role="status" aria-label="Loading Amberquill">
       <div class="boot-quill-wrap">
-        <img src="/brand/quill-small.png" alt="" class="boot-quill">
+        <img src="/brand/quill-small.png" alt="" class="boot-quill on-light">
+        <img src="/brand/quill-small-dark.png" alt="" class="boot-quill on-dark" loading="lazy">
         <span class="boot-ink"></span>
       </div>
       <p class="boot-text">Loading Amberquill…</p>

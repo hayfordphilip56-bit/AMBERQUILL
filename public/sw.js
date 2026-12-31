@@ -16,6 +16,9 @@ const SHELL = [
     "/brand/quill-small.png",
     "/brand/quill.png",
     "/brand/wordmark.png",
+    "/brand/quill-small-dark.png",
+    "/brand/quill-dark.png",
+    "/brand/wordmark-dark.png",
     "/icons/icon-192.png"
 ];
 const PAGE_TIMEOUT = 4000; // after this long on a slow connection, open the saved copy instead

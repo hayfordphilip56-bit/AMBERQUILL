@@ -85,7 +85,8 @@ export default function HumanCheck() {
     return (
         <div className={`human-check ${stage === "passed" ? "leaving" : ""}`} role="dialog" aria-modal="true" aria-labelledby="human-title">
             <div className="human-card">
-                <img src="/brand/quill-small.png" alt="" className="human-quill" />
+                <img src="/brand/quill-small.png" alt="" className="human-quill on-light" />
+                <img src="/brand/quill-small-dark.png" alt="" className="human-quill on-dark" loading="lazy" />
                 <p className="human-brand">AMBERQUILL</p>
                 <h2 id="human-title">{t("Quick check: are you human?")}</h2>
                 <p className="human-sub">{t("This keeps the shop safe from bots and fake orders. You'll only be asked once.")}</p>
